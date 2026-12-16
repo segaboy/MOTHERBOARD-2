@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="490" viewBox="0 0 960 490" role="img" aria-labelledby="title desc">
+  <title id="title">Distinct colors per sprite</title>
+  <desc id="desc">Fully lit sprite pixels before filtering. Source and enhanced counts, respectively. Frank 12 and 39. Pogo Punk 12 and 36. Cranky Lady 15 and 34. Ness (daytime) 10 and 26. Captain Strong 10 and 22. Starman Junior 7 and 20.</desc>
+  <rect width="960" height="490" rx="14" fill="#080E29"/>
+  <g font-family="DejaVu Sans, Arial, sans-serif" fill="#FFF7DB">
+    <g fill="#00C4AB">
+      <path d="M36 30h10v10H36zM48 30h10v10H48zM36 42h10v10H36z"/>
+      <path fill="#FFBC05" d="M48 42h10v10H48z"/>
+    </g>
+    <text x="74" y="51" font-size="27" font-weight="bold">Distinct colors per sprite</text>
+    <g font-size="17" font-weight="bold">
+      <path d="M505 34h24v12h-24z" fill="#FFBC05"/>
+      <text x="540" y="46">15-bit source</text>
+      <path d="M705 34h24v12h-24z" fill="#00C4AB"/>
+      <text x="740" y="46">18-bit enhanced</text>
+    </g>
+    <path d="M36 76H924M36 441H924" stroke="#374363"/>
+    <g fill="#B9C5E0" font-family="DejaVu Sans Mono, monospace" font-size="15" text-anchor="middle">
+      <text x="252" y="104">0</text>
+      <text x="412" y="104">10</text>
+      <text x="572" y="104">20</text>
+      <text x="732" y="104">30</text>
+      <text x="892" y="104">40</text>
+    </g>
+    <path d="M252 115V426" stroke="#657096"/>
+    <path d="M412 115V426M572 115V426M732 115V426M892 115V426" stroke="#34415F" stroke-dasharray="3 5"/>
+    <g font-size="20" font-weight="bold">
+      <g transform="translate(0 137)">
+        <text x="36" y="7">Frank</text>
+        <path d="M252 -15h192v12H252z" fill="#FFBC05"/>
+        <path d="M252 3h624v12H252z" fill="#00C4AB"/>
+        <g font-family="DejaVu Sans Mono, monospace" font-size="17">
+          <rect x="452" y="-16" width="26" height="17" fill="#080E29"/>
+          <text x="454" y="-3" fill="#FFBC05">12</text>
+          <rect x="884" y="2" width="26" height="17" fill="#080E29"/>
+          <text x="886" y="15" fill="#00C4AB">39</text>
+        </g>
+      </g>
+      <g transform="translate(0 190)">
+        <text x="36" y="7">Pogo Punk</text>
+        <path d="M252 -15h192v12H252z" fill="#FFBC05"/>
+        <path d="M252 3h576v12H252z" fill="#00C4AB"/>
+        <g font-family="DejaVu Sans Mono, monospace" font-size="17">
+          <rect x="452" y="-16" width="26" height="17" fill="#080E29"/>
+          <text x="454" y="-3" fill="#FFBC05">12</text>
+          <rect x="836" y="2" width="26" height="17" fill="#080E29"/>
+          <text x="838" y="15" fill="#00C4AB">36</text>
+        </g>
+      </g>
+      <g transform="translate(0 243)">
+        <text x="36" y="7">Cranky Lady</text>
+        <path d="M252 -15h240v12H252z" fill="#FFBC05"/>
+        <path d="M252 3h544v12H252z" fill="#00C4AB"/>
+        <g font-family="DejaVu Sans Mono, monospace" font-size="17">
+          <rect x="500" y="-16" width="26" height="17" fill="#080E29"/>
+          <text x="502" y="-3" fill="#FFBC05">15</text>
+          <rect x="804" y="2" width="26" height="17" fill="#080E29"/>
+          <text x="806" y="15" fill="#00C4AB">34</text>
+        </g>
+      </g>
+      <g transform="translate(0 296)">
+        <text x="36" y="7">Ness (daytime)</text>
+        <path d="M252 -15h160v12H252z" fill="#FFBC05"/>
+        <path d="M252 3h416v12H252z" fill="#00C4AB"/>
+        <g font-family="DejaVu Sans Mono, monospace" font-size="17">
+          <rect x="420" y="-16" width="26" height="17" fill="#080E29"/>
+          <text x="422" y="-3" fill="#FFBC05">10</text>
+          <rect x="676" y="2" width="26" height="17" fill="#080E29"/>
+          <text x="678" y="15" fill="#00C4AB">26</text>
+        </g>
+      </g>
+      <g transform="translate(0 349)">
+        <text x="36" y="7">Captain Strong</text>
+        <path d="M252 -15h160v12H252z" fill="#FFBC05"/>
+        <path d="M252 3h352v12H252z" fill="#00C4AB"/>
+        <g font-family="DejaVu Sans Mono, monospace" font-size="17">
+          <rect x="420" y="-16" width="26" height="17" fill="#080E29"/>
+          <text x="422" y="-3" fill="#FFBC05">10</text>
+          <rect x="612" y="2" width="26" height="17" fill="#080E29"/>
+          <text x="614" y="15" fill="#00C4AB">22</text>
+        </g>
+      </g>
+      <g transform="translate(0 402)">
+        <text x="36" y="7">Starman Junior</text>
+        <path d="M252 -15h112v12H252z" fill="#FFBC05"/>
+        <path d="M252 3h320v12H252z" fill="#00C4AB"/>
+        <g font-family="DejaVu Sans Mono, monospace" font-size="17">
+          <rect x="372" y="-16" width="15" height="17" fill="#080E29"/>
+          <text x="374" y="-3" fill="#FFBC05">7</text>
+          <rect x="580" y="2" width="26" height="17" fill="#080E29"/>
+          <text x="582" y="15" fill="#00C4AB">20</text>
+        </g>
+      </g>
+    </g>
+    <text x="36" y="472" fill="#B9C5E0" font-size="15">Measured at full brightness before scanlines and scaling. Transparent pixels excluded.</text>
+    <text x="924" y="472" fill="#00C4AB" font-family="DejaVu Sans Mono, monospace" font-size="15" text-anchor="end">v0.9</text>
+  </g>
+</svg>

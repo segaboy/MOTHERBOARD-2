@@ -1,0 +1,313 @@
+# Building MOTHERBOARD 2 v0.9 on BootHush
+
+This source package includes the Genesis and TurboGrafx-16 guest programs, the BootHush patch, a machine definition, the offline SNES measurement tools and the tests. To play an assembled copy, see [the controls and scope of the port](port/README.md).
+
+## Rebuild on Windows x64
+
+Open PowerShell at the root of the clone. Start with fresh output directories. Allow several gigabytes for the measurement cache. The optional movie recording uses another 12 GB or more for raw frames and telemetry.
+
+Use the following tools on PATH.
+
+- Git for Windows with sparse checkout support
+- Python 3.12 with NumPy and Pillow
+- CMake 3.21 or later, Ninja and LLVM-MinGW with Clang for C11 and C++20
+- A bare-metal 68000 GCC toolchain with libgcc, nm and objcopy. The default prefix is m68k-unknown-elf-. Set CROSS_COMPILE to a different prefix including the final dash if necessary.
+- FFmpeg with libx264 and AAC for the optional recording
+
+Use your own US English EarthBound cartridge image. The expected SHA-256 of the 3 MiB payload is a8fe2226728002786d68c27ddddf0b90a894db52e4dfe268fdf72a68cae5f02e. The repository omits the cartridge, generated guest images, raw captures and saves.
+
+### Build the emulator and verify the board
+
+Run the setup script once. It downloads pinned revisions of BootHush and LakeSnes, checks the BootHush patch and applies it inside this clone. Existing checkouts are preserved. See [prepare.py](tools/prepare.py) for mirror options. The extra technical documents referenced below appear in the local boothush/docs folder after setup.
+
+~~~powershell
+python -B tools/prepare.py
+cmake -S boothush -B native -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release -DBOOTHUSH_GUEST_ONLY=ON -DBUILD_TESTING=ON
+cmake --build native --target boothush
+python -B boothush/scripts/generate_idea0002_v18.py --boothush native/boothush.exe --check
+.\native\boothush.exe --board-validate machine/Phase-Distorter.bhm
+~~~
+
+The [machine definition](machine/Phase-Distorter.bhm) references the v18 lock beside it. It selects both complete donors, expands the read-only cartridge to 9 MiB, maps banks for Z80 audio and uses the paired video mode. The display filter runs on the host and leaves the hardware description unchanged.
+
+### Generate the game and its opening
+
+Replace the example path with your local cartridge path.
+
+~~~powershell
+$rom = 'D:\games\Earthbound.smc'
+python -B snes/build.py
+python -B port/build.py $rom game --cache measurements
+~~~
+
+The first command builds ref.exe and trace.exe from the [pinned LakeSnes core and wrappers](snes/README.md). The second runs those tools offline, compiles the 68000 program, builds the coprocessor images and writes the playable folder. Keep measurements private. Use a fresh cache after changing the reference tools or their input sequence.
+
+The SDK resolves the board and hashes all five images. The build also recalculates idle loop addresses for the dashboard. Keep the newly built images.json and dashboard.json with their matching binaries. The machine folder in this repository contains the release manifests for comparison. A compiler change can alter the binary hashes and symbol addresses.
+
+Launch game\Play.cmd for the reduced-flash opening. Press F3 to cycle the display filter. The optional Original-Flashes.cmd launcher contains intense flicker and repeated flashes. Quit with Esc to flush the battery save.
+
+Use game\Source-Colors.cmd for the same opening and save slots with
+15-bit sprites. Use game\Sprite-Viewer.cmd for a simultaneous comparison.
+Left and Right change the sprite, F changes the backdrop and F3 cycles
+the scanlines. In game\Battle-Viewer.cmd, use Up for a live comparison
+against a moving background. In the field, open the main menu with E and
+press R to switch sprite colors for this session.
+
+## Run the tests
+
+Use new evidence folders for each run. These checks use generated fixtures, scheduled input or offline measurements and leave your normal game saves alone.
+
+~~~powershell
+cmake --build native --target boothush_board_api boothush_board_api_test boothush_pce_test boothush_board_activity_test boothush_board_scheduler_test boothush_board_look_test boothush_board_window_test
+ctest --test-dir native -R '^(board_present|board_public_api|board_activity|board_scheduler|board_look.*|machine_.*|pce_video)$' --output-on-failure
+python -B port/verify_title.py $rom measurements/snes/trace
+python -B port/test_pcm.py game checks/pcm
+python -B port/test_display.py game --hidden-test native/boothush_board_window_test.exe
+python -B port/test_walk.py game checks/walk
+python -B port/test_field_fades.py game checks/field
+python -B port/verify.py game checks/gameplay
+python -B port/test_destinations.py game checks/places
+python -B port/test_night.py game checks/night
+python -B port/test_route.py game checks/route
+python -B port/test_homecoming.py game checks/homecoming
+python -B port/test_choices.py game checks/choices
+python -B port/test_sunrise.py game $rom checks/sunrise
+python -B port/test_atlas.py $rom --cc clang
+python -B port/test_sprite_depth.py game $rom checks/sprites
+python -B port/test_sprite_opening.py game $rom measurements checks/sprite-opening
+python -B port/test_gallery.py game $rom checks/gallery
+python -B port/test_raster.py game checks/raster
+python -B port/test_giant.py game checks/giant
+python -B port/test_station.py game checks/station
+python -B port/test_highway.py game checks/highway
+python -B port/test_twoson.py game checks/twoson
+python -B port/test_townmap.py game checks/townmap
+python -B port/test_bike.py game checks/bike
+python -B port/test_road_raster.py game checks/road-raster
+python -B port/test_melody.py game checks/melody
+~~~
+
+The title test compares decoded art and palettes with the reference before display conversion. The PCM test checks guest DAC writes against the cartridge and verifies their timing across a Z80 bank boundary. The walking test navigates to Mom from the first-night shortcut. The atlas test checks map and door data.
+
+### Verify sprite color depth
+
+The updated BootHush mixer implements paired sprite colors in local `boothush/docs/machine-player.md#paired-sprite-colors`.
+The v18 board definition and donor memory sizes stay the same. Run the
+setup script to apply the patch to the pinned revision. A
+standalone machine file describes the wiring and requires the matching
+inventory lock, guest images and mixer implementation to run the game.
+
+| Cartridge offset | 68000 address | Contents |
+| --- | --- | --- |
+| `0x140000` | `0x760000` | Day and night field palettes by sector, followed by tone data for the two sets of actor tiles |
+| `0x180000` | `0x7a0000` | Enlarged tiles and corresponding tones for the sprite viewer |
+| `0x1b8000` | `0x7d8000` | Officer and roadside actors with paired tones |
+| `0x1c0000` | `0x7e0000` | Bicycle cels, paired colors, shop text and bell tables |
+
+The field importer keeps the original four-bit palette indices. Two
+source rows differ only at transparent index zero, so seven sprite slots
+cover the field cast. The guest converts and uploads each palette row
+when it is first needed, then reuses it until the local lighting
+changes or another scene writes to that slot. The Genesis supplies the upper three bits per
+channel for slots 0 through 2. The VCE supplies the lower three bits and
+both halves for slots 4 through 7. Genesis palette 3 remains available for
+the interface.
+
+For each five-bit source channel `c`, the guest writes `(c << 1) | (c >> 4)`.
+The upper five bits recover the source value exactly. A separate two-bit
+tone map costs 16 bytes per 8 by 8 tile in TurboGrafx-16 VRAM. The importer
+measures runs of similar colors in the artwork and assigns each pixel a
+change of 0, -3, -1 or +2. The mixer adds the change to each channel,
+clamps at 0 and 63 and applies the scene gain. The added shading stays
+fixed to each pose. A palette has up to 15 opaque indices with four tone
+choices each. The 262,144 possible RGB666 values describe the full color
+space. The importer generates the extra shades from the original art.
+
+Work RAM byte 50 selects initial sprite precision. A value of 1 sets
+VCE register 7 to `0xb1` for RGB555. The default uses `0xb2` for RGB666.
+Work RAM byte 48 set to 5 launches the sprite viewer. It displays the
+same enlarged tiles on each side and sets bit 14 in the left sprites'
+marked Y words to bypass tone reads and select RGB555. The palette
+selection and tile indices agree across both views.
+
+`test_gallery.py` checks both halves of all 21 comparisons,
+including the per-sprite precision override, navigation, backdrop
+changes and both directions of the field menu switch.
+`test_sprite_opening.py` replays the opening twice with the same inputs.
+It checks the naming previews, confirmation, flyovers, bedroom and
+four samples from the exit fade against the build references. The
+two runs must agree on save data, game state and audio.
+
+`test_sprite_depth.py` compares board output with independently calculated
+colors for Ness by day and night, five NPCs and all fourteen encounters. It
+checks every visible sprite pixel at full brightness, compares uncovered
+battle pixels with a background-only capture, and tests the Up switch
+on Starman Junior. The file `checks/sprites/sprite-depth.json` reports
+opaque pixels, distinct colors in each mode, pixels with a nonzero tone
+and pixels outside the expanded RGB555 levels. The last two counts can
+differ because expanding six bits to eight can also change rounding.
+
+### Verify the battle renderer and Giant Step
+
+Use the BootHush tree prepared above. The machine and inventory are unchanged. This release
+uses the new paired raster tables in local `boothush/docs/machine-player.md#paired-raster-tables`.
+The two maps and row tables live in donor VRAM. Only the guest knows
+about the game-specific effect definitions. The Genesis handles sprite
+positions, priority and the command plane. Marked sprites also use the
+paired color path described above.
+
+The battle importer translates fourteen encounters into the two tile formats.
+The main 68000 runs the velocity and acceleration tracks in wrapping 8.8
+arithmetic, steps the original signed sine table and rotates palettes at
+their source delays. All supported distortions have constant amplitude
+and frequency and an integral phase step per scanline. The importer
+rejects unsupported programs. In the original setting, hold only the
+distorted axis of the skipped layer. Both clocks and palettes keep running.
+
+The raster regression uses independent SHA-256 sequences from the pinned
+Phase Distorter C++ layer sampler. It compares 180 consecutive 320 by 240
+diagnostic frames in each of 10 enhanced and 4 alternating scenes. The
+enhanced reference disables only the alternating offset publication gate.
+The native 256 by 224 sampling domain, RGB5 blend and source letterbox
+remain intact. These are isolated background tests, excluding game
+windows, enemy sprites, scanlines and video compression. A diagnostic
+value of 10 through 19 at work RAM byte 48 selects a clean viewer scene.
+Add 10 to select alternating mode. Normal launcher values are 3 for Giant
+Step, 4 for the battle viewer, 5 for the sprite viewer, 6 for the road
+and 7 for Twoson. For the full roster use 40 + index for enhanced or
+60 + index for alternating. The older ranges still cover the first ten.
+
+### Onett police station and Twoson
+
+The 68000 handles the escort and encounter scripts. Its station checkpoint
+is the next round. Work RAM bytes 24 and 25 report the visible HP counter
+and the damage target in combat. Plane A uses font slots 10 to 12 for the
+rolling digits. The target can reach zero before the visible counter.
+Winning stops the countdown. Losing restarts the current station round.
+The optional checkpoint launchers start with estimated levels and supplies.
+
+The US script and movement tables supply the dialogue and path anchors.
+Walk timing, retry checkpoints and the command menu are adaptations.
+The southern gate checks the same story state as the roadblock actors.
+Twoson has an independent map bank. Save byte 230 tracks the bicycle.
+Byte 231 tracks visits, dreams, Apple Kid and the Receiver phone.
+The prior 230 bytes and the opening names at 240 retain their layout.
+
+The 192 KiB Super System RAM holds battle data through offset 0x1efff,
+night palettes at 0x1f000 and the zone table at 0x2b000. The station
+background restarts its waveform every 480 ticks. The raster test verifies
+the restart and continuous scrolling against the original C++ routine.
+The station and bike replays use their respective chapter launchers.
+The video joins those two runs and includes a separate 720p copy above
+the sharing limit.
+
+The Giant Step test starts at the shack, walks the route, fights the boss,
+plays back the first melody, reloads a save, returns to Onett and tests the
+two patrols. The separate audio test measures all nine notes and replies.
+The melody importer reads the score before generating the two CPU images.
+
+To reproduce the demonstrations in a fresh capture directory, use the
+commands below. Budget approximately 12 GB for each set of intermediate
+frames. Large MP4s automatically receive a separate share copy.
+
+~~~powershell
+python -B port/record_sprites.py game checks/movies sprites.mp4
+python -B port/record_road.py game checks/road-movie twoson.mp4
+python -B port/record_raster.py game checks/movies battles.mp4 viewer
+python -B port/record_raster.py game checks/movies giant-step.mp4 giant
+~~~
+
+### Gameplay transitions
+
+Use the shared scene_change() in port/transition.h before replacing either
+chip's visible data. Both land() and fight() already do this. The main loop
+reveals the destination after the map, sprites and UI are complete. Further
+transfers within that update stay at black until the final scene is ready.
+Hold normal controls and game logic steady during the 12 ticks on each
+side. The mixer presents at 60 Hz and the audio workers receive 30 tags per
+second. The time spent loading at black depends on the scene.
+
+The field fade test checks all RGB channels of the captured frames against
+the nearest fully lit frame. It also checks that opening and closing the
+menu leaves the field at full brightness. To record a 60 Hz demonstration
+with the dashboard, run the following command in a new output folder.
+
+~~~powershell
+python -B port/record_field.py game checks/field-movie field.mp4
+~~~
+
+### Reproduce the morning chapter
+
+The chapter starts with the normal controller overlay at work RAM byte 48
+set to 2. Existing files with story value 10 resume on the same route.
+Values 11 through 15 track the farewell, Sound Stone, morning, photo and
+map. Save word 15 also tracks borrowing the map before the photograph.
+
+The 68000 builds both tile maps from the atlas. The new cartridge ranges
+start at guest addresses 0x650000 for the dawn tiles, palette and camera
+and 0x660000 for the map and navigation strips. Both fit inside the same
+9 MiB guest image. The 240-tick pan alternates audio updates and scroll
+updates. Selector 3 updates both acknowledgments and the scroll without
+advancing either music sequence. The sunrise test independently computes
+all 240 expected images from the cartridge and compares each captured pixel.
+
+To record a continuous walk from the post-battle checkpoint to the library
+at 60 Hz, allow about 13 GB for intermediate files and run the command below.
+It uses ordinary movement and conversation controls. It also produces a
+smaller video if the first file exceeds 19.8 MB.
+
+~~~powershell
+python -B port/record_homecoming.py game checks/morning morning.mp4
+~~~
+
+### Compare the fade curves
+
+Keep an extracted 0.3 build in a separate folder named old. These commands
+record a cold boot and a separate chapter test at 60 Hz. Allow about
+4 GB of scratch space for the four captures and video export.
+
+~~~powershell
+python -B port/test_fades.py old game checks/fades
+python -B port/compare_fades.py game/boothush.exe checks/fades comparison.mp4
+~~~
+
+The test compares fixed time windows. It counts distinct values of the
+brightest R, G or B channel in each frame and measures the largest change
+in frame-average luma. The report includes both curves. The measurements
+use published pixels before scanlines and compression. The comparison
+movie shows selected real-time excerpts and uses the new build's audio.
+
+In the three publisher scenes, the VCE holds the base and a second tile
+map in VDP Plane A carries the remaining tones. The two full-scale gain
+codes, 116 and 242, reproduce all eight former logo levels including the
+dark gray pedestal. The Giygas dissolve staggers the two rounding thresholds
+by half a step. At the title, a 4 by 9 tile patch of Plane A holds the B
+while the background rises. The guest supplies both gain bytes each tick.
+No frame blending is applied after capture.
+
+### Record the opening
+
+~~~powershell
+python -B port/record_intro.py game checks/intro intro.mp4
+~~~
+
+The script schedules a continuous playthrough from power-on, pairs game samples with the matching dashboard frames and encodes the result. The game occupies the left 4:3 region of the 16:9 image. Scanlines apply only to the game. The panel shows emulator activity, including the number of distinct memory addresses loaded or written. Live paint rates are unavailable during a headless capture.
+
+The custom board player and dashboard screenshot accept --scanlines off, --scanlines soft or --scanlines strong. The offline --board-present command also accepts the filter. It emits binary BGR0 frames on stdout. Use the recording script or a binary pipe when saving them.
+
+## Inside the port
+
+| Device | Work |
+|---|---|
+| Genesis 68000 | Game logic, naming, scene timing, sprites and input |
+| Genesis VDP, VRAM and CRAM | Actors, text, windows, overlays and colors |
+| Genesis Z80A, SRAM and YM2612 | Banked opening samples and later FM sequencing |
+| Genesis SVP and DRAM | Rotated interaction point and sprite cache |
+| Genesis cartridge and work RAM | Program, opening assets, live state and mailboxes |
+| HuC6280 and local RAM | Camera scroll, button sounds, wavetable music and acknowledgments |
+| HuC6270, HuC6260 and VRAM | Scrolling background, battle tiles, paired palettes and sprite tones |
+| Arcade RAM, Super System RAM and CD work RAM | Field, actors, dialogue, encounters, nighttime colors and saves |
+
+The opening uses audio rendered offline from the supplied cartridge. The importer filters the stereo signal, folds it to mono and stores short, indexed 8-bit cues. The Z80 streams those cues to the YM2612 DAC every 228 cycles, about 15.7 kHz. The SNES tools are only needed at build time. See paired video in local `boothush/docs/machine-player.md#paired-video` and CPU profiling in local `boothush/docs/idle-profile.md` for the emulator contracts.
+
+The source adapts [TheRunaway5's Phase Distorter](https://github.com/TheRunaway5/Phase-Distorter/tree/d6b5802b4e6fec5c1f3c6781e31037d299870e24). The setup script applies the changes automatically. BootHush-v18.patch is provided for developers who maintain a separate clean checkout at revision 85d4fb19daec3a563374f2035815dc0c0e6ef8f9. Run git apply --check with the patch path from that checkout before applying it. Keep the bundled license notices with the code.

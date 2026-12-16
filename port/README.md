@@ -1,0 +1,182 @@
+# MOTHERBOARD 2 | Player guide
+
+
+Windows x64 build 0.9 for a BootHush Genesis + TurboGrafx-16 mainboard.
+
+**Start with Road-to-Twoson.cmd** to pick up after Giant Step. Press F to
+speak to the officer at the shack. Press E, then F for the next objective.
+**Twoson.cmd** starts by the town guide with the road already open.
+Both launchers have their own saves. Old saves work in the corresponding
+launcher. The original opening remains available through Play.cmd.
+
+**Run Sprite-Viewer.cmd to compare 21 sprites.** Both sides use the
+same enlarged tiles. The left shows the SNES palette and the right shows
+the new shading. Press **Left / Right** to change sprites, **F** to change
+the backdrop and **F3** twice to inspect the pixels without scanlines.
+Sprite-Viewer.cmd and Battle-Viewer.cmd leave your game saves alone.
+
+## Switch sprite colors in the game
+
+- **Play.cmd** uses 18-bit color. **Source-Colors.cmd** starts the same opening with 15-bit sprite colors. Both share the same save slots and smooth fades.
+- In the field, press **E**, then **R** in the main menu. The menu shows the active setting. Close it with **E**. The choice lasts until you quit.
+- In **Battle-Viewer.cmd**, press **Up** to show the enemy and switch colors. The moving background keeps its place. Watch the highlights on Starman Junior.
+
+The SNES palette has 32 levels each for red, green and blue. BootHush
+combines two palette entries to give each channel 64 levels. That expands
+the range of possible colors from 32,768 to 262,144. A single sprite
+palette still has 15 visible colors and one transparent entry. Each
+visible color can appear in up to four shades, depending on the pixel.
+
+The importer adds highlights and shadows to broad areas of similar
+color, keeping thin strokes and dark outlines intact.
+The shading moves with the artwork. Compare the daytime pose of Ness,
+which uses 10 distinct colors in source mode and 26 in enhanced mode.
+Starman Junior goes from 7 to 20 and Frank from 12 to 39. These counts
+use fully lit sprite pixels before display filtering.
+
+The new colors apply to naming portraits, characters in the meteor
+sequence and the field, battle enemies and Sound Stone sprites. The
+field also keeps local and nighttime palettes. Both settings retain the
+original sprite shapes, background effects, text and window colors.
+Use **Giant-Step.cmd** to try the first sanctuary, or continue from
+an existing Town Map save.
+
+## Compare the battle motion
+
+- **Battle-Viewer.cmd** starts with Starman Junior and runs the same background code as combat. **Left / Right** cycle fourteen encounters. **F** adds or removes the enemies.
+- **R** switches between alternating and simultaneous distortion updates on Starman Junior, Titanic Ant, Frank and Frankystein Mark II. Watch the red stripes in Starman Junior or the crossing bands in Frankystein. The switch keeps both effects moving at their original speed. Each label disappears after two seconds.
+- **E** shows or hides help in the viewer. In a real fight, **E** hides the command windows until the next button press. **R** also switches cadence in dual-layer fights.
+- The six single-layer scenes already update their distortion every tick. Their palette timing, alternation of odd rows, vertical warp and letterbox windows come from their respective cartridge records.
+- These scenes contain moving stripes, spinning shapes and changing colors. The reduced-flash opening option does not suppress battle motion.
+
+## Play
+
+Open the game folder created by the build. Leave the two lock files, images and dashboard labels beside the executable. Run **Play.cmd** for the opening. No installation or original cartridge file is needed to play the assembled build.
+
+**Flashing imagery.** Play.cmd and Source-Colors.cmd use a reduced-flash opening. They retain light changes and screen shaking. Original-Flashes.cmd restores the intense flicker, repeated lightning and white title flash. Choose Play.cmd to avoid the original strobe sequence.
+
+* **Play.cmd** starts with the three publisher marks, the gas station and the title. Wait at the title to see all eight attract scenes. Press E during the APE or HALKEN hold to skip to the title. Let it settle for one second, then press E or F to enter file selection. During the moving letters the first press finishes assembly and the next opens the file screen.
+* **Original-Flashes.cmd** uses the same controls and saves. It waits for a key before starting.
+* Choose an empty slot, text speed, sound and window flavor. F advances each question. For the default names, press F to bring up the keyboard, Up to highlight Don't Care, F to pick a suggestion, then E to accept. R accepts one suggested name immediately. Let each character walk off before starting the next name. Confirm Yep to begin the Onett flyovers. After the meteor, movement becomes available automatically.
+
+* **First-Night.cmd** starts in Ness's bedroom. Walk left to leave, keep going left through the hall, then release when you get downstairs. Walk a little south and head right to Mom. Press F. Check the objective in the menu at any time. R positions Ness near the current objective. Let him settle for a moment before pressing F.
+* **Onett.cmd** opens daytime exploration. Use E and choose Teleport for 25 destinations, or Battle for fourteen opponents. R goes straight into a fight.
+* **Homecoming.cmd** starts at the hill with a separate save. To reach the next conversation quickly, press R, wait for Ness to stop, then press F. Use the arrows to choose Yes or No and F to confirm. Space skips ahead to a question and waits for your answer.
+
+| Action | Keyboard | XInput |
+|---|---|---|
+| Move or choose | WASD or arrows | D-pad |
+| Talk, check, confirm or turn the page | F or left Ctrl | A |
+| Run while moving, skip current speech or back out | Space | B |
+| Open or close menu | E | Start |
+| Switch sprite colors in the main field menu | R | Back |
+| Jump to objective, open a borrowed map or fight in free play | R | Back |
+| Change telemetry page | Page Up / Page Down | |
+| Toggle panel or compact window | F2 / F11 | |
+| Cycle scanlines | F3 | |
+| Save and quit | Esc | |
+
+The first night follows a shortened route through Mom, Pokey, the knock at the door, a telephone call, Picky, Buzz Buzz and Starman Junior. You can recruit King and find the Cracked bat. At the meteor and on the walk downhill, events can start automatically. Try PSI and Bash with Buzz Buzz's help.
+
+## A morning in Onett
+
+1. Take the boys to the large house west of Ness's. Inside, walk left and speak to Aloysius on the sofa. After the family scene, face the little insect on the rug and press F. Buzz Buzz will repeat the important parts if asked.
+2. Once Ness has the Sound Stone, walk right through the front door. The sunrise follows the road between the houses. The way south into town opens.
+3. Walk east toward home and step into the yard just south of the mailbox. The photographer will drop in. Open E, select Keepsakes, then press F to see your picture again. Space returns you to the field.
+4. Head south and west to the library. Ask the librarian at the front desk for the Town Map. R now opens the map. Left and Right browse twelve landmarks, including Giant Step. F closes the map. The E menu still has Go to objective.
+
+## Giant Step
+
+1. **Giant-Step.cmd** starts with a separate level-six save outside the shack. From a regular game, collect the photo and Town Map first. The shortened story unlocks the shack at that point. Frank and Frankystein are in the battle menu. The full arcade, mayor and key sequence is still to come.
+2. Face north and press F to enter the shack. Exit left, go north into the cave, run west, climb a rope and head east to the second rope. Rowdy Mouse and Black Antoid roam the lower floors. They can be avoided.
+3. Cross the outdoor ledge to the west. Go through the tunnel and climb the last two ropes. Use the arrows or WASD to climb. **E → Go to objective** jumps along the route. R remains the map key.
+4. Approach the star and challenge Titanic Ant. PSI can clear both Antoids. Use Bash to finish the fight. The battle uses the port's simplified damage, companion and reward rules.
+5. Go through the door and approach the giant footprint. The first melody plays and stays in your save. Choose **E → Keepsakes → Left** to hear it again on the Sound Stone screen. Allow about six seconds for playback and the return to Keepsakes. The next seven Sanctuaries are still locked. Return through the shack or use Go to objective to return to town.
+
+## The road to Twoson
+
+1. After recording the melody, walk back to the officer outside the cave. Both answers lead to the police station. Captain Strong is on the public side of the counter. Say Yes to follow him into the training room.
+2. Four officers fight. The fifth calls for Strong. In this port each victory is a checkpoint. A defeat gives you another chance at that round. The HP reels move in real time. When they turn amber you can still eat a snack or land a winning blow before the counter reaches zero. Hiding the windows keeps the clock running.
+3. After the radio call, head right through three rooms. Take the road south past the roadblock and follow the highway west into Twoson. The mushroom and Cranky Lady can be avoided. The shortcut in the E menu advances you between these stops.
+4. In Twoson, use R to open the local map. The guide, hotel, cycle shop and Apple Kid are optional visits. The objective menu leads you to them. Staying at the hotel costs $50 and restores HP and PP. The first two nights have different messages from Paula.
+5. Accept both rental questions at Punk-Sure. Outside, open E and select Ride bicycle. Press F to ring the bell. Park from the same menu to talk. Entering a building or a fight parks the bike automatically. The loan is free. You can return it to the clerk even when traveling alone.
+6. Give Apple Kid one snack and invest $200. The mouse offers the Receiver phone. A banana or fresh egg from Burglin Park goes into the same snack supply. Check Keepsakes for the phone, bicycle and Broken machine. The phone and machine are collected here. Later calls, repairs, Paula's rescue and subsequent chapters are still to come.
+
+## Saves
+
+The opening launchers share three slots inside the 2 KiB save Opening.bhs. Select a used slot for Continue, Copy, Delete or settings. The six chapter shortcuts keep separate 256-byte saves named Onett.bhs, First-Night.bhs, Homecoming.bhs, Giant-Step.bhs, Road-to-Twoson.bhs and Twoson.bhs. Use Esc to save before closing the console. A session ends after 55 minutes of guest time or a one-hour host timeout. In-progress battles and dialogue resume in the field. SNES saves are incompatible. Extract this build to its own folder. To resume a 0.5, 0.6, 0.7 or 0.8 game, copy the matching .bhs file after closing the old game. Keep the original as a backup.
+
+## Picture
+
+**Play.cmd**, **Source-Colors.cmd** and all six chapter shortcuts use
+smooth fades throughout the playable game. Doors, teleports, objective jumps, scripted relocations,
+Continue, battles and returns to the field all use the same transition.
+Each side takes 200 ms. Loading happens at black. Hold a direction to keep
+walking through a door. Release and press F again to act in the next scene.
+Menus and dialogue stay responsive without a fade on each button press.
+
+**Classic-Fades.cmd** uses the earlier stepped opening and immediate field
+cuts with reduced-flash lighting. It shares Opening.bhs with Play.cmd.
+Original-Flashes.cmd retains the original flash sequence and field cuts.
+Both of these older presentation modes skip the new sunrise pan.
+
+During sunrise, the Genesis draws the night tiles while the TurboGrafx-16
+introduces warm morning light. At the midpoint, the Genesis loads the day
+colors while its layer is invisible. Both chips scroll together over four
+seconds. The Z80 and HuC6280 play an original four-second phrase. A quieter
+loop accompanies Buzz Buzz's farewell. The photo uses an instant-print
+frame in place of a bright flash.
+
+The 68000 sets separate brightness levels for the two video inputs every
+60 Hz tick. The publisher marks use two aligned copies of the same tiles.
+The gas station and Giygas use different images and fade in opposite
+directions. At the title, the Genesis holds the central B while the
+TurboGrafx-16 reveals the background. The Onett camera and title cards
+follow their original time windows. Their in-between shades intentionally
+differ from the SNES. Both hardware palettes remain nine-bit.
+
+Use the bundled BootHush executable. Its virtual board supports paired
+sprite colors and two gain controls. The machine description and RAM
+sizes are unchanged.
+
+All launchers start with soft scanlines. Press F3 for stronger lines, again for a clean image, and once more to return to soft. The title bar shows the current setting. The scaling fix stays active in all three modes. For a different default, change `--scanlines soft` to `--scanlines off` or `--scanlines strong` in a launcher.
+
+The picture uses all 256 columns and 224 lines of the game. BootHush maps them directly into the 4:3 viewport, correcting the pixel shape and smoothing the edges of fractional pixels. Each scanline follows one original row. Small windows automatically reduce the line contrast. The dashboard has its own unfiltered area.
+
+## Two video chips in battle
+
+The TurboGrafx-16 draws the main background. The Genesis draws the second
+one on Plane B and keeps the enemies and windows separate. On each 60 Hz
+tick the 68000 uses the cartridge's waveform and scroll programs to build
+224 row origins per layer. The original schedule alternated which of the
+two distortion tables was published. The enhanced setting publishes both
+each tick, preserving the scroll speeds, palette clocks and RGB555 half-add
+rule. The screen updates at 60 Hz in both modes.
+
+The custom BootHush mixer combines three high bits from one chip's palette
+with two low bits from the other for each background channel. That restores
+the original five-bit color precision without softening the pixel edges.
+The physical consoles alone do not have this connection. Use the included
+BootHush executable. The .bhm describes the board. The guest images and
+the paired mixer in the emulator implement this release.
+
+The first melody uses the US track's note and pitch data. The Genesis FM
+lead is answered by a TurboGrafx wavetable echo. The breath sound is an
+approximation. The playback screen uses layers 228 and 229 and the original
+Sanctuary graphics.
+
+## Inside the panel
+
+The left three quarters show the 4:3 game. The remaining quarter shows the 16:9 display's instruments. The 68000 runs the game, the HuC6280 applies scroll updates and plays wavetable music, and the Z80A drives FM and effects. The panel checks both coprocessor acknowledgments. CPU percentages measure modeled cycles outside the linked polling loops. The plots cover three seconds. Memory bars count the unique bytes loaded or written since reset, including program and asset data. Read and write markers show recent access. Host CPU use and heap allocation are separate measurements.
+
+## Scope
+
+This is a playable partial adaptation of [Phase Distorter](https://github.com/TheRunaway5/Phase-Distorter/tree/d6b5802b4e6fec5c1f3c6781e31037d299870e24) using the supplied US cartridge data. The field atlas includes 20 tilesets and 1,072 normal door cells. Scripted exits, object priority, collision, NPC schedules, shops and later quests remain incomplete. Daytime is an exploration mode. Some paths may block or overlap. Use the teleport or objective command if stuck.
+
+The opening uses original cartridge art, a measured camera track and a soundtrack converted to approximately 15.7 kHz, 8-bit mono. The Z80 streams samples through the Genesis YM2612 DAC. Menu loops are shorter and the HuC6280 recreates button sounds. Text speed and sound choices persist, but stereo output and text pacing throughout the RPG remain incomplete. The opening settings use the selected window flavor. The overworld and battles retain the port's own window style and Bike Rack Boogie soundtrack.
+
+The first night follows a fixed path. The homecoming includes choices during the farewell and map loan. Some lines are shortened, battles use simplified actions and stats, and presents and drops usually count as snacks. The paired-board palettes, scene staging, display timing and menu animation can differ from a physical SNES.
+
+The board selects both entire donor sets in BootHush v18, including optional memory expansions and the SVP. Its read-only cartridge is enlarged to 9 MiB for the new tile, camera and audio banks. This leaves all RAM capacities unchanged. The VDC, VCE, VDP and CPU models implement a subset of hardware behavior. The combined display uses a BootHush mixer and fixed layer order. This build runs on the virtual board and cannot be plugged into a stock console.
+
+The MIT notice for TheRunaway5's source and the bundled emulator dependency notices accompany this build. The build reads your own cartridge image. Keep the generated game and its assets private. The public source repository omits the cartridge and generated game data.

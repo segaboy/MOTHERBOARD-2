@@ -1,0 +1,225 @@
+/* Dual-video board. No host rendering code in the game. */
+#include <stdint.h>
+#define CAST_BASE 0x9a0000UL
+#define DIALOGUE_BASE 0x9c4000UL
+#define BATTLE_BASE 0x600000UL
+#define NIGHT_BASE 0x9e0000UL
+#define NIGHT_DIALOGUE_BASE 0x9f0000UL
+#include "atlas.h"
+#include "cast.h"
+#include "battle.h"
+#include "dialogue.h"
+#include "night.h"
+#include "night_dialogue.h"
+#include "growth.h"
+#include "font.h"
+
+typedef uint8_t u8;
+typedef uint16_t u16;
+typedef uint32_t u32;
+#define B(addr) (*(volatile u8 *)(addr))
+#define W(addr) (*(volatile u16 *)(addr))
+#define L(addr) (*(volatile u32 *)(addr))
+#define VD W(0xc00000)
+#define VC W(0xc00004)
+#define VCE(n) B(0x230000+(n))
+#define PCERAM(n) B(0x200000+(n))
+#define ZRAM(n) B(0x210000+(n))
+#define BTN(n) B(0x500000+(n))
+#define INFO(n) B(0x100000+(n))
+/* Read directions and buttons as usual. Writes at the same addresses
+ * select independent gains on the paired DAC inputs to the board mixer. */
+static int smooth_fades;
+static void gains(unsigned vce,unsigned vdp){
+    BTN(0)=vce;
+    BTN(1)=vdp;
+}
+static void exposure(unsigned value){gains(value,value);}
+static unsigned rise(int t,int span){
+    if(t<=0)return 0;
+    if(t>=span)return 255;
+    return (255*t+span/2)/span;
+}
+#define SVP(n) W(0x410000+4*(n))
+#define SAT 0xfc00
+#define PLANE 0xc000
+#define UI 0x6000
+#define SAVE ((volatile u16 *)0x5f0000)
+static int mag(int x){return x<0?-x:x;}
+static void copy32(volatile u32 *dst,const u32 *src,unsigned n){
+    /* Keep source and destination on distinct address registers. GCC 16
+       folded them together in MOVE.L (An)+,d(An,Dn), shifting the BAT. */
+    while(n--) __asm__ volatile ("move.l (%0)+,(%1)+" : "+&a"(src), "+&a"(dst) :: "memory");
+}
+static void vram(int addr){
+    VC=0x4000|(addr&0x3fff);
+    VC=addr>>14;
+}
+static void putdata(const u32 *p,int n){
+    while(n--) {u32 v=*p++; VD=v>>16;VD=v;}
+}
+static void palette(unsigned start,const u16 *p,unsigned n){
+    VCE(2)=start;VCE(3)=start>>8;
+    while(n--){u16 v=*p++;VCE(4)=v;VCE(5)=v>>8;}
+}
+enum {MOM=1,HILL,HOME,KNOCK,CHANGE,CALL,PICKY,BUZZ,VISITOR,RETURN_SONS,
+      FAREWELL,STONE,MORNING,PICTURE,TOWN_MAP,GIANT_CAVE,GIANT_LEDGE,GIANT_CLIMB,GIANT_CLEAR,GIANT_SONG,
+      SUMMONED,COP_ONE,COP_TWO,COP_THREE,COP_FOUR,STRONG,RADIO_CALL,ROAD_OPEN,SOUTH_ROAD,TWOSON};
+static int story;
+static int night_time(void){return story&&story<MORNING;}
+static int group,variant,camx,camy,lasttx,lastty;
+#include "color.h"
+static const CastPose *poses;
+static const CastNPC *people;
+static const u16 *cells;
+static u32 artbank;
+static void init_video(void){
+    int dark=night_time();
+    poses=dark?NIGHT_POSES:CAST_POSES;
+    people=dark?NIGHT_NPCS:CAST_NPCS;
+    cells=dark?NIGHT_CELLS:CAST_CELLS;
+    artbank=dark?NIGHT_BASE:CAST_BASE;
+    VC=0x8f02; VC=0x857e; VC=0x8230;
+    for(int i=0;i<8;i++)actor_sector[i]=0;
+    VC=0xc060;VC=0;
+    static const u16 menu[]={0,0x200,0xeee,0x06e,0x8ce,0x844};
+    for(int j=0;j<6;j++)VD=menu[j];
+    vram(0);putdata(font,1024);
+}
+static void clear(void){
+    vram(PLANE);
+    for(int j=0;j<64*28;j++) VD=0;
+}
+static void cell(int x,int y){vram(PLANE+128*y+2*x);}
+static void box(int x,int y,int w,int h){
+    for(int j=0;j<h;j++){
+        cell(x,y+j);
+        int a=UI+1+((!j)?0:(j==h-1?6:3));
+        VD=a;for(int k=2;k<w;k++)VD=a+1;
+        VD=a+2;
+    }
+}
+static void text(int x,int y,const char *s){
+    cell(x,y);while(*s && x++<32)VD=UI|((unsigned)*s++&127);
+}
+static void number(int x,int y,unsigned n){
+    char temp[11]; char *p=&temp[10];*p=0;
+    do{*--p='0'+(n%10);n/=10;}while(n);
+    text(x,y,p);
+}
+static const u16 *flips,*blocks;
+/* After flag 104, the three barricade blocks below the hill have
+ * replacements. Collision and art must use the same block choice. */
+static unsigned field_block(int wx,int wy){
+    unsigned b=atlas_block_id(wx,wy);
+    if(!night_time()&&(unsigned)(wx-2720)<96&&(unsigned)(wy-608)<32&&b>=1&&b<=3)b+=3;
+    return b;
+}
+static unsigned field_collision(int wx,int wy){
+    if(!atlas_inside(wx,wy))return 0xc0;
+    if(story&&story<ROAD_OPEN&&wx>=1648&&wx<1768&&wy>=2000&&wy<2008)return 0xc0;
+    unsigned i=(atlas_tileset(atlas_group(wx,wy))<<10)+field_block(wx,wy);
+    return ATLAS_COLLISIONS[ATLAS_COLLISION_OFFSETS[i]+atlas_cell(wx,wy)];
+}
+static u16 load_tile(int wx,int wy){
+    unsigned b=field_block(wx,wy);
+    unsigned t=blocks[(b<<4)+atlas_cell(wx,wy)];
+    return (flips[(t&511)|((t>>5)&1536)]+256)|((t&0x1c00)<<2);
+}
+/* World-aligned 64 by 64 name table used as a circular cache. */
+static void draw_area(int x,int y,int w,int h){
+    for(int j=y;j<y+h;j++){
+        volatile u16 *row=(volatile u16 *)(0x220000+((j&63)<<7));
+        for(int i=x;i<x+w;i++){
+            int wx=i*8,wy=j*8;
+            u16 attr=atlas_group(wx,wy)==(unsigned)group ? load_tile(wx,wy): 1280;
+            row[i&63]=(attr>>8)|(attr<<8);
+        }
+    }
+}
+static void field(int x,int y,int force){
+    int g=atlas_group(x,y), v=atlas_variant(x,y);
+    camx=x-128;camy=y-112;
+    int tx=camx>>3,ty=camy>>3;
+    if(force||g!=group){
+        group=g;
+        const unsigned t=atlas_tileset(g);
+        flips=ATLAS_FLIPS+(t<<11); blocks=ATLAS_BLOCKS+(t<<14);
+        copy32((volatile u32 *)0x222000,(const u32 *)atlas_art(g,0),8192);
+        for(int j=0;j<8;j++)L(0x22a000+j*4)=0;
+        force=1;
+    }
+    if(force||v!=variant){
+        variant=v;
+        const u16 *night=(const u16 *)0x61f000;
+        palette(32,night_time() ? night+(g*8+v)*96 : atlas_palette(g,v),96);
+        VCE(2)=0;VCE(3)=0;VCE(4)=0;VCE(5)=0;
+    }
+    if(force||mag(tx-lasttx)>1||mag(ty-lastty)>1) draw_area(tx,ty,33,29);
+    else{
+        if(tx!=lasttx)draw_area(tx+(tx>lasttx?32:0),ty,1,29);
+        if(ty!=lastty)draw_area(tx,ty+(ty>lastty?28:0),33,1);
+    }
+    lasttx=tx;lastty=ty;
+}
+static void no_sprites(void){vram(SAT);VD=0;VD=0;VD=0;VD=0;}
+static int count;
+static u16 sat[64][4];
+/* Fixed-size cache slots in Genesis VRAM. Keep residency tags in SVP DRAM. */
+#define CACHE ((volatile u16 *)0x420000)
+static void actor(unsigned id,int x,int y){
+    while(id && count<64){
+        const CastPose *s=poses+id;
+        sprite_field_palette(s->pal);
+        int tile=128+count*16;
+        u16 key=id|(artbank==NIGHT_BASE?0x8000:0);
+        if(CACHE[count]!=key){
+            CACHE[count]=key;
+            u32 address=artbank==NIGHT_BASE?NIGHT_TONES+(s->offset-NIGHT_TILE_OFFSET)/2:
+                                           CAST_TONES+(s->offset-CAST_TILE_OFFSET)/2;
+            sprite_shade(tile,(const u32 *)address,s->w*s->h);
+            vram(tile<<5);
+            putdata((const u32 *)(artbank+s->offset),s->w*s->h*8);
+        }
+        u16 *p=sat[count++];
+        p[0]=SPR_Y(y+s->y+128,s->pal);p[1]=((s->w-1)<<10)|((s->h-1)<<8)|count;
+        p[2]=((s->pal&3)<<13)|tile;p[3]=x+s->x+128;
+        id=s->next;
+    }
+}
+static void flush_actors(void){
+    if(!count){no_sprites();return;}
+    sat[count-1][1]&=0xff80;
+    vram(SAT);
+    for(int i=0;i<count;i++)for(int j=0;j<4;j++)VD=sat[i][j];
+}
+/* A clockwise vector in screen coordinates. The SVP command port uses
+ * low word then high word. Its output controls the actual interaction point. */
+static void point(int dir,int distance,int *x,int *y){
+    static const int16_t cs[]={4096,2896,0,-2896,-4096,-2896,0,2896};
+    int16_t co=cs[(dir+6)&7],si=cs[(dir+4)&7];
+    SVP(1)=distance;SVP(2)=0;
+    SVP(3)=co;W(0x41000e)=co<0?65535:0;
+    SVP(4)=si;W(0x410012)=si<0?65535:0;
+    SVP(0)=1;
+    *x=(int16_t)SVP(8);*y=(int16_t)SVP(9);
+}
+static u32 frames;
+static u8 tag,serial;
+static int pcm_publication(int state);
+static void publish(int state,int x,int y){
+    ++frames;++tag;
+    INFO(0)=frames;INFO(1)=frames>>8;INFO(2)=frames>>16;INFO(3)=frames>>24;
+    INFO(4)=state;INFO(5)=tag;
+    W(0x100006)=x;W(0x100008)=y;
+    PCERAM(0x20)=camx;PCERAM(0x21)=(camx>>8)&1;
+    PCERAM(0x22)=camy;PCERAM(0x23)=(camy>>8)&1;
+    state=pcm_publication(state);
+    PCERAM(0x24)=state;PCERAM(0x25)=serial;
+    ZRAM(0x1ff9)=state;ZRAM(0x1ffa)=serial;
+    B(0x400065)=tag;B(0x400025)=tag;
+    while(PCERAM(0x26)!=tag||ZRAM(0x1ff8)!=tag){}
+    BTN(2)=tag;
+}
+
+

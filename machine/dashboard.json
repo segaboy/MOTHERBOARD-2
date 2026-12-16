@@ -1,0 +1,110 @@
+{
+  "$panel": {
+    "details": true,
+    "title": "MOTHERBOARD 2   /   Genesis + TurboGrafx-16",
+    "simulation": "genesis.work_ram_64k:0:4",
+    "phase": "genesis.work_ram_64k:4:1",
+    "phase_names": [
+      "ONETT",
+      "FIELD",
+      "DIALOGUE",
+      "MENU",
+      "BATTLE",
+      "RESULT",
+      "LOGOS",
+      "GIYGAS",
+      "TITLE",
+      "FILES",
+      "NAMING",
+      "ONETT",
+      "METEOR",
+      "DEMO"
+    ]
+  },
+  "genesis.cpu_m68000": {
+    "system": "GEN",
+    "name": "68000",
+    "role": "World / raster",
+    "priority": 9,
+    "monitor": "genesis.work_ram_64k:0:4",
+    "idle_begin": 6104,
+    "idle_end": 6122
+  },
+  "pce.cpu_huc6280": {
+    "system": "TG16",
+    "name": "HuC6280",
+    "role": "Scroll / wave",
+    "priority": 8,
+    "request": "genesis.work_ram_64k:5:1",
+    "reply": "pce.ram_8k:0x26:1",
+    "depends": "68000",
+    "idle_begin": 518,
+    "idle_end": 525
+  },
+  "genesis.cpu_z80a": {
+    "system": "GEN",
+    "name": "Z80A",
+    "role": "DAC / FM / FX",
+    "priority": 7,
+    "request": "genesis.work_ram_64k:5:1",
+    "reply": "genesis.z80_sram_8k:0x1ff8:1",
+    "depends": "68000",
+    "idle_begin": 126,
+    "idle_end": 137
+  },
+  "genesis.work_ram_64k": {
+    "system": "GEN",
+    "name": "Work RAM",
+    "priority": 9
+  },
+  "pce.ram_8k": {
+    "system": "TG16",
+    "name": "Work RAM",
+    "priority": 8
+  },
+  "genesis.z80_sram_8k": {
+    "system": "GEN",
+    "name": "Z80 RAM",
+    "priority": 7
+  },
+  "pce.vram_64k": {
+    "system": "TG16",
+    "name": "Field VRAM",
+    "priority": 6
+  },
+  "genesis.vram_64k": {
+    "system": "GEN",
+    "name": "VDP VRAM",
+    "priority": 5
+  },
+  "genesis.cram_128b": {
+    "system": "GEN",
+    "name": "Color RAM",
+    "priority": 4
+  },
+  "pce.addon_arcade_ram_2m": {
+    "system": "TG16",
+    "name": "World",
+    "priority": 3
+  },
+  "pce.super_system_ram_192k": {
+    "system": "TG16",
+    "name": "Battles",
+    "priority": 2
+  },
+  "genesis.svp_dram_128k": {
+    "system": "GEN",
+    "name": "SVP RAM",
+    "priority": 1
+  },
+  "pce.cd_work_ram_64k": {
+    "system": "TG16",
+    "name": "Save RAM",
+    "priority": 1
+  },
+  "genesis.boot_rom_128k": {
+    "system": "GEN",
+    "name": "Cart ROM",
+    "priority": 1
+  }
+}

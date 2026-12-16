@@ -1,0 +1,318 @@
+"""EarthBound US battle import for paired PCE and Genesis tile maps.
+
+Adapted from TheRunaway5/Phase-Distorter (2026, MIT), cpp/src/native/
+battle/{enemy_resources,encounter_resources}.cpp, battle_combatants.cpp,
+battle_background.cpp, battle_background_scene.cpp and battle/actions/
+{physical,dispatch,rules}.cpp. See the accompanying
+LICENSE-Phase-Distorter.txt. The 68000 computes both scanline tables every tick.
+"""
+
+import hashlib
+from pathlib import Path
+import struct
+
+from world import US_DIGEST, _graphic, decompress
+
+
+# US encounter groups with authored background layer pairs.
+_GROUPS = (2, 1, 3, 474, 202, 199, 450, 448, 449, 432,
+           451, 452, 31, 37)  # Cop, Captain Strong, mushroom, Cranky Lady
+
+
+def _word(rom, pos):
+    return struct.unpack_from('<H', rom, pos)[0]
+
+
+def _pointer(rom, pos):
+    offset = struct.unpack_from('<I', rom, pos)[0] - 0xc00000
+    if not 0 <= offset < len(rom):
+        raise ValueError('Invalid battle resource pointer')
+    return offset
+
+
+def _enemy(rom, group):
+    roster = _pointer(rom, 0x10c60d + group*8)
+    if rom[roster] != 1 or (rom[roster+3] != 255 and group != 450):
+        raise ValueError('Expected a single-opponent battle')
+    eid = _word(rom, roster+1)
+    record = 0x159589 + 94*eid
+    name = bytes(n-48 for n in rom[record+1:record+26] if n).decode('ascii')
+    stats = (*struct.unpack_from('<HHIH', rom, record+33),
+             *(rom[record+i] for i in (54, 56, 58, 60)))
+    shape_ptr = 0xe62ee + 5*(_word(rom, record+28)-1)
+    shape = rom[shape_ptr+4]
+    cols = 1 if shape in (1, 3) else 2 if shape < 5 else 4
+    rows = 1 if shape < 3 else 2 if shape < 6 else 4
+    art = decompress(rom, _pointer(rom, shape_ptr), 512*cols*rows)
+    palette = struct.unpack_from('<16H', rom, 0xe6514 + 32*rom[record+53])
+    width, height = cols*32, rows*32
+    pixels = bytearray(width*height)
+    for ty in range(rows*4):
+        for tx in range(cols*4):
+            block = (ty//4)*cols + tx//4
+            tile = _graphic(art, 512*block + 32*((ty%4)*4 + tx%4))
+            for row in range(8):
+                at = (ty*8+row)*width + tx*8
+                pixels[at:at+8] = tile[row*8:row*8+8]
+    return name, stats, palette, width, height, pixels
+
+
+def _layer(rom, number):
+    cfg = rom[0xadca1+number*17:0xadca1+(number+1)*17]
+    art, pal, depth = cfg[:3]
+    palette = struct.unpack_from('<16H', rom, _pointer(rom, 0xadad9 + pal*4))
+    gfx = decompress(rom, _pointer(rom, 0xad7a1 + art*4), 0x5000)
+    arr = decompress(rom, _pointer(rom, 0xad93d + art*4), 0x800)
+    # Canonical 2-bit and 4-bit planar tiles, with both flip axes resolved.
+    tiles = []
+    for pos in range(0, len(gfx), depth*8):
+        raw = gfx[pos:pos+depth*8].ljust(32, b'\0')
+        tiles.append(_graphic(raw, 0))
+    indices = bytearray(65536)
+    for i, (entry,) in enumerate(struct.iter_unpack('<H', arr)):
+        src = tiles[entry & 1023]
+        flip = (7 if entry & 0x4000 else 0) ^ (56 if entry & 0x8000 else 0)
+        extra = ((entry >> 10) & 7) << depth
+        base = i//32 * 2048 + (i%32)*8
+        for y in range(8):
+            for x in range(8):
+                val = src[(y*8+x)^flip]
+                indices[base+256*y+x] = extra+val if val else 0
+    return indices, palette, cfg
+
+
+def _pack_tile(tile):
+    raw = bytearray(32)
+    for plane in range(4):
+        for y in range(8):
+            lane = 0
+            for x in range(8):
+                lane |= ((tile[y*8+x] >> plane) & 1) << (7-x)
+            raw[16*(plane//2) + y*2 + plane%2] = lane
+    return bytes(raw)
+
+
+
+def _md(tile):
+    return bytes(a*16+b for a,b in zip(tile[::2],tile[1::2]))
+
+
+def _art(field, md):
+    # Relative to the start of each chip's pattern table. Deduplicate the
+    # source *after* resolving flips. Never combine or warp the two layers.
+    patterns = {}
+    cells = bytearray()
+    for i in range(1024):
+        start = i//32 * 2048 + (i%32)*8
+        tile = b''.join(field[y:y+8] for y in range(start, start+2048, 256))
+        index = patterns.setdefault(tile, len(patterns))
+        cells.extend(struct.pack('>H' if md else '<H', index+(384 if md else 64)))
+    return cells + b''.join((_md if md else _pack_tile)(p) for p in patterns)
+
+
+def _sprite(pixels, width, height):
+    # Column-major 4 by 4 hardware sprites, row-major sprite blocks.
+    data = bytearray()
+    for y in range(0,height,32):
+        for x in range(0,width,32):
+            for dx in range(0,32,8):
+                for dy in range(0,32,8):
+                    start = (y+dy)*width+x+dx
+                    data += _md(b''.join(pixels[start+i*width:start+i*width+8] for i in range(8)))
+    return data
+
+
+def _sprite_tones(pixels, colors, width, height):
+    """Shade the entire pose before splitting into SAT blocks to avoid seams."""
+    from sprites import shades, tone_tiles
+    tones = shades(bytes(pixels), colors, width, height)
+    out = bytearray()
+    for y in range(0, height, 32):
+        for x in range(0, width, 32):
+            start = y * width + x
+            block = b''.join(tones[start+i*width:start+i*width+32] for i in range(32))
+            out.extend(tone_tiles(block, 32, 32))
+    return out
+
+
+def _split(rgb, md):
+    # VCE and CRAM hold complementary parts of the same 15-bit color.
+    channels = [(rgb >> shift) & 31 for shift in (0,5,10)]
+    upper,lower = ([v >> 2 for v in channels],[v & 3 for v in channels])
+    (r,g,b),(rr,gg,bb) = (lower, upper) if md else (upper, lower)
+    return (g<<6)|(r<<3)|b, (bb<<9)|(gg<<5)|(rr<<1)
+
+
+def _palette(c, pal, md):
+    style,lo,hi,_,_,delay = c[3:9]
+    if style not in (1,3) or c[6] or c[7]:
+        raise ValueError("Unsupported palette animation")
+    count = hi-lo+1
+    period = (count if style==1 else 2*count) if delay else 1
+    n = 1 << c[2]
+    data = bytearray()
+    for step in range(period):
+        colors = list(pal[:n])
+        if delay:
+            for i in range(count):
+                k = (i-step if style==1 else i+step)%period
+                if k >= count: k=period-1-k
+                colors[lo+i]=pal[lo+k]
+        vce,cram = zip(*(_split(v,md) for v in colors))
+        data += struct.pack('>'+str(n*2)+'H',*vce,*cram)
+    return data,period
+
+
+def _stones(rom):
+    """Keep all 4bpp indices. The center orb gets a separate VCE palette."""
+    from cast import _tiles
+    from sprites import shades, tone_tiles
+    art = decompress(rom, 0xedd5d, 0x2c00)
+    colors = [struct.unpack_from('<16H', rom, 0xef806 + 32*pal)
+              for pal in (rom[0x4ac93], 0, 5)]
+    body, tones, positions = bytearray(), bytearray(), []
+
+    def append(tile, cells, slot):
+        size = cells * 8
+        rows = [bytearray() for _ in range(size)]
+        for ty in range(cells):
+            for tx in range(cells):
+                pixels = _graphic(art, 32*(tile + 16*ty + tx))
+                for y in range(8):
+                    rows[8*ty+y].extend(pixels[8*y:8*y+8])
+        body.extend(_tiles(rows, 0, 0, cells, cells))
+        field = shades(b''.join(rows), colors[slot], size, size)
+        tones.extend(tone_tiles(field, size, size))
+
+    for i in range(8):
+        positions.append((rom[0x4ac7b+i], rom[0x4ac83+i]))
+        append(rom[0x4ac8b+i] + (128 if i == 0 else 0), 4, 0 if i == 0 else 1)
+    for frame in range(4):
+        append(320 + 2*frame, 2, 2)
+    return body, tones, positions, colors
+
+
+def export(rom, output_header_path):
+    if len(rom)==0x300200:rom=rom[512:]
+    if hashlib.sha256(rom).hexdigest()!=US_DIGEST:
+        raise ValueError("Battle assets require US EarthBound")
+    data=bytearray()
+    offsets={}
+    def store(block):
+        block=bytes(block)
+        if block not in offsets:
+            offsets[block]=len(data)
+            data.extend(block)
+        return offsets[block]
+    def seq(items):
+        return '{'+','.join(map(str,items))+'}'
+    def layer(number,md):
+        if not number:return '{0}'
+        field,colors,c=_layer(rom,number)
+        if max(field)>=(1<<c[2]):raise ValueError('Unexpected tile bank')
+        image=_art(field,md)
+        if len(image)>(0x7800 if md else 0xa100):raise ValueError('Out of tile space')
+        palette,steps=_palette(c,colors,md)
+        # Each selected layer uses one wave, either indefinite or cycling
+        # back to its authored phase (e.g. police layer 184 at tick 481).
+        # Reject additional stages or fractional row steps.
+        d=rom[0xaf708+c[13]*17:0xaf719+c[13]*17]
+        if any(d[i] for i in (3,5,*range(8,14),15,16)) or any(c[14:]):
+            raise ValueError('Dynamic distortion program needs an extended decoder')
+        if md and d[2] not in (0,1,3):
+            raise ValueError('Plane B requires standard horizontal or vertical waves')
+        sine=struct.unpack_from('<256b',rom,0xb425)
+        wave=bytes((s*d[6]//256)&255 for s in sine)
+        if any(c[11:13]):raise ValueError('Additional scroll track')
+        tracks=[seq(struct.unpack_from('<Hhhhh',rom,0xaf258+i*10)) if i else '{0}' for i in c[9:11]]
+        return seq((store(image),len(image),store(palette),store(wave),
+                    c[8],steps,1<<c[2],d[2],d[4],d[7],d[14],int(c[10]!=0),
+                    _word(d,0),seq(tracks)))
+    entries=[]
+    minion=_enemy(rom,199)
+    for group in _GROUPS:
+        name,stats,enemy,w,h,pixels=_enemy(rom,group)
+        art=_sprite(pixels,w,h)
+        tones=_sprite_tones(pixels,enemy,w,h)
+        companions=[0]*16
+        if group==450:
+            # Both Antoids share one immutable sprite and an independent
+            # VCE palette, so neither borrows the background's CRAM entries.
+            _,_,companions,cw,ch,body=minion
+            art+=_sprite(body,cw,ch)
+            tones+=_sprite_tones(body,companions,cw,ch)
+        if len(tones)*2!=len(art):
+            raise ValueError('Battle tone plane does not match sprite tiles')
+        eid=_word(rom, _pointer(rom,0x10c60d+group*8)+1)
+        rate,item=rom[0x159589+94*eid+87:0x159589+94*eid+89]
+        pos=0x155000+39*item
+        drop=bytes(n-48 for n in rom[pos:pos+25] if n).decode('ascii') if item else ''
+        primary,secondary=struct.unpack_from('<HH',rom,0xbd89a+group*4)
+        style=rom[0x10c614+group*8]&3
+        clip=0 if not style else (37+10*style)<<8 | (186-10*style)
+        entries.append(seq(('"'+name+'"',*stats,eid,rate,item,'"'+drop+'"',
+            store(art),len(art),store(tones),w,h,clip,seq(enemy),seq(companions),
+            seq([layer(primary,False),layer(secondary,True)]))))
+    # The 4bpp playback scene selects the second artwork as main.
+    stone=seq([layer(229,False),layer(228,True)])
+    pixels,tones,xy,inks=_stones(rom)
+    if len(pixels)!=144*32 or len(tones)!=144*16:
+        raise ValueError('Invalid Sound Stone sprites')
+    positions=seq([seq(a) for a in xy])
+    bank=store(pixels)
+    tone_bank=store(tones)
+    colors=seq(seq(row) for row in inks)
+    if len(data)>0x1f000: raise ValueError('Battle data overlaps the night palettes')
+    header = """/* Generated from the US cartridge. Offsets are relative to BATTLE_BASE. */
+#ifndef PHASE_BATTLE_H
+#define PHASE_BATTLE_H
+#include <stdint.h>
+#define BATTLE_COUNT %d
+typedef struct {
+    uint16_t duration;
+    int16_t vx,vy,ax,ay;
+} Drift;
+typedef struct {
+    uint32_t art,size,colors,wave;
+    uint8_t delay,period,pens,style,frequency,speed,accel,paired;
+    uint16_t wave_duration;
+    Drift track[2];
+} Raster;
+typedef struct {
+    const char *name;
+    uint16_t hp,pp,exp,money,level,offense,defense,speed;
+    uint16_t enemy_id,drop_rate,item;
+    const char *item_name;
+    uint32_t art,size,tones;
+    uint16_t w,h,clip;
+    uint16_t palette[16],companions[16];
+    Raster layers[2];
+} Battle;
+static const Raster stone_layers[2] = %s;
+static const uint8_t stone_xy[8][2] = %s;
+#define STONE_ART (BATTLE_BASE+%d)
+#define STONE_TONES (BATTLE_BASE+%d)
+static const uint16_t stone_rgb555[3][16] = %s;
+static const Battle BATTLES[BATTLE_COUNT] = {
+""" % (len(entries),stone,positions,bank,tone_bank,colors) + ',\n'.join(entries) + """
+};
+/* Physical hits take the roll closest to 128, then apply +/-25% variance.
+   Inputs are the small attack and defense stats for the opening encounters. */
+static inline unsigned battle_bash(unsigned offense, unsigned defense,
+                                   uint8_t roll1, uint8_t roll2) {
+    if (offense * 2u <= defense) return 1;
+    unsigned power = offense * 2u - defense;
+    unsigned d1 = roll1 < 128 ? 128u - roll1 : roll1 - 128u;
+    unsigned d2 = roll2 < 128 ? 128u - roll2 : roll2 - 128u;
+    unsigned delta = (power * (d1 <= d2 ? d1 : d2)) >> 9;
+    return (d1 <= d2 ? roll1 : roll2) < 128 ? power - delta : power + delta;
+}
+/* Ordinary target without status effects. roll must be in [0,500). */
+static inline int battle_dodge(unsigned attacker_speed, unsigned target_speed,
+                               unsigned roll) {
+    return roll + attacker_speed < 2u * target_speed;
+}
+#endif
+"""
+    Path(output_header_path).write_text(header, encoding='ascii')
+    return bytes(data)

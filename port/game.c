@@ -1,0 +1,612 @@
+/* Phase Distorter on the Genesis / PC Engine board.
+ * World resources and native rules adapted from TheRunaway5's MIT release.
+ * All frame-to-frame state, player controls, camera, menus and fights run
+ * on the 68000. Both sound workers synchronize on each simulation tag. */
+#include "video.h"
+__asm__(".section .vectors,\"a\"\n .long 0x110000,start\n .space 248\n .text\n");
+enum {INTRO, WALK, TALK, MENU, FIGHT, RESULT};
+enum {UP=1,DOWN=2,LEFT=4,RIGHT=8,MENU_KEY=64,OK=128,DUEL=256,BACK=512};
+static const char *const places[]={
+    "Onett", "Arcade yard", "Ness's room", "Bedside", "Upstairs", "Ness's house",
+    "Tracy's room","Arcade","Library","Burger Shop","Drugstore","Bakery","Police station",
+    "Twoson","Threed","Saturn Valley","Fourside","Winters","Summers","Scaraba","Dalaam",
+    "Deep Darkness","Tenda Village","Lost Underworld","Dusty Dunes"};
+static int x,y,dir,motion,mode,cool,restore,location,menu,sub,action,foe,enemy_hp,hp,pp,goods,xp,cash,victories,style;
+static int autosave,cinematic,song_left;
+#include "raster.h"
+static unsigned prev,rng;
+static const char *speech;
+static u8 opened[198];
+static unsigned random8(void){
+    rng^=rng<<7;rng^=rng>>9;rng^=rng<<8;return rng&255;
+}
+static int level(void){int v=1;while(v<20&&(unsigned)xp>=xp_table[v])++v;return v;}
+static int maxhp(void){return 24+level()*6;}
+#include "pcm.h"
+#include "setup.h"
+static int meteor_in_room(void);
+static void meteor_end_room(void);
+static void scene_change(void);
+#include "onett.h"
+#include "bike.h"
+#include "meter.h"
+static void save(void){
+    /* The battery window is independent of the imported game and PC saves. */
+    SAVE[0]=0x5044;SAVE[1]=x;SAVE[2]=y;SAVE[3]=dir;SAVE[4]=hp;SAVE[5]=pp;
+    SAVE[6]=goods;SAVE[7]=xp;SAVE[8]=cash;SAVE[9]=victories;SAVE[10]=location;SAVE[11]=style;
+    SAVE[12]=story;SAVE[13]=king;SAVE[14]=bat;
+    SAVE[15]=has_map;
+    B(0x5f00e6)=bike_rented|(bike_riding<<1);
+    twoson_save();
+    for(int i=0;i<198;i++){
+        u8 v=opened[i];
+        __asm__ volatile("" : "+d"(v));
+        B(0x5f0020+i)=v;
+    }
+    autosave=0;
+}
+static void reset(void){
+    dir=4;hp=30;pp=10;goods=3;xp=victories=0;cash=20;location=0;
+    x=1648;y=1392;style=0;
+    if(INFO(48)==1){story=MOM;location=LAND_BEDROOM;x=8120;y=1104;style=1;wake=75;}
+    if(INFO(48)==3){
+        story=TOWN_MAP;x=1448;y=592;dir=0;has_map=1;
+        xp=240;cash=120;victories=5;bat=1;hp=maxhp();goods=5;
+    }
+    if(INFO(48)==6||INFO(48)==7){
+        int city=INFO(48)==7;
+        story=city?TWOSON:GIANT_SONG;
+        location=city?LAND_TWOSON:LAND_ONETT;
+        x=city?1248:1456;y=city?6456:522;dir=0;
+        xp=city?1761:925;cash=city?501:270;victories=city?11:6;
+        has_map=bat=1;goods=5;hp=maxhp();
+    }
+    if(INFO(48)==2){
+        story=RETURN_SONS;x=2552;y=524;dir=0;
+        xp=BATTLES[3].exp;cash=50+BATTLES[3].money;victories=1;hp=maxhp();
+    }
+    for(int i=0;i<198;i++)opened[i]=0;
+}
+static void load(void){
+    reset();
+    if(SAVE[0]!=0x5044||!atlas_inside(SAVE[1],SAVE[2])||SAVE[10]>=ATLAS_LANDING_COUNT)return;
+    x=SAVE[1];y=SAVE[2];dir=SAVE[3]&7;hp=SAVE[4];pp=SAVE[5];goods=SAVE[6];
+    xp=SAVE[7];cash=SAVE[8];victories=SAVE[9];location=SAVE[10];style=SAVE[11]&1;
+    wake=0;story=SAVE[12]<=TWOSON?SAVE[12]:0;king=SAVE[13]&1;bat=SAVE[14]&1;
+    bike_restore(B(0x5f00e6));twoson_load();
+    has_map=story>=TOWN_MAP||(story>=MORNING&&SAVE[15]==1);
+    for(int i=0;i<198;i++){
+        u8 v=B(0x5f0020+i);
+        __asm__ volatile("" : "+d"(v));
+        opened[i]=v;
+    }
+}
+static void land(int a,int b){
+    scene_change();raster_end();bike_park();
+    x=a;y=b;cool=10;motion=0;mode=WALK;restore=1;++serial;clear();autosave=1;trail_reset();
+}
+static void warp(int index){
+    location=index;
+    int a=ATLAS_LANDINGS[index].x,b=ATLAS_LANDINGS[index].y;
+    if(index==LAND_ONETT){a=1648;b=1392;}
+    if(index==LAND_WAKE||index==LAND_BURGER_SHOP)b+=8;
+    dir=4;land(a,b);
+}
+static void sanctuary(void);
+#include "giant.h"
+static int enter(int a,int b){
+    if(cool)return 0;
+    const AtlasDoor *d=atlas_door(a,b);
+    if(!d){
+        /* Paired entrance cells sometimes leave the center of a door
+         * untouched. Complete the approach on the return landing. */
+        int u=a&~7,v=b&~7;
+        if(((v==544||v==568)&&u==1456)||(v==1704&&u==2024)||(v==3200&&u==1224)||(v==5928&&u==1120)||
+           (v==6512&&(u==1376||u==1512))||(v==7344&&u==1920))
+            d=atlas_door(u-8,v);
+        if(v==216&&u==7640)d=atlas_door(u,208);
+        if(!d)return 0;
+    }
+    if(story==TWOSON&&d->x==7888&&d->y==7912&&twoson_depart())return 1;
+    if(story&&road_door(d))return 1;
+    if(story>=TOWN_MAP&&giant_enter(d))return 1;
+    if(!night_time()&&d->y==608&&d->x>=2728&&d->x<=2808)return 0;
+    if(d->x==7376&&d->y==872){
+        if(story==STONE){daylight_exit();return 1;}
+        if(story==FAREWELL){say("Buzz Buzz needs you!");return 1;}
+    }
+    if(story&&d->x==7800&&d->y==336){
+        if(story==KNOCK){story_line(22);return 1;}
+        if(story==CHANGE||story==CALL||story==MOM){
+            say(story==CALL?"The phone is ringing!":"Talk to Mom first.");return 1;
+        }
+    }
+    land(d->tx,d->ty);
+    for(unsigned i=0;i<ATLAS_LANDING_COUNT;i++){
+        if(mag(ATLAS_LANDINGS[i].x-x)<128&&mag(ATLAS_LANDINGS[i].y-y)<80){location=i;break;}
+    }
+    return 1;
+}
+#include "chapter.h"
+#include "road_text.h"
+#include "road.h"
+#include "twoson.h"
+static void stone_screen(void);
+static void play_melody(void){
+    song_left=156;music(4);
+}
+static void sanctuary(void){
+    if(story!=GIANT_CLEAR)return;
+    story=GIANT_SONG;autosave=1;motion=0;hp=maxhp();pp=10;
+    say("For a moment, Ness saw a small dog running.\nNess recorded the melody of Giant Step.");
+    play_melody();
+}
+static void advance_speech(void){
+    if(!speech||!*speech){
+        if(!question&&asks_question()){
+            question=1;answer=pending==REPEAT_STORY;show_question();return;
+        }
+        question=0;
+        /* A scripted transfer should fade the last complete dialogue frame. */
+        mode=WALK;next_event();
+        if(mode==WALK&&!restore)clear();
+        return;
+    }
+    int top=(story>=RETURN_SONS&&group==10)?19:1;
+    box(1,top,30,8);
+    for(int j=0;j<5&&*speech;j++){
+        while(*speech==' ')speech++;
+        const char *p=speech,*gap=0;
+        while(*p&&*p!='\n'&&p-speech<26){if(*p==' ')gap=p;++p;}
+        if(*p&&*p!=' '&&*p!='\n'&&gap)p=gap;
+        cell(3,top+1+j);
+        while(speech<p)VD=UI|(127&*speech++);
+        if(*speech=='\n')++speech;
+    }
+    text(27,top+6,*speech?">":"*");mode=TALK;
+    if(!*speech&&asks_question()){
+        question=1;answer=pending==REPEAT_STORY;show_question();
+    }
+}
+static void say(const char *s){speech=INFO(49)?setup_dialogue(s):s;clear();advance_speech();++serial;}
+static int is_open(const CastNPC *npc){
+    return npc->kind==2 && (opened[npc->npc>>3] & (1<<(npc->npc&7)));
+}
+static void render_cast(int talk){
+    if(twoson_dream){no_sprites();return;}
+    if(INFO(49)&&meteor_in_room()){
+        if(talk)say("No problem here.");
+        return;
+    }
+    const CastNPC *nearest=0;
+    int best=36,dx,dy;
+    point(dir,14,&dx,&dy);
+    INFO(10)=dx;INFO(11)=dy;
+    int xa=(x-160)>>8,xb=(x+160)>>8,ya=(y-144)>>8,yb=(y+144)>>8;
+    count=0;
+    if(wake){
+        actor(NIGHT_BREATHE(frames>>4),8136-camx,1088-camy);
+        if(frames&16)actor(NIGHT_ZZZ,8152-camx,1080-camy);
+    }else{
+        if(performance==PHOTO_SHOT)extra_actor(NIGHT_PEACE,128,112);
+        else if(bike_riding)bike_actor();
+        else if(story<TOWN_MAP||!giant_rope())actor(CAST_HERO(style,dir,motion>>3),128,112);
+        party();
+        if(story>=GIANT_SONG)road_cast();
+        else if(story>=VISITOR)chapter_cast();
+        if(story>=TOWN_MAP)giant_cast();
+        if(story&&mob>=0)
+            actor(NIGHT_ENEMY(mob,(x<mobx?6:2),frames>>3),128+mobx-x,112+moby-y);
+    }
+    for(int row=ya;row<=yb;row++)for(int col=xa;col<=xb;col++){
+        if((unsigned)row>=40||(unsigned)col>=32)continue;
+        unsigned idx=row*32+col;
+        const CastNPC *end=people+cells[idx+1];
+        for(const CastNPC *n=people+cells[idx];n<end;++n){
+            int rx=n->x-x,ry=n->y-y;
+            if(n->npc==222)twoson_mouse(&rx,&ry);
+            if(n->area!=group||mag(rx)>160||mag(ry)>144||is_open(n)||!visible(n->npc))continue;
+            actor(n->pose,128+rx,112+ry);
+            int dist=mag(rx-dx)+mag(ry-dy);
+            if(dist<best){best=dist;nearest=n;}
+        }
+    }
+    flush_actors();
+    if(!talk)return;
+    if(story>=GIANT_SONG&&road_check(dx,dy))return;
+    if(story>=TOWN_MAP&&giant_talk())return;
+    for(int k=1;k<=4;k++)if(enter(x+dx*k/4,y+dy*k/4))return;
+    if(!nearest){say("No problem here.");return;}
+    const CastNPC *n=nearest;
+    if(story==TWOSON&&twoson_talk(n->npc))return;
+    if(n->kind==2){
+        opened[n->npc>>3]|=1<<(n->npc&7);
+        if(n->npc==1418){autosave=1;say("Ness found a Broken machine!");return;}
+        if(n->npc==1412){bat=1;autosave=1;say("Ness found the Cracked bat! Offense went up by 4.");return;}
+        goods++;autosave=1;say("Ness opened the present! A snack was inside.");return;
+    }
+    if(n->npc==BIKE_CLERK){bike_talk();return;}
+    if(story&&road_talk(n->npc))return;
+    if(story){story_line(n->npc);return;}
+    if(n->npc==14){hp=maxhp();pp=10;autosave=1;}
+    const char *line=dialogue(n->npc);
+    say(line?line:"No problem here.");
+}
+static unsigned stride;
+static void step(unsigned keys){
+    int dx=!!(keys&RIGHT)-!!(keys&LEFT),dy=!!(keys&DOWN)-!!(keys&UP);
+    if(!dx&&!dy){motion=0;return;}
+    dir=dy<0?(dx<0?7:dx>0?1:0):dy>0?(dx<0?5:dx>0?3:4):dx<0?6:2;
+    /* Phase Distorter walking style 0. Two native ticks per field frame. */
+    unsigned inc=(dx&&dy)?127436u:180224u;
+    unsigned terrain=field_collision(x,y)&12;
+    if(terrain==8)inc>>=1;
+    if(terrain==12)inc=((inc>>3)*0x547au)>>13;
+    stride+=bike_riding?bike_speed(inc):(keys&BACK)?inc*2:inc;
+    int speed=stride>>16;stride&=65535u;
+    int moved=0;
+    for(int k=0;k<speed;k++){
+        int nx=x+dx,ny=y+dy;
+        if(enter(nx,ny)||enter(nx+dx*7,ny+(dy>0?7:0)))return;
+        int px=x,py=y;
+        if(dx&&!(field_collision(nx,y)&0xc0)){x=nx;moved=1;}
+        if(dy&&!(field_collision(x,ny)&0xc0)){y=ny;moved=1;}
+        if(story&&(px!=x||py!=y))trail_step();
+    }
+    if(moved){
+        motion+=speed;
+        SAVE[1]=x;SAVE[2]=y;SAVE[3]=dir;
+    }
+}
+static const char *const choices[]={"Teleport","Battle","Eat snack","Change clothes","Return to Onett","Close"};
+static void draw_menu(void){
+    clear();
+    if(sub==3){
+        box(1,1,30,12);text(3,3,"Sound Stone");
+        text(3,5,story>=GIANT_SONG?"*  o  o  o  o  o  o  o":"o  o  o  o  o  o  o  o");
+        if(story>=GIANT_SONG){
+            text(3,7,"01   Giant Step");text(3,9,"Left   Play melody");
+        }else{
+            text(3,7,"No melodies recorded yet.");
+            text(3,9,"First stop   Giant Step");
+        }
+        box(1,14,30,8);
+        if(story>=PICTURE)text(3,16,"F   Photograph  01");
+        if(has_map)text(3,18,"R   Town Map");
+        if(twoson_phone)text(3,15,"Receiver phone");
+        if(opened[1418>>3]&(1<<(1418&7)))text(3,19,"Broken machine");
+        if(bike_rented)text(17,18,"Bicycle");
+        text(3,20,"Space   Back");return;
+    }
+    if(sub){
+        int idx=sub==1?location:foe, length=sub==1?ATLAS_LANDING_COUNT:BATTLE_COUNT;
+        int start=idx<4?0:idx-3;if(start+8>length)start=length>8?length-8:0;
+        box(2,2,28,22);text(4,4,sub==1?"Teleport":"Choose a battle");
+        for(int j=0;j<8&&j+start<length;j++){
+            if(idx==start+j)text(4,6+2*j,">");
+            text(6,6+2*j,sub==1?places[start+j]:BATTLES[start+j].name);
+        }
+        return;
+    }
+    box(1,1,21,15);box(22,1,10,10);
+    for(int j=0;j<6;j++){text(3,3+2*j,j==menu?">":" ");text(5,3+2*j,choices[j]);}
+    if(story>=STONE)text(5,13,"Keepsakes");
+    if(bike_rented)text(5,9,bike_riding?"Park bicycle  ":"Ride bicycle  ");
+    if(story){text(5,3,"Go to objective");text(5,11,"Go home        ");box(1,16,30,4);text(3,17,(story==TWOSON?twoson_goal_text():goals[story]));}
+    text(24,2,setup_name(0));text(24,4,"LV");number(27,4,level());text(24,6,"HP");number(27,6,hp);
+    text(24,8,"PP");number(27,8,pp);
+    box(1,20,30,7);text(3,21,"Snacks");number(10,21,goods);text(16,21,"Cash $");number(22,21,cash);
+    text(3,23,"EXP");number(10,23,xp);text(16,23,"Wins");number(22,23,victories);
+    text(3,24,original_inks?"R  Sprite color   15-bit":"R  Sprite color   18-bit");
+    text(3,25,"F Select     Space Cancel");
+}
+static void battle_ui(const char *msg,int dealt,int took){
+    box(1,1,30,7);
+    text(2,2,BATTLES[foe].name);text(24,2,"HP");number(27,2,enemy_hp);
+    text(3,4,msg);
+    if(dealt>=0){text(3,6,"Hit");number(7,6,dealt);text(14,6,"Taken");number(20,6,took);}
+    box(1,19,30,8);
+    text(3,20,setup_name(0));text(11,20,"HP");meter_draw();text(20,20,"PP");number(23,20,pp);
+    text(4,22,"Bash");text(17,22,"PSI");text(4,24,"Snack");text(17,24,"Run away");
+    text(3+(action&1)*13,22+(action>>1)*2,">");
+}
+static void fight(int i){
+    scene_change();
+    if(INFO(49))meteor_end_room();
+    if(song_left){song_left=0;music(0);}
+    bike_park();meter_start(hp);
+    mode=FIGHT;foe=i;action=0;enemy_hp=BATTLES[i].hp;
+    camx=camy=0;++serial;clear();no_sprites();
+    raster_begin();
+    if(!viewer)battle_ui(boss==3?road_round():"You engage the enemy!",-1,0);
+}
+static int hit(int power,int defense,int speed,int target){
+    unsigned roll=random8()*2u;
+    if(battle_dodge(speed,target,roll))return 0;
+    unsigned a=random8(),b=random8();
+    return (int)battle_bash(power,defense,a,b);
+}
+static void meter_update(void){
+    meter_tick(!hide_ui);
+    /* Reserve these inspection bytes for the HP reels. The target may
+       reach zero while the displayed counter can still be rescued. */
+    INFO(24)=meter_value();INFO(25)=hp;
+    if(hp||meter_value())return;
+    mode=RESULT;clear();box(1,1,30,6);
+    text(3,3,"Ness lost consciousness.");
+    text(3,5,boss==3?"Retry this round.":"Try again at home.");
+}
+static void turn(void){
+    const Battle *b=&BATTLES[foe];int dmg=0;
+    const char *msg="Ness attacks!";
+    if(action==3){
+        if(boss){battle_ui("There is no escape!",-1,0);return;}
+        if(!hp){battle_ui("Recover before escaping!",-1,0);return;}
+        land(x,y);return;
+    }
+    if(action==2){
+        if(!goods){battle_ui("No snacks left!",-1,0);return;}
+        /* Restore from the live counter if incoming damage has yet
+           to settle. Preserve any pending recovery between actions. */
+        if(hp<meter_value())hp=meter_value();
+        goods--;hp+=24;if(hp>maxhp())hp=maxhp();msg="Ness ate a snack.";
+    }else if(action==1){
+        if(pp<4){battle_ui("Not enough PP!",-1,0);return;}
+        pp-=4;dmg=28+level()*4+(random8()&7);msg="PSI Rockin!";
+    }else{
+        dmg=hit(7+level()*2+bat*4,b->defense,5+level(),b->speed);
+        if(!dmg)msg="The enemy dodged!";
+    }
+    if(foe==6&&dmg){
+        /* The Antoids fall to area PSI. The guardian's high defense
+           makes sustained physical attacks useful after PP runs out. */
+        if(action==1){
+            if(ants){ants=0;fight_sprites();msg="PSI sweeps the Antoids!";}
+            dmg+=12;
+        }else if(action==0){
+            if(ants){--ants;fight_sprites();msg="An Antoid fell!";}
+            dmg+=12;
+        }
+    }
+    if(boss==1){dmg+=48;msg="Buzz Buzz assists!";}
+    enemy_hp-=dmg;
+    if(enemy_hp<=0){
+        /* Landing the winning hit stops pending damage at the visible
+           counter. A completed heal always carries into the field. */
+        if(hp<meter_value())hp=meter_value();
+        int before=level();victories++;xp+=b->exp;cash+=b->money;
+        if(level()>before){hp=maxhp();pp=10;}
+        int drop=b->item&&((random8()&127)<(1u<<b->drop_rate));
+        if(drop)goods++;
+        if(boss==1)story=RETURN_SONS;
+        if(boss==2)story=GIANT_CLEAR;
+        if(boss==3)++story;
+        mode=RESULT;autosave=1;clear();box(1,1,30,9);text(3,2,"YOU WON!");
+        text(3,4,"EXP");number(7,4,b->exp);text(14,4,"Cash $");number(20,4,b->money);
+        if(drop){text(3,6,"Found");text(9,6,b->item_name);}
+        if(level()>before)text(3,8,"Level up!");
+        return;
+    }
+    int loss=hit(b->offense,3+level(),b->speed,5+level());if(boss==1)loss>>=2;
+    if(foe==6)loss=(loss+4)/5+ants;
+    hp-=loss;
+    if(hp<0)hp=0;
+    meter_target(hp);
+    battle_ui(hp?msg:"Mortal hit! Act quickly!",dmg,loss);
+}
+static void control_menu(unsigned pressed){
+    if(!pressed)return;
+    ++serial;
+    if(sub>=4){view_control(pressed);return;}
+    if(sub==3){
+        if((pressed&LEFT)&&story>=GIANT_SONG)stone_screen();
+        else if((pressed&OK)&&story>=PICTURE)review_photo();
+        else if((pressed&DUEL)&&has_map)open_map();
+        else if(pressed&(BACK|MENU_KEY)){sub=0;draw_menu();}
+        return;
+    }
+    if(!sub&&(pressed&DUEL)){
+        sprite_mode(!original_inks);draw_menu();return;
+    }
+    int delta=!!(pressed&(DOWN|RIGHT))-!!(pressed&(UP|LEFT));
+    int length=sub==1?ATLAS_LANDING_COUNT:sub==2?BATTLE_COUNT:6;
+    int *idx=sub==1?&location:sub==2?&foe:&menu;
+    *idx+=delta;if(*idx<0)*idx=length-1;if(*idx>=length)*idx=0;
+    if(pressed&(BACK|MENU_KEY)){
+        if(sub)sub=0;
+        else{clear();mode=WALK;return;}
+    }else if(pressed&OK){
+        if(sub==1){warp(location);return;}
+        if(sub==2){fight(foe);return;}
+        if(story&&menu==0){goal();return;}
+        if(menu<2)sub=menu+1;
+        else if(menu==2){
+            if(!goods)say("There are no snacks left.");
+            else if(hp==maxhp())say("Ness is already healthy.");
+            else{goods--;hp+=24;if(hp>maxhp())hp=maxhp();autosave=1;say("Ness ate a snack.");}
+            return;
+        }else if(menu==3&&bike_rented){bike_toggle();return;}
+        else if(menu==3){style^=1;autosave=1;mode=WALK;clear();return;}
+        else if(menu==4){warp(story?LAND_BEDROOM:0);return;}
+        else if(story>=STONE)sub=3;
+        else{mode=WALK;clear();return;}
+    }
+    draw_menu();
+}
+#include "viewer.h"
+static void update(unsigned keys,unsigned edge){
+    if(song_left&&!--song_left)music(0);
+    if(viewer){viewer_tick(edge);raster_tick();return;}
+    int check=(mode==WALK||mode==INTRO)&&(edge&OK);
+    if(bike_riding&&check){bike_bell();check=0;}
+    if(cool)cool--;
+    if(wake){
+        if(edge||!--wake){wake=0;clear();mode=WALK;cool=10;++serial;}
+    }else if(mode==TALK){
+        if(question){
+            if(edge&(UP|DOWN|LEFT|RIGHT)){answer^=1;++serial;show_question();}
+            if(edge&(OK|MENU_KEY)){++serial;advance_speech();}
+        }else if(edge&(BACK|OK|MENU_KEY)){
+            ++serial;
+            if((edge&BACK)&&asks_question()){
+                while(!question)advance_speech();
+            }else{
+                if(edge&BACK)speech=0;
+                advance_speech();
+            }
+        }
+    }else if(mode==MENU)control_menu(edge);
+    else if(mode==RESULT){
+        if(edge&(OK|BACK|MENU_KEY)){
+            if(boss==3)road_result();
+            else if(!hp){hp=maxhp();pp=10;warp(LAND_BEDROOM);}
+            else {land(x,y);if(boss==1&&story==RETURN_SONS)say(night_event(6));}
+            boss=0;
+        }
+    }else if(mode==FIGHT){
+        meter_update();
+        if(mode!=FIGHT){raster_tick();return;}
+        if((edge&MENU_KEY)||hide_ui){
+            if(edge){hide_ui^=1;clear();
+                if(!hide_ui)battle_ui("What will Ness do?",-1,0);}
+        }else{
+        if((edge&DUEL)&&BATTLES[foe].layers[1].size){
+            stock^=1;battle_ui(stock?"Original    30 Hz each":"Enhanced    60 Hz each",-1,0);
+        }
+        if(edge&(UP|DOWN|LEFT|RIGHT)){
+            if(edge&(UP|DOWN))action^=2;
+            if(edge&(LEFT|RIGHT))action^=1;
+            battle_ui("What will Ness do?",-1,0);++serial;
+        }
+        if(edge&OK){++serial;turn();}
+        else if(edge&BACK){action=3;battle_ui("Run from the fight?",-1,0);}
+        }
+    }else if(performance){
+        if(performance>=20)road_step();else chapter_step();
+    }else{
+        /* Keep the shortcut banner on screen if R starts a transfer. */
+        if(mode==INTRO&&(keys||frames>=76)&&!(edge&DUEL)){clear();mode=WALK;}
+        if(edge&MENU_KEY){mode=MENU;sub=0;menu=0;draw_menu();++serial;}
+        else if(edge&DUEL){if(has_map)open_map();else if(story)goal();else fight(victories%4);}
+        else step(keys);
+    }
+    if(story)events();
+    if(performance==PHOTO_SHOT&&action_tick>=10){
+        if(action_tick==10)snapshot();
+    }else if(mode==MENU&&sub>=4){
+        if(sub==4)townmap_tick(x,y);
+    }else if(mode>=FIGHT){
+        raster_tick();
+    }else{
+        field(x,y,restore);restore=0;
+        render_cast(mode==WALK&&check&&!cool&&!performance);
+        if(restore){field(x,y,1);restore=0;render_cast(0);}
+    }
+    if(autosave)save();
+}
+static __attribute__((noinline,noclone)) void wait_frame(unsigned last){
+    unsigned interval=2-(unsigned)cinematic;
+    __asm__ volatile("" : "+d"(interval));
+    __asm__ volatile(".global idle_begin\nidle_begin:" ::: "memory");
+    while((u8)(BTN(3)-last)<interval){}
+    __asm__ volatile(".global idle_end\nidle_end:" ::: "memory");
+}
+#include "transition.h"
+#include "sunrise.h"
+static void stone_screen(void){
+    scene_change();clear();no_sprites();song_left=0;music(0);
+    /* Sound Stone uses the source's two 4bpp planes and independent
+       7/4-tick palette clocks. Neither artwork uses a distortion. */
+    int old=stock;stock=0;
+    load_planes(stone_layers,0);
+    stone_sprites(0);
+    raster_layer(stone_layers,waves,0,0);
+    raster_layer(stone_layers+1,waves+1,1,0);
+    if(reveal_pending)scene_reveal();
+    cinematic=1;
+    unsigned last=BTN(3);
+    for(int t=0;t<312;t++){
+        if(t){
+            raster_layer(stone_layers,waves,0,0);
+            raster_layer(stone_layers+1,waves+1,1,0);
+        }
+        if(t&&t%15==0)stone_sprites(t);
+        music((t&1)?3:4);
+        publish(MENU,x,y);
+        wait_frame(last);last=BTN(3);
+    }
+    music(0);stock=old;scene_change();raster_end();
+    clear();field(x,y,1);render_cast(0);draw_menu();prev=read_buttons();
+}
+#include "attract.h"
+#include "prelude.h"
+#include "meteor.h"
+#include "gallery.h"
+void start(void){
+    int entry=0;
+    sprite_mode(INFO(50)==1);
+    /* Only the two explicit historical presentation modes opt out. */
+    smooth_fades=INFO(49)!=2&&INFO(49)!=3;
+    if(INFO(49)){
+        cinematic=1;
+        entry=INFO(49)==8?1:pre_boot();
+        INFO(48)=1;
+        pre_black();
+        for(int i=0;i<64;i++)CACHE[i]=0;
+        BTN(3)=0;
+    }
+    load();init_video();rng=0x1949;restore=1;mode=INTRO;save();trail_reset();
+    if(INFO(48)==5)sprite_gallery();
+    if(entry==1){
+        meteor_play();
+        save();
+    }else if(story>=COP_ONE&&story<=RADIO_CALL){
+        mode=WALK;clear();road_resume();
+    }else if(entry==2){
+        mode=WALK;clear();wake=0;
+    }else if(story){
+        box(5,2,22,3);text(7,3,story==KNOCK?"Someone's knocking":
+                                  night_time()?"Onett  /  Night":story==TWOSON?"Twoson":"Onett  /  Day");
+        box(1,23,30,4);text(3,24,(story==TWOSON?twoson_goal_text():goals[story]));text(3,25,has_map?"F Check    R Town Map":"F Check    R Jump ahead");
+    }else{
+        box(6,2,20,3);text(8,3,"Phase Distorter");
+        box(1,23,30,4);text(3,24,"WASD Move    F Talk/Check");text(3,25,"E Menu       R Battle");
+    }
+    cinematic=0;
+    /* Preserve v0.7-0.8 scripted inputs 10..19 and 20..29. Wider ranges
+       are disjoint so expanding the roster never changes an old replay. */
+    unsigned key=INFO(48);
+    if(key==4||(key>=10&&key<30)||(key>=40&&key<40+BATTLE_COUNT)||
+            (key>=60&&key<60+BATTLE_COUNT)){
+        viewer=1;reveal_pending=1;stock=(key>=20&&key<30)||key>=60;
+        fight(key==4?3:key>=40?(key-40)%20:(key-10)%10);
+        if(key==4)viewer_title();
+    }
+    /* The meteor sequence already hands over a fully lit bedroom. */
+    reveal_pending=smooth_fades&&entry!=1;
+    unsigned last=BTN(3);
+    for(;;){
+        unsigned keys=read_buttons();
+        unsigned edge=keys&~prev;prev=keys;
+        update(keys,edge);
+        /* A patrol checked with F can start a fight inside render_cast. */
+        if(raster_live&&!raster_clock)raster_tick();
+        if(take_pan){
+            sunrise();
+            last=BTN(3);
+        }else if(reveal_pending){
+            scene_reveal();
+            last=BTN(3);
+        }
+        INFO(12)=story;INFO(13)=performance;INFO(14)=pending;
+        INFO(15)=question;INFO(16)=answer;INFO(17)=sub;INFO(18)=has_map;
+        cinematic=raster_live;
+        if(raster_live&&!(raster_clock&1))music(3);
+        publish(mode,x,y);
+        if(raster_live)music(0);
+        wait_frame(last);
+        last=BTN(3);
+    }
+}
+
+

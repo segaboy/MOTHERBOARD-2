@@ -1,0 +1,39 @@
+{
+  "board_lock_sha256": "b4a825262a916a238739b04b2f9547203496fbc57db27937d3b9239ef4737c29",
+  "images": [
+    {
+      "path": "m68000.bin",
+      "sha256": "e7ee80be11215eca9016fb61d2813e06cf32c46c65cc0e59a3be73bb37d35295",
+      "target_id": "genesis.boot_rom_128k"
+    },
+    {
+      "entry_pc": 0,
+      "path": "z80.bin",
+      "sha256": "248567e48db024b6bcbf4b5bcb67225f7d1b6416889f8ac4b4963dc43525636b",
+      "target_id": "genesis.z80_sram_8k"
+    },
+    {
+      "cpu_id": "pce.cpu_huc6280",
+      "entry_pc": 512,
+      "offset": 512,
+      "paired_audio_id": "pce.psg_huc6280",
+      "path": "huc6280.bin",
+      "sha256": "b6aca8fa367812a7fd0aba04ab3ad8634c9ed09e96321bd65f93c4b4fe210171",
+      "target_id": "pce.ram_8k"
+    },
+    {
+      "path": "field.bin",
+      "sha256": "6768205e90be4c6d689e069c39f203d57aaede7c01b23e1f392745f80b4cbda8",
+      "target_id": "pce.addon_arcade_ram_2m"
+    },
+    {
+      "path": "encounters.bin",
+      "sha256": "085a5a8b16e57d786b073f2dc1ebe1d2c632ea9dbdf376bc13d4ed9f063cc321",
+      "target_id": "pce.super_system_ram_192k"
+    }
+  ],
+  "mix_q8": {
+    "master": 512
+  },
+  "schema_version": "boothush.guest_images.v1"
+}

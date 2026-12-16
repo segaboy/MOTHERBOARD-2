@@ -1,0 +1,171 @@
+{
+  "base": "idea0002-full-v18.lock.json",
+  "base_sha256": "4cd8e3703e81e8580cb5f8945a550abac7e1365384e48f4f65a961bc67b88b6e",
+  "board_id": "phase-distorter.genesis-pce",
+  "boot_cpu": "genesis.cpu_m68000",
+  "donors": [
+    "genesis",
+    "pce"
+  ],
+  "hardware": [],
+  "memory": [
+    {
+      "bytes": 9437184,
+      "id": "genesis.boot_rom_128k"
+    }
+  ],
+  "player": {
+    "cpu": "genesis.cpu_m68000",
+    "memory": "genesis.svp_dram_128k",
+    "offset": 0,
+    "port": 5242880,
+    "video": "pce_genesis"
+  },
+  "schema_version": "boothush.machine.v1",
+  "windows": [
+    {
+      "access": "rx",
+      "base": 0,
+      "cpu": "genesis.cpu_m68000",
+      "offset": 0,
+      "size": 131072,
+      "target": "genesis.boot_rom_128k",
+      "widths": [
+        1,
+        2,
+        4
+      ]
+    },
+    {
+      "access": "r",
+      "base": 6553600,
+      "cpu": "genesis.cpu_m68000",
+      "offset": 131072,
+      "size": 1835008,
+      "target": "genesis.boot_rom_128k",
+      "widths": [
+        1,
+        2,
+        4
+      ]
+    },
+    {
+      "access": "r",
+      "base": 10485760,
+      "cpu": "genesis.cpu_m68000",
+      "offset": 2097152,
+      "size": 2097152,
+      "target": "genesis.boot_rom_128k",
+      "widths": [
+        1,
+        2,
+        4
+      ]
+    },
+    {
+      "access": "r",
+      "base": 13631488,
+      "cpu": "genesis.cpu_m68000",
+      "offset": 4194304,
+      "size": 3145728,
+      "target": "genesis.boot_rom_128k",
+      "widths": [
+        1,
+        2,
+        4
+      ]
+    },
+    {
+      "access": "r",
+      "base": 32768,
+      "cpu": "genesis.cpu_z80a",
+      "offset": 2097152,
+      "selector": 28672,
+      "size": 32768,
+      "target": "genesis.boot_rom_128k",
+      "widths": [
+        1
+      ]
+    },
+    {
+      "base": 8388608,
+      "cpu": "genesis.cpu_m68000",
+      "size": 2097152,
+      "target": "pce.addon_arcade_ram_2m",
+      "widths": [
+        1,
+        2,
+        4
+      ]
+    },
+    {
+      "base": 2097152,
+      "cpu": "genesis.cpu_m68000",
+      "size": 8192,
+      "target": "pce.ram_8k",
+      "widths": [
+        1
+      ]
+    },
+    {
+      "base": 2162688,
+      "cpu": "genesis.cpu_m68000",
+      "size": 8192,
+      "target": "genesis.z80_sram_8k",
+      "widths": [
+        1
+      ]
+    },
+    {
+      "base": 2228224,
+      "cpu": "genesis.cpu_m68000",
+      "size": 65536,
+      "target": "pce.vram_64k",
+      "widths": [
+        1,
+        2,
+        4
+      ]
+    },
+    {
+      "base": 2293760,
+      "cpu": "genesis.cpu_m68000",
+      "size": 8,
+      "target": "pce.vce_huc6260",
+      "widths": [
+        1
+      ]
+    },
+    {
+      "base": 57344,
+      "cpu": "pce.cpu_huc6280",
+      "size": 4,
+      "target": "pce.vdc_huc6270",
+      "widths": [
+        1
+      ]
+    },
+    {
+      "base": 6291456,
+      "cpu": "genesis.cpu_m68000",
+      "size": 196608,
+      "target": "pce.super_system_ram_192k",
+      "widths": [
+        1,
+        2,
+        4
+      ]
+    },
+    {
+      "base": 6225920,
+      "cpu": "genesis.cpu_m68000",
+      "size": 65536,
+      "target": "pce.cd_work_ram_64k",
+      "widths": [
+        1,
+        2,
+        4
+      ]
+    }
+  ]
+}
