@@ -4,7 +4,7 @@ This source package includes the Genesis and TurboGrafx-16 guest programs, the B
 
 ## Rebuild on Windows x64
 
-Open PowerShell at the root of the clone. Start with fresh output directories. Allow several gigabytes for the measurement cache. The optional movie recording uses another 12 GB or more for raw frames and telemetry.
+Open PowerShell at the root of the clone. Allow several gigabytes for the measurement cache. The optional movie recording uses another 12 GB or more for raw frames and telemetry.
 
 Use the following tools on PATH.
 
@@ -16,9 +16,33 @@ Use the following tools on PATH.
 
 Use your own US English EarthBound cartridge image. The expected SHA-256 of the 3 MiB payload is a8fe2226728002786d68c27ddddf0b90a894db52e4dfe268fdf72a68cae5f02e. The repository omits the cartridge, generated guest images, raw captures and saves.
 
+### Start a private build
+
+The v0.9 tools expect the game, cache and checks beside the source. Export
+the current commit to a fresh folder in the workspace's `Builds/` directory
+outside Git. Set `$builds` to that directory if your workspace differs.
+The default below supports both a sibling checkout and `Projects/MOTHERBOARD-2`.
+
+~~~powershell
+$workspace = (Get-Item .).Parent
+if ($workspace.Name -eq 'Projects') { $workspace = $workspace.Parent }
+$builds = Join-Path $workspace.FullName 'Builds'
+$run = Join-Path $builds "org.segaboy.motherboard-2/$([guid]::NewGuid())"
+New-Item -ItemType Directory -Path $run -ErrorAction Stop | Out-Null
+$source = Join-Path $run 'source.zip'
+git archive --format=zip --output=$source HEAD
+if ($LASTEXITCODE) { throw 'Could not export the committed sources' }
+Expand-Archive -LiteralPath $source -DestinationPath $run -ErrorAction Stop
+Set-Location -LiteralPath $run
+~~~
+
+Run the remaining commands from this private copy. For work in progress,
+copy any edited source files into the same relative paths here before
+building. Keep the original ROM outside the checkout and leave it read-only.
+
 ### Build the emulator and verify the board
 
-Run the setup script once. It downloads pinned revisions of BootHush and LakeSnes, checks the BootHush patch and applies it inside this clone. Existing checkouts are preserved. See [prepare.py](tools/prepare.py) for mirror options. The extra technical documents referenced below appear in the local boothush/docs folder after setup.
+Run the setup script once. It downloads pinned revisions of BootHush and LakeSnes, checks the BootHush patch and applies it inside the private build folder. Existing checkouts are preserved. See [prepare.py](tools/prepare.py) for mirror options. The extra technical documents referenced below appear in the local boothush/docs folder after setup.
 
 ~~~powershell
 python -B tools/prepare.py

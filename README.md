@@ -75,15 +75,22 @@ The paired mixer and cross-console wiring exist in [BootHush](BootHush-v18.patch
 
 ## Build and verify
 
-Clone the project and follow the [Windows build guide](BUILD.md) for the compiler requirements, supported cartridge hash, build commands and test suite.
+BootHush Desktop identifies this source project by its root [game.json](game.json).
+Clone it in Desktop or use Git. To check the layout without a ROM, point
+`BOOTHUSH_SDK` at the current BootHush SDK folder containing `project.py`.
 
 ```powershell
 git clone https://github.com/segaboy/MOTHERBOARD-2.git
 cd MOTHERBOARD-2
-python -B tools/prepare.py
+python -B "$env:BOOTHUSH_SDK/project.py" check .
 ```
 
-The [setup script](tools/prepare.py) fetches the pinned BootHush and LakeSnes revisions and applies the board changes locally. Continue with [building the emulator and checking the board](BUILD.md#build-the-emulator-and-verify-the-board).
+For a playable copy, follow the [Windows build guide](BUILD.md). The
+[setup script](tools/prepare.py) fetches the [pinned revisions](project.lock.json)
+of BootHush and LakeSnes and applies the v18 board patch. No standalone
+BootHush revision has been qualified for this build, so the minimum revision
+is unset. The v0.9 build produces a private Windows game folder. Packaging
+as a prepared `.bhp` or playable `.bhc` is still pending.
 
 ## Credits
 

@@ -2,6 +2,8 @@
 /*
 !/.gitattributes
 !/.gitignore
+!/game.json
+!/project.lock.json
 !/*.md
 !/BootHush-v18.patch
 !/docs/
@@ -14,7 +16,11 @@
 **/.prepare-*/
 **/__pycache__/
 **/.venv/
+**/.env
+**/.env.*
+**/Builds/
 *.pyc
+*.bhc
 *.bin
 *.rom
 *.sfc

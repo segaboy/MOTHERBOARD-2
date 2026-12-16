@@ -1,0 +1,18 @@
+{
+  "schema_version": "boothush.project-lock.v1",
+  "game_id": "org.segaboy.motherboard-2",
+  "minimum_boothush_revision": null,
+  "boothush": {
+    "base_revision": "85d4fb19daec3a563374f2035815dc0c0e6ef8f9",
+    "patch": "BootHush-v18.patch",
+    "patch_sha256": "5008de41f4a0d3a783e799ebbfaf82bb1c701932e19d9907579804f93a062272"
+  },
+  "board": {
+    "machine_sha256": "da6cb33e88bad3224ba28af0cc97eca30b8bdf48b4ae4d1696997908a9abd116",
+    "base": "machine/idea0002-full-v18.lock.json",
+    "base_sha256": "4cd8e3703e81e8580cb5f8945a550abac7e1365384e48f4f65a961bc67b88b6e",
+    "lock": "machine/Phase-Distorter.lock.json",
+    "lock_sha256": "b4a825262a916a238739b04b2f9547203496fbc57db27937d3b9239ef4737c29"
+  },
+  "lakesnes_revision": "9db90b86e46a377609305e298dd92d71cd1d4c8a"
+}
