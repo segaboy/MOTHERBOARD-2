@@ -7,7 +7,7 @@ here=Path(__file__).resolve().parent
 def generate(rompath,stage):
     rom=world.World(Path(rompath).read_bytes()).rom
     flags=cast.DAY_FLAGS | {517}
-    a,h=atlas.build(rom,flags)
+    a,h=atlas.build(rom,flags | {49})
     (stage/'atlas.h').write_text(h)
     c=cast.export(rom,stage/'cast.h',flags)
     b=battle.export(rom,stage/'battle.h')
@@ -15,21 +15,22 @@ def generate(rompath,stage):
     d=dialogue.export(rom,stage/'dialogue.h')
     n=night.export(rom,stage/'night.h')
     t=dialogue.export_night(rom,stage/'night_dialogue.h')
-    import sprites, gallery, road, road_text, bike, paula
+    import sprites, gallery, road, road_text, bike, paula, threed
     road.export(rom,stage)
     road_text.export(rom,stage)
     bike.export(rom,stage)
     gallery.export(rom,stage)
     paula.export(rom,stage)
+    threed.export(rom,stage)
     sprites.field(rom,stage,c,n,flags,night.FIRST_FLAGS)
-    dark,h2=atlas.build(rom,night.FIRST_FLAGS)
+    dark,h2=atlas.build(rom,night.FIRST_FLAGS | {49})
     pal=int(re.search(r'ATLAS_PALETTES_OFF (0x[0-9a-f]+)',h2)[1],16)
     assert dark[:pal]==a[:pal]
     zones=rom[0x101880:0x101880+40960:2]
     growth=struct.unpack_from('<20I',rom,0x158f49+4)
     (stage/'growth.h').write_text('static const uint32_t xp_table[20]={'+','.join(map(str,growth))+'};\n')
     print('World, cast, text, battle, night cast and script bytes:',len(a),len(c),len(d),len(b),len(n),len(t))
-    assert len(a)<=0x1a0000 and len(c)<=0x24000 and len(d)<=0x1c000 and len(b)<=0x28000
+    assert len(a)<=0x1a0000 and len(c)<=0x24000 and len(d)<=0x1c000 and len(b)<=0x80000
     assert len(n)<=0x10000 and len(t)<=0x10000
     (stage/'battle.bin').write_bytes(b)
     (stage/'field.bin').write_bytes(a.ljust(0x1a0000,b'\0')+c.ljust(0x24000,b'\0')+
@@ -95,9 +96,10 @@ def cinematics(rompath,stage,cache):
 def cartridge(stage):
     output=bytearray(9<<20)
     parts=[(0,'m68000'),(0x020000,'meteor'),(0x030000,'dawn'),(0x040000,'townmap'),
-           (0x060000,'setup'),(0x0b8000,'battle'),(0x0e0000,'prelude'),(0x140000,'sprites'),
+           (0x060000,'setup'),(0x0e0000,'prelude'),(0x140000,'sprites'),
            (0x180000,'gallery'),(0x1b8000,'road'),(0x1c0000,'bike'),
-           (0x200000,'pcm'),(0x400000,'attract'),(0x700000,'pcm_attract')]
+           (0x1c4000,'font'),(0x1c5000,'giant'),(0x1c8000,'threed'),
+           (0x200000,'pcm'),(0x400000,'attract'),(0x620000,'battle'),(0x700000,'pcm_attract')]
     for i,(offset,name) in enumerate(parts):
         data=(stage/(name+'.bin')).read_bytes()
         limit=parts[i+1][0] if i+1<len(parts) else len(output)
@@ -128,7 +130,7 @@ def main():
     shutil.copy2(args.exe,out/args.exe.name)
     for p in ('README.md','LICENSE-Phase-Distorter.txt'):
         shutil.copy2(here/p,out/p)
-    for p in ('Play.cmd','Classic-Fades.cmd','Original-Flashes.cmd','Onett.cmd','First-Night.cmd','Homecoming.cmd','Giant-Step.cmd','Battle-Viewer.cmd','Sprite-Viewer.cmd','Source-Colors.cmd','Road-to-Twoson.cmd','Twoson.cmd','Happy-Happy.cmd'):
+    for p in ('Play.cmd','Classic-Fades.cmd','Original-Flashes.cmd','Onett.cmd','First-Night.cmd','Homecoming.cmd','Giant-Step.cmd','Battle-Viewer.cmd','Sprite-Viewer.cmd','Source-Colors.cmd','Road-to-Twoson.cmd','Twoson.cmd','Happy-Happy.cmd','Lilliput-Steps.cmd'):
         (out/p).write_bytes((here/p).read_text().replace('\n','\r\n').encode('ascii'))
     for p in ('moira','agnes','mame-i286'):
         shutil.copy2(args.sdk/'third_party'/p/'LICENSE',out/('LICENSE-'+p+'.txt'))

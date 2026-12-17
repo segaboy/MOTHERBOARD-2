@@ -17,7 +17,8 @@ from world import US_DIGEST, _graphic, decompress
 # US encounter groups with authored background layer pairs.
 _GROUPS = (2, 1, 3, 474, 202, 199, 450, 448, 449, 432,
            451, 452, 31, 37,  # Cop, Captain Strong, mushroom, Cranky Lady
-           453, 48, 49, 434, 454)  # Everdred, Territorial Oak, Spinning Robo, Insane Cultist, Mr. Carpainter
+           453, 48, 49, 434, 454,  # Everdred, Territorial Oak, Spinning Robo, Insane Cultist, Mr. Carpainter
+           206, 213, 455, 62, 76, 458)  # Mole Playing Rough, Mighty Bear, Mondo Mole, Trick or Trick Kid, Zombie Dog, Boogey Tent
 
 
 def _word(rom, pos):
@@ -165,12 +166,12 @@ def _palette(c, pal, md):
 
 
 def _stones(rom):
-    """Keep all 4bpp indices. The center orb gets a separate VCE palette."""
+    """Keep all 4bpp indices. Center orb and Sanctuary #2 lit icon use separate palettes."""
     from cast import _tiles
     from sprites import shades, tone_tiles
     art = decompress(rom, 0xedd5d, 0x2c00)
     colors = [struct.unpack_from('<16H', rom, 0xef806 + 32*pal)
-              for pal in (rom[0x4ac93], 0, 5)]
+              for pal in (rom[0x4ac93], 0, 5, rom[0x4ac94])]
     body, tones, positions = bytearray(), bytearray(), []
 
     def append(tile, cells, slot):
@@ -190,6 +191,7 @@ def _stones(rom):
         append(rom[0x4ac8b+i] + (128 if i == 0 else 0), 4, 0 if i == 0 else 1)
     for frame in range(4):
         append(320 + 2*frame, 2, 2)
+    append(rom[0x4ac8c] + 128, 4, 3)  # Lit Sanctuary #2 (Lilliput Steps) icon
     return body, tones, positions, colors
 
 
@@ -257,13 +259,13 @@ def export(rom, output_header_path):
     # The 4bpp playback scene selects the second artwork as main.
     stone=seq([layer(229,False),layer(228,True)])
     pixels,tones,xy,inks=_stones(rom)
-    if len(pixels)!=144*32 or len(tones)!=144*16:
+    if len(pixels)!=160*32 or len(tones)!=160*16:
         raise ValueError('Invalid Sound Stone sprites')
     positions=seq([seq(a) for a in xy])
     bank=store(pixels)
     tone_bank=store(tones)
     colors=seq(seq(row) for row in inks)
-    if len(data)>0x28000: raise ValueError('Battle data exceeds 160 KiB ROM bank')
+    if len(data)>0x80000: raise ValueError('Battle data exceeds 512 KiB ROM bank')
     header = """/* Generated from the US cartridge. Offsets are relative to BATTLE_BASE. */
 #ifndef PHASE_BATTLE_H
 #define PHASE_BATTLE_H
@@ -293,7 +295,7 @@ static const Raster stone_layers[2] = %s;
 static const uint8_t stone_xy[8][2] = %s;
 #define STONE_ART (BATTLE_BASE+%d)
 #define STONE_TONES (BATTLE_BASE+%d)
-static const uint16_t stone_rgb555[3][16] = %s;
+static const uint16_t stone_rgb555[4][16] = %s;
 static const Battle BATTLES[BATTLE_COUNT] = {
 """ % (len(entries),stone,positions,bank,tone_bank,colors) + ',\n'.join(entries) + """
 };

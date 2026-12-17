@@ -301,6 +301,7 @@ static int paula_goal(void){
         else{dir=0;land(2120,7080);}
     }else{
         if(!(paula_flags&PF_WAD)){dir=6;land(7816,8136);}
+        else if(mag(x-3752)<24&&mag(y-8144)<24){story=LILLIPUT_CAVE;dir=2;land(4184,7712);}
         else{dir=4;land(3752,8144);}
     }
     return 1;

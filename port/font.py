@@ -1,5 +1,6 @@
 """5 x 7 character cells and 8 x 8 window tiles for the Genesis overlay."""
 from pathlib import Path
+from struct import pack
 def generate(path):
     # Uppercase, lower case, digits. Column bits run top to bottom.
     shapes = '''
@@ -40,6 +41,7 @@ def generate(path):
             shape=bytes.fromhex(letters.get(chr(i),letters['?']))
             def pen(x,y): return 2 if 1<=x<6 and shape[x-1]&(1<<y) else 1
         tiles.extend(sum(pen(x,y) << (28-4*x) for x in range(8)) for y in range(8))
-    Path(path).write_text('static const uint32_t font[1024]={\n'+
-       '\n'.join(','.join(hex(x) for x in tiles[i:i+8])+',' for i in range(0,len(tiles),8))+'\n};\n')
+    p=Path(path)
+    p.with_name('font.bin').write_bytes(pack('>1024I',*tiles))
+    p.write_text('#pragma once\n#define font ((const uint32_t *)0x7e4000UL)\n',encoding='ascii')
 

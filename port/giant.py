@@ -102,15 +102,10 @@ def export(rombytes, stage):
     lines.append('static const CastPose giant_poses[]={')
     for record in poses:
         lines.append('    {' + ','.join(map(str, record)) + '},')
-    lines += ['};', 'static const u32 giant_art[]={']
-    for start in range(0, len(art), 32):
-        lines.append('    ' + ','.join(f'0x{v:08x}' for v, in
-                                       iter_unpack('>I', art[start:start+32])) + ',')
-    lines.append('};')
-    lines.append('static const u32 giant_tones[]={')
-    for start in range(0,len(tones),32):
-        lines.append('    '+','.join(f'0x{v:08x}' for v, in iter_unpack('>I',tones[start:start+32]))+',')
-    lines.append('};')
-    if len(art)+len(tones)+len(poses)*12 > 6144:
-        raise ValueError('Giant Step sprites exceed the 6 KiB budget')
+    lines += ['};',
+              '#define giant_art ((const u32 *)0x7e5000UL)',
+              f'#define giant_tones ((const u32 *)(0x7e5000UL + {len(art)}UL))']
+    if len(art)+len(tones) > 0x3000:
+        raise ValueError('Giant Step sprites exceed the 12 KiB ROM bank')
+    (Path(stage)/'giant.bin').write_bytes(bytes(art)+bytes(tones))
     (Path(stage)/'giant_geo.h').write_text('\n'.join(lines)+'\n', encoding='ascii')

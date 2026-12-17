@@ -18,7 +18,10 @@ static const char *const goals[]={
     "Face Everdred in Burglin Park","Meet Apple Kid in Burglin Park",
     "Erase the Iron Pencil Statue","Find Paula in Happy-Happy",
     "Face Carpainter at Cult HQ","Unlock Paula's mountain cabin",
-    "Bring Paula to Polestar","Visit Everdred or explore"};
+    "Bring Paula to Polestar","Visit Everdred or explore",
+    "Enter Lilliput Steps cave","Record Lilliput Steps melody",
+    "Pay off Chaos Theater debt","Ride the Runaway Five bus",
+    "Face the Boogey Tent in Threed","Check the tent trash can"};
 static void bike_event(int event);
 static void bike_park(void);
 static int twoson_goal(void);
@@ -42,6 +45,18 @@ static void paula_result(void);
 static int paula_maxhp(void);
 static int paula_maxpp(void);
 static void paula_heal(void);
+static int threed_goal(void);
+static int threed_asks(int event);
+static void threed_event(int event);
+static void threed_load(void);
+static void threed_save(void);
+static void threed_reset(void);
+static void threed_start(void);
+static int threed_visible(int n);
+static void threed_events(void);
+static void threed_result(void);
+static void threed_step(void);
+static int threed_door(const AtlasDoor *d);
 static void road_goal(void);
 static void road_events(void);
 static void road_event(int event);
@@ -72,6 +87,7 @@ static void goal(void){
         {7584,360},{7664,328},{2008,128},{2088,168},{2552,524},
         {7056,868},{7096,872},{7368,872},{2640,392},{7984,472},{1592,1616}};
     if(!story)return;
+    if(story>=LILLIPUT_CAVE&&threed_goal())return;
     if(story>=PARK_CALL&&paula_goal())return;
     if(story==TWOSON&&twoson_goal())return;
     if(story>=GIANT_SONG){road_goal();return;}
@@ -85,7 +101,7 @@ static void goal(void){
 }
 static int visible(int n){
     if(story>=TOWN_MAP&&(n==209||n==147))return 0;
-    if(!night_time())return road_visible(n)&&paula_visible(n);
+    if(!night_time())return road_visible(n)&&paula_visible(n)&&threed_visible(n);
     if(n==47&&story>=PICKY)return 0;
     if(n==44||n==45)return !performance&&story>=RETURN_SONS;
     if(n==46)return story==FAREWELL;
@@ -139,6 +155,7 @@ static void next_event(void){
     if(a==22){pending=23;say(night_event(3));return;}
     if(a==23){pending=VISITOR;say(night_event(4));return;}
     if(a==24){boss=1;hp=maxhp();pp=10;fight(3);return;}
+    if(a>=150){threed_event(a);return;}
     if(a>=120){paula_event(a);return;}
     if(a>=100){twoson_event(a);return;}
     if(a>=90){bike_event(a);return;}
@@ -155,7 +172,7 @@ static void next_event(void){
 }
 static void events(void){
     if(!story||mode!=WALK||wake||cool||performance)return;
-    if(story>=TWOSON){road_events();paula_events();return;}
+    if(story>=TWOSON){road_events();paula_events();threed_events();return;}
     if(story>=GIANT_SONG){road_events();return;}
     if(story>=TOWN_MAP){giant_events();return;}
     if(story>=RETURN_SONS){chapter_trigger();return;}

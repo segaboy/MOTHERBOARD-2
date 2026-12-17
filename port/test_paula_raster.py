@@ -117,6 +117,7 @@ def _sim_group(rom, group, alternating, ticks):
 
     for clock in range(ticks):
         planes = []
+        opaque = []
         for idx, (L, o) in enumerate(zip(layers, state)):
             if L is None:
                 continue
@@ -166,9 +167,11 @@ def _sim_group(rom, group, alternating, ticks):
                 row_y = (dy + 1 + ys) & 255
             sampled = L['img'][row_y[:, None], (row_x[:, None] + xs) & 255]
             planes.append(o['cur_pal'][sampled])
+            opaque.append(sampled != 0)
 
         if dual:
-            rgb5 = (planes[0].astype(np.uint16) + planes[1].astype(np.uint16)) >> 1
+            blended = (planes[0].astype(np.uint16) + planes[1].astype(np.uint16)) >> 1
+            rgb5 = np.where(opaque[1][:, :, None], blended, planes[0].astype(np.uint16))
         else:
             rgb5 = planes[0].astype(np.uint16)
         rgb8 = ((rgb5 << 3) | (rgb5 >> 2)).astype(np.uint8)

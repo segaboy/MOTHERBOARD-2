@@ -99,14 +99,12 @@ _FAREWELL = 128
 _STONE_END = 155
 
 
-def sanctuary(rom):
-    """Reduce US music $A0, sequence pack $9D, to worker register pages.
+def sanctuary_melody(rom, index=0):
+    """Reduce US Sound Stone melodies (pack $9D chunks 1..2) to worker pages.
 
-    The $4900 sequence has a single phrase. SPC voices 0 and 6 are the
-    melody and its delayed answer. Voices 1-5 have inaudible volume here.
-    Voice 7 is a breath sample, approximated by two low wavetable tones.
-    No reference recording is stored. Offsets below apply to the verified
-    US image only and deliberately skip the fixed instrument setup.
+    Index 0 is Giant Step ($4900); index 1 is Lilliput Steps ($4AE0).
+    Both use SPC voices 0 (lead flute), 6 (delayed echo) and 7 (breath).
+    Offsets apply to the verified US image only.
     """
     from hashlib import sha256
     from world import US_DIGEST
@@ -114,23 +112,42 @@ def sanctuary(rom):
         rom = rom[512:]
     if sha256(rom).hexdigest() != US_DIGEST:
         raise ValueError('Sound Stone requires US EarthBound')
-    size, dest = struct.unpack_from('<HH', rom, 0x2cf64f)
-    song = rom[0x2cf653:0x2cf653+size]
-    assert dest == 0x4900 and song[24] == 0xe7
-    # The engine ticks at 500 Hz and adds the tempo to an 8-bit counter.
-    rows_per_tick = (30 * 256) / (500 * song[25])
+    if index == 0:
+        off, expect_dst, tempo_at = 0x2cf64f, 0x4900, 24
+        v0 = (0x2e, 0x3d, 0x29, 0, 0x1d)
+        v6 = (0x119, 0x128, 0x112, 0x117, 0x10c)
+        breaths = ((0, 36, 3), (36, 48, 9), (84, 48, 9))
+    elif index == 1:
+        off, expect_dst, tempo_at = 0x2cf795, 0x4ae0, 24
+        v0 = (0x2e, 0x3b, 0x29, 0, 0x1b)
+        v6 = (0x104, 0x10c, 0xfc, 0x102, 0x101)
+        breaths = ((0, 48, 5), (48, 48, 9))
+    else:
+        raise ValueError(f'Unsupported Sound Stone melody index {index}')
+    size, dest = struct.unpack_from('<HH', rom, off)
+    song = rom[off+4:off+4+size]
+    assert dest == expect_dst and song[tempo_at] == 0xe7
+    rows_per_tick = (30 * 256) / (500 * song[tempo_at + 1])
     def row(tick):
         return round(tick * rows_per_tick)
 
     def voice(start, end, vibrato, tick, tuning):
-        # Each note inherits its predecessor's length unless preceded by
-        # a new duration. Accumulate in ticks to avoid rounding drift.
         delay, speed, depth = song[vibrato:vibrato+3]
-        length = song[start]
         pitches = [None] * (_STONE_END+1)
-        for op in song[start+2:end]:
+        length = 0
+        pos = start
+        while pos < end:
+            op = song[pos]
+            pos += 1
+            if op == 0:
+                break
             if op < 0x80:
                 length = op
+                if pos < end and song[pos] < 0x80:
+                    pos += 1  # velocity / gate byte
+                continue
+            if op == 0xc9:  # rest
+                tick += length
                 continue
             assert op < 0xc8
             first, last = row(tick), row(tick + length - 2)
@@ -138,17 +155,14 @@ def sanctuary(rom):
                 age = frame-first
                 cycles = max(0, age/rows_per_tick - delay) * speed / 256
                 wave = 1 - abs(4*((cycles+0.25) % 1)-2)
-                # Instrument 8 is about three cents sharp before fine tune.
                 pitch = op-0x80 + 24.03 + (tuning + wave*depth)/256
                 pitches[frame] = pitch, age, last-frame
             tick += length
         assert pitches[-1] is None
         return pitches
 
-    lead = voice(0x2e, 0x3d, 0x29, 0, song[0x1d])
-    echo = voice(0x119, 0x128, 0x112, song[0x117], song[0x10c])
-    # Two spare pages in HuC6280 RAM and four in Z80 RAM. The final
-    # row is silent and stays latched until the next music command.
+    lead = voice(v0[0], v0[1], v0[2], v0[3], song[v0[4]])
+    echo = voice(v6[0], v6[1], v6[2], song[v6[3]], song[v6[4]])
     pages = {p: bytearray() for p in (6, 7, 14, 15, 29, 30)}
     high, low = _fm_pitch(60)
     period = 128
@@ -158,16 +172,14 @@ def sanctuary(rom):
             pitch, age, left = note
             high, low = _fm_pitch(pitch)
             gate = 0xf0
-            # Offset BootHush's automatic FM key decay to hold the flute.
             attenuation = (14, 9, 4, 1)[min(age, 3)] + (5 if left == 1 else 0)
         volume = 0
         if answer:
             pitch, age, left = answer
             period = _period(pitch)
             volume = 3 if age == 0 or left == 1 else 5
-        # The three breaths in voice 7 start at ticks 0, 36 and 84.
         air = 0
-        for start, duration, level in ((0, 36, 3), (36, 48, 9), (84, 48, 9)):
+        for start, duration, level in breaths:
             if row(start) <= i < row(start+duration-2):
                 age = i-row(start)
                 air = round(level * (0.21 + 0.79/(1+(age/5)**2)))
@@ -175,6 +187,10 @@ def sanctuary(rom):
                          (14, high), (15, low), (29, gate), (30, attenuation)):
             pages[p].append(value)
     return pages
+
+
+def sanctuary(rom):
+    return sanctuary_melody(rom, 0)
 
 
 # Original music in F. Let the wavetable voices carry the suspensions

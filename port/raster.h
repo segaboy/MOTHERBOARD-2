@@ -62,19 +62,20 @@ static void raster_begin(void){
 }
 static void stone_sprites(int tick){
     if(!tick){
-        /* Eight 32x32 icons, followed by four 16x16 animation frames.
-           Slot 4 frees the orb from sharing the two icon palettes. */
-        vram(128*32);putdata((const u32 *)STONE_ART,144*8);
-        sprite_shade(128,(const u32 *)STONE_TONES,144);
-        for(int i=0;i<3;i++)sprite_palette(i+2,stone_rgb555[i]);
+        /* Eight 32x32 icons, four 16x16 orb frames, then lit Sanctuary #2 icon. */
+        vram(128*32);putdata((const u32 *)STONE_ART,160*8);
+        sprite_shade(128,(const u32 *)STONE_TONES,160);
+        for(int i=0;i<4;i++)sprite_palette(i+2,stone_rgb555[i]);
         count=0;
         for(int i=0;i<8;i++){
+            int lit2=(i==1&&(threed_flags&2));
             CACHE[i]=0;
             u16 *p=sat[count++];
-            p[0]=SPR_Y(112+stone_xy[i][1],i?3:2);p[1]=0xf00|count;
-            p[2]=(i?0x6000:0x4000)|(128+i*16);p[3]=112+stone_xy[i][0];
+            p[0]=SPR_Y(112+stone_xy[i][1],i==0?2:lit2?5:3);p[1]=0xf00|count;
+            p[2]=(i==0?0x4000:lit2?0x2000:0x6000)|(lit2?272:128+i*16);
+            p[3]=112+stone_xy[i][0];
         }
-        CACHE[8]=0;
+        CACHE[8]=0;CACHE[9]=0;
         u16 *p=sat[count++];
         p[0]=SPR_Y(232,4);p[1]=0x500;p[3]=248;
     }

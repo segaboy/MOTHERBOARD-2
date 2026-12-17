@@ -1,4 +1,4 @@
-# Building MOTHERBOARD 2 v0.10 on BootHush
+# Building MOTHERBOARD 2 v0.11 on BootHush
 
 This source package includes the Genesis and TurboGrafx-16 guest programs, a machine definition pinned to upstream BootHush v18, the offline SNES measurement tools and the tests. To play an assembled copy, see [the controls and scope of the port](port/README.md).
 
@@ -111,6 +111,8 @@ python -B port/test_road_raster.py game checks/road-raster
 python -B port/test_melody.py game checks/melody
 python -B port/test_paula_raster.py game $rom checks/paula-raster
 python -B port/test_paula.py game checks/paula
+python -B port/test_threed_raster.py game $rom checks/threed-raster
+python -B port/test_threed.py game checks/threed
 ~~~
 
 The title test compares decoded art and palettes with the reference before display conversion. The PCM test checks guest DAC writes against the cartridge and verifies their timing across a Z80 bank boundary. The walking test navigates to Mom from the first-night shortcut. The atlas test checks map and door data.
@@ -125,11 +127,14 @@ and mixer implementation to run the game.
 
 | Cartridge offset | 68000 address | Contents |
 | --- | --- | --- |
-| `0x0b8000` | `0x6d8000` | Nineteen encounter battle sprites, tones, tile maps, palettes and waveforms (`battle.bin`) |
 | `0x140000` | `0x760000` | Day and night field palettes by sector, followed by tone data for the two sets of actor tiles |
 | `0x180000` | `0x7a0000` | Enlarged tiles and corresponding tones for the sprite viewer |
 | `0x1b8000` | `0x7d8000` | Officer and roadside actors with paired tones, plus road/Twoson dialogue strings |
 | `0x1c0000` | `0x7e0000` | Bicycle cels, paired colors, shop text and bell tables |
+| `0x1c4000` | `0x7e4000` | Overlay 5×7 font tiles (`font.bin`) |
+| `0x1c5000` | `0x7e5000` | Giant Step climbing and patrol sprites with paired tones (`giant.bin`) |
+| `0x1c8000` | `0x7e8000` | Lilliput Steps / Chaos Theater / Threed poses, Sound Stone melodies #1 & #2 and scripts (`threed.bin`) |
+| `0x620000` | `0xf20000` | Twenty-five encounter battle sprites, tones, tile maps, palettes and waveforms (`battle.bin`) |
 
 The field importer keeps the original four-bit palette indices. Two
 source rows differ only at transparent index zero, so seven sprite slots
@@ -166,7 +171,7 @@ four samples from the exit fade against the build references. The
 two runs must agree on save data, game state and audio.
 
 `test_sprite_depth.py` compares board output with independently calculated
-colors for Ness by day and night, five NPCs and all nineteen encounters. It
+colors for Ness by day and night, five NPCs and all twenty-five encounters. It
 checks every visible sprite pixel at full brightness, compares uncovered
 battle pixels with a background-only capture, and tests the Up switch
 on Starman Junior. The file `checks/sprites/sprite-depth.json` reports
@@ -183,7 +188,7 @@ about the game-specific effect definitions. The Genesis handles sprite
 positions, priority and the command plane. Marked sprites also use the
 paired color path described above.
 
-The battle importer translates nineteen encounters into the two tile formats.
+The battle importer translates twenty-five encounters into the two tile formats.
 The main 68000 runs the velocity and acceleration tracks in wrapping 8.8
 arithmetic, steps the original signed sine table using 8.8 fixed-point row phase
 stepping (supporting fractional frequencies such as Mr. Carpainter's layer 278)
@@ -202,8 +207,8 @@ windows, enemy sprites, scanlines and video compression. A diagnostic
 value of 10 through 19 at work RAM byte 48 selects a clean viewer scene.
 Add 10 to select alternating mode. Normal launcher values are 3 for Giant
 Step, 4 for the battle viewer, 5 for the sprite viewer, 6 for the road
-and 7 for Twoson. For the full roster use 40 + index for enhanced or
-60 + index for alternating. The older ranges still cover the first ten.
+and 7 for Twoson, 8 for Happy-Happy and 9 for Lilliput Steps & Threed. For the full 25-encounter roster use 80 + index for enhanced or
+120 + index for alternating. The older 10..29 and 40..79 ranges remain unchanged.
 
 ### Onett police station and Twoson
 
@@ -224,17 +229,20 @@ The prior 230 bytes and the opening names at 240 retain their layout.
 The 192 KiB Super System RAM holds the Happy-Happy / Paula chapter bank
 (`paula.bin`: 80 actor poses with paired tones plus 33 decoded US ROM scripts)
 through offset 0x1efff, night palettes at 0x1f000 and the zone table at 0x2b000.
-Battle raster and sprite data (`battle.bin`, 19 encounters) live in cartridge
-ROM at `0x0b8000` (68000 `0x6d8000`). Save bytes 232 through 237 (`0x5f00e8..ed`)
-record Paula's rescue flags, HP, PP, EXP and chapter state while leaving bytes
+Battle raster and sprite data (`battle.bin`, 25 encounters) live in cartridge
+ROM at `0x620000` (68000 `0xf20000`). The Lilliput Steps, Chaos Theater and Threed bank
+(`threed.bin`, including both decoded Sound Stone melodies, linked multi-piece Tour Bus
+poses, patrols, Boogey Tent actors and 20 US ROM scripts) lives at `0x1c8000` (68000 `0x7e8000`).
+Save bytes 232 through 237 (`0x5f00e8..ed`) record Paula's rescue flags, HP, PP, EXP and chapter state,
+and save byte 238 (`0x5f00ee`) records Lilliput Steps, Chaos Theater and Threed flags while leaving bytes
 0..231 and the opening names at 240 unchanged. Work RAM bytes 26 and 27 report
 Paula's live rolling HP counter and target alongside Ness's bytes 24 and 25,
-using Genesis Plane A font slots 13 to 15.
+using Genesis Plane A font slots 13 to 15; bytes 28 and 29 expose Threed flags and active Sound Stone melody.
 
 The station background restarts its waveform every 480 ticks. The raster tests
 verify the restart, continuous scrolling, dual-layer vertical/horizontal waves
 and Carpainter's 8.8 fractional vertical wave directly against the US ROM.
-Work RAM byte 48 set to 8 launches **Happy-Happy.cmd** in Burglin Park.
+Work RAM byte 48 set to 8 launches **Happy-Happy.cmd** in Burglin Park; value 9 launches **Lilliput-Steps.cmd** outside Lilliput Steps Cave.
 
 The Giant Step test starts at the shack, walks the route, fights the boss,
 plays back the first melody, reloads a save, returns to Onett and tests the
@@ -249,6 +257,7 @@ frames. Large MP4s automatically receive a separate share copy.
 python -B port/record_sprites.py game checks/movies sprites.mp4
 python -B port/record_road.py game checks/road-movie twoson.mp4
 python -B port/record_paula.py game checks/paula-movie paula.mp4
+python -B port/record_threed.py game checks/threed-movie threed.mp4
 python -B port/record_raster.py game checks/movies battles.mp4 viewer
 python -B port/record_raster.py game checks/movies giant-step.mp4 giant
 ~~~

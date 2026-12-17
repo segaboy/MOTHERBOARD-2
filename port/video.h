@@ -3,7 +3,8 @@
 #define CAST_BASE 0x9a0000UL
 #define DIALOGUE_BASE 0x9c4000UL
 #define PAULA_BASE 0x600000UL
-#define BATTLE_BASE 0x6d8000UL
+#define THREED_BASE 0x7e8000UL
+#define BATTLE_BASE 0xf20000UL
 #define NIGHT_BASE 0x9e0000UL
 #define NIGHT_DIALOGUE_BASE 0x9f0000UL
 #include "atlas.h"
@@ -66,8 +67,9 @@ static void palette(unsigned start,const u16 *p,unsigned n){
 enum {MOM=1,HILL,HOME,KNOCK,CHANGE,CALL,PICKY,BUZZ,VISITOR,RETURN_SONS,
       FAREWELL,STONE,MORNING,PICTURE,TOWN_MAP,GIANT_CAVE,GIANT_LEDGE,GIANT_CLIMB,GIANT_CLEAR,GIANT_SONG,
       SUMMONED,COP_ONE,COP_TWO,COP_THREE,COP_FOUR,STRONG,RADIO_CALL,ROAD_OPEN,SOUTH_ROAD,TWOSON,
-      PARK_CALL,PENCIL_KIT,VALLEY_PATH,HAPPY_VILLAGE,CABIN_BADGE,CABIN_KEY,PAULA_SAVED,PAULA_HOME};
-static int story,paula_flags;
+      PARK_CALL,PENCIL_KIT,VALLEY_PATH,HAPPY_VILLAGE,CABIN_BADGE,CABIN_KEY,PAULA_SAVED,PAULA_HOME,
+      LILLIPUT_CAVE,MONDO_CLEAR,CHAOS_DEBT,BUS_READY,THREED_TOWN,THREED_TENT_CLEAR};
+static int story,paula_flags,threed_flags;
 static int night_time(void){return story&&story<MORNING;}
 static int group,variant,camx,camy,lasttx,lastty;
 #include "color.h"
@@ -115,6 +117,12 @@ static const u16 *flips,*blocks;
 static unsigned field_block(int wx,int wy){
     unsigned b=atlas_block_id(wx,wy);
     if(!night_time()&&(unsigned)(wx-2720)<96&&(unsigned)(wy-608)<32&&b>=1&&b<=3)b+=3;
+    if((threed_flags&32)&&atlas_group(wx,wy)==3&&b>=1&&b<=24){
+        static const u8 grass[24]={
+            25,25,25,26,27,28,26,25,29,28,28,29,25,26,26,27,30,26,25,28,26,25,25,25
+        };
+        b=grass[b-1];
+    }
     return b;
 }
 static unsigned field_collision(int wx,int wy){

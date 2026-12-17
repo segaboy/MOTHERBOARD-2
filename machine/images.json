@@ -3,7 +3,7 @@
   "images": [
     {
       "path": "m68000.bin",
-      "sha256": "fabd5a89d73aafd2d7824b33b5de8fd356e0cde78910dcebdbaf5be3594ef0ff",
+      "sha256": "01099a24c1f8b8332f9dd0121c2e77a8001dadb124b563e6175bcd68234a58cd",
       "target_id": "genesis.boot_rom_128k"
     },
     {
@@ -23,7 +23,7 @@
     },
     {
       "path": "field.bin",
-      "sha256": "6768205e90be4c6d689e069c39f203d57aaede7c01b23e1f392745f80b4cbda8",
+      "sha256": "c929dbf090b076847f5f218d0a1b5c6cd326fc85a0ece2d584dca97e2e5e06b7",
       "target_id": "pce.addon_arcade_ram_2m"
     },
     {

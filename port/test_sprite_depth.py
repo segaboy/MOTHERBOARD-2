@@ -21,7 +21,7 @@ from verify import controls, replay
 from world import US_DIGEST, decompress
 
 GROUPS = (2, 1, 3, 474, 202, 199, 450, 448, 449, 432, 451, 452, 31, 37,
-          453, 48, 49, 434, 454)
+          453, 48, 49, 434, 454, 206, 213, 455, 62, 76, 458)
 
 
 def capture(game, root, label, entry, *, source=False, keys=(), ms=950, position=None):
@@ -179,7 +179,7 @@ def run(game, cartridge, root):
             for left in (52, 172):
                 expected[106:138, left:left+32] = ant
                 offsets[106:138, left:left+32] = ant_shading
-        entry = 4 if group == 474 else 40+index
+        entry = 4 if group == 474 else (80+index if index >= 19 else 40+index)
         ms = 3000 if entry == 4 else 950
         tag = f'group-{group}-'
         bare = capture(game, root, tag+'bare', entry, ms=ms)

@@ -39,6 +39,7 @@ static void save(void){
     B(0x5f00e6)=bike_rented|(bike_riding<<1);
     twoson_save();
     paula_save();
+    threed_save();
     for(int i=0;i<198;i++){
         u8 v=opened[i];
         __asm__ volatile("" : "+d"(v));
@@ -48,7 +49,7 @@ static void save(void){
 }
 static void reset(void){
     dir=4;hp=30;pp=10;goods=3;xp=victories=0;cash=20;location=0;
-    x=1648;y=1392;style=0;paula_reset();
+    x=1648;y=1392;style=0;paula_reset();threed_reset();
     if(INFO(48)==1){story=MOM;location=LAND_BEDROOM;x=8120;y=1104;style=1;wake=75;}
     if(INFO(48)==3){
         story=TOWN_MAP;x=1448;y=592;dir=0;has_map=1;
@@ -63,6 +64,7 @@ static void reset(void){
         has_map=bat=1;goods=5;hp=maxhp();
     }
     if(INFO(48)==8)paula_start();
+    if(INFO(48)==9)threed_start();
     if(INFO(48)==2){
         story=RETURN_SONS;x=2552;y=524;dir=0;
         xp=BATTLES[3].exp;cash=50+BATTLES[3].money;victories=1;hp=maxhp();
@@ -74,8 +76,8 @@ static void load(void){
     if(SAVE[0]!=0x5044||!atlas_inside(SAVE[1],SAVE[2])||SAVE[10]>=ATLAS_LANDING_COUNT)return;
     x=SAVE[1];y=SAVE[2];dir=SAVE[3]&7;hp=SAVE[4];pp=SAVE[5];goods=SAVE[6];
     xp=SAVE[7];cash=SAVE[8];victories=SAVE[9];location=SAVE[10];style=SAVE[11]&1;
-    wake=0;story=SAVE[12]<=PAULA_HOME?SAVE[12]:0;king=SAVE[13]&1;bat=SAVE[14]&1;
-    paula_load();bike_restore(B(0x5f00e6));twoson_load();
+    wake=0;story=SAVE[12]<=THREED_TENT_CLEAR?SAVE[12]:0;king=SAVE[13]&1;bat=SAVE[14]&1;
+    paula_load();threed_load();bike_restore(B(0x5f00e6));twoson_load();
     has_map=story>=TOWN_MAP||(story>=MORNING&&SAVE[15]==1);
     for(int i=0;i<198;i++){
         u8 v=B(0x5f0020+i);
@@ -106,7 +108,8 @@ static int enter(int a,int b){
         if(((v==544||v==568)&&u==1456)||(v==1704&&u==2024)||(v==3200&&u==1224)||(v==5928&&u==1120)||
            (v==6512&&(u==1376||u==1512))||(v==7344&&u==1920)||
            (v==6904&&u==1360)||(v==7056&&u==2128)||(v==7104&&u==3640)||
-           (v==1568&&u==5968)||(v==7608&&u==4032)||(v==7896&&u==3840)||(v==1224&&u==5824))
+           (v==1568&&u==5968)||(v==7608&&u==4032)||(v==7896&&u==3840)||(v==1224&&u==5824)||
+           (v==6528&&u==2232)||(v==8968&&u==5536)||(v==7352&&u==7568))
             d=atlas_door(u-8,v);
         if(v==216&&u==7640)d=atlas_door(u,208);
         if(v==8176&&u==7856)d=atlas_door(u,8168);
@@ -116,6 +119,7 @@ static int enter(int a,int b){
     if(story>=TWOSON&&d->x==7888&&d->y==7912&&twoson_depart())return 1;
     if(story&&road_door(d))return 1;
     if(story>=TOWN_MAP&&giant_enter(d))return 1;
+    if(story>=PAULA_HOME&&threed_door(d))return 1;
     if(!night_time()&&d->y==608&&d->x>=2728&&d->x<=2808)return 0;
     if(d->x==7376&&d->y==872){
         if(story==STONE){daylight_exit();return 1;}
@@ -138,9 +142,13 @@ static int enter(int a,int b){
 #include "road.h"
 #include "twoson.h"
 #include "paula.h"
-static void stone_screen(void);
+#include "threed.h"
+static void stone_screen(int which);
+static void play_melody_id(int which){
+    threed_load_melody(which);song_left=156;music(4);
+}
 static void play_melody(void){
-    song_left=156;music(4);
+    play_melody_id(0);
 }
 static void sanctuary(void){
     if(story!=GIANT_CLEAR)return;
@@ -196,12 +204,13 @@ static void render_cast(int talk){
         if(frames&16)actor(NIGHT_ZZZ,8152-camx,1080-camy);
     }else{
         if(performance==PHOTO_SHOT)extra_actor(NIGHT_PEACE,128,112);
+        else if(performance==BUS_RIDE){}
         else if(bike_riding)bike_actor();
         else if(story<TOWN_MAP||!giant_rope())actor(CAST_HERO(style,dir,motion>>3),128,112);
         party();
         if(story>=GIANT_SONG)road_cast();
         else if(story>=VISITOR)chapter_cast();
-        if(story>=TWOSON)paula_cast();
+        if(story>=TWOSON){paula_cast();threed_cast();}
         if(story>=TOWN_MAP)giant_cast();
         if(story&&mob>=0)
             actor(NIGHT_ENEMY(mob,(x<mobx?6:2),frames>>3),128+mobx-x,112+moby-y);
@@ -223,11 +232,13 @@ static void render_cast(int talk){
     if(!talk)return;
     if(story>=GIANT_SONG&&road_check(dx,dy))return;
     if(story>=TWOSON&&paula_check(dx,dy))return;
+    if(story>=TWOSON&&threed_check(dx,dy))return;
     if(story>=TOWN_MAP&&giant_talk())return;
     for(int k=1;k<=4;k++)if(enter(x+dx*k/4,y+dy*k/4))return;
     if(!nearest){say("No problem here.");return;}
     const CastNPC *n=nearest;
     if(story>=TWOSON&&paula_talk(n->npc))return;
+    if(story>=TWOSON&&threed_talk(n->npc))return;
     if(story>=TWOSON&&twoson_talk(n->npc))return;
     if(n->kind==2){
         opened[n->npc>>3]|=1<<(n->npc&7);
@@ -273,8 +284,12 @@ static void draw_menu(void){
     clear();
     if(sub==3){
         box(1,1,30,12);text(3,3,"Sound Stone");
-        text(3,5,story>=GIANT_SONG?"*  o  o  o  o  o  o  o":"o  o  o  o  o  o  o  o");
-        if(story>=GIANT_SONG){
+        text(3,5,(threed_flags&TF_MELODY2)?"*  *  o  o  o  o  o  o":
+                 story>=GIANT_SONG?"*  o  o  o  o  o  o  o":"o  o  o  o  o  o  o  o");
+        if(threed_flags&TF_MELODY2){
+            text(3,7,"01   Giant Step");text(3,8,"02   Lilliput Steps");
+            text(3,10,"Left  01     Right  02");
+        }else if(story>=GIANT_SONG){
             text(3,7,"01   Giant Step");text(3,9,"Left   Play melody");
         }else{
             text(3,7,"No melodies recorded yet.");
@@ -286,7 +301,8 @@ static void draw_menu(void){
         if(story>=PICTURE)text(3,16,"F   Photograph  01");
         if(paula_flags&PF_BADGE)text(3,17,"Franklin badge");
         if((paula_flags&PF_KEY)&&!paula_in_party())text(18,17,"Cabin key");
-        else if(paula_flags&PF_WAD)text(18,17,"Wad of bills");
+        else if((paula_flags&PF_WAD)&&!(threed_flags&TF_PAID))text(18,17,"Wad of bills");
+        else if(threed_flags&TF_HONEY)text(18,17,"Fly Honey");
         if(has_map)text(3,18,"R   Town Map");
         if(opened[1418>>3]&(1<<(1418&7)))text(3,19,"Broken machine");
         if(bike_rented)text(17,18,"Bicycle");
@@ -385,11 +401,11 @@ static void battle_win(const Battle *b){
        counter. A completed heal always carries into the field. */
     if(hp<meter_value_at(0))hp=meter_value_at(0);
     int before=level(),pbefore=paula_level(),plvl=0;
-    victories++;xp+=b->exp;cash+=b->money;
+    victories++;xp+=b->exp;if(xp>65000)xp=65000;cash+=b->money;
     if(level()>before){hp=maxhp();pp=10;}
     if(paula_in_party()){
         if(paula_hp<meter_value_at(1))paula_hp=meter_value_at(1);
-        paula_xp+=b->exp;
+        paula_xp+=b->exp;if(paula_xp>65000)paula_xp=65000;
         if(paula_level()>pbefore){paula_hp=paula_maxhp();paula_pp=paula_maxpp();plvl=1;}
         if(!hp)hp=1;
         if(!paula_hp)paula_hp=1;
@@ -436,6 +452,7 @@ static void turn(void){
         }else if(action==1){
             if(paula_pp<4){battle_ui("Not enough PP!",-1,0);return;}
             paula_pp-=4;dmg=34+paula_level()*4+(random8()&7);msg="PSI Freeze!";
+            if(foe==21){dmg+=26;msg="PSI Freeze! Mondo shivers!";}
         }else{
             dmg=hit(6+paula_level()*2,b->defense,6+paula_level(),b->speed);
             if(!dmg)msg="The enemy dodged!";
@@ -500,6 +517,7 @@ static void turn(void){
                  b->speed,5+(target_paula?paula_level():level()));
     if(boss==1)loss>>=2;
     if(foe==6)loss=(loss+4)/5+ants;
+    if(foe>=19)loss=(loss+1)/2;
     if(target_paula){
         paula_hp-=loss;if(paula_hp<0)paula_hp=0;
         meter_target_at(1,paula_hp);
@@ -515,7 +533,8 @@ static void control_menu(unsigned pressed){
     ++serial;
     if(sub>=4){view_control(pressed);return;}
     if(sub==3){
-        if((pressed&LEFT)&&story>=GIANT_SONG)stone_screen();
+        if((pressed&LEFT)&&story>=GIANT_SONG)stone_screen(0);
+        else if((pressed&RIGHT)&&(threed_flags&TF_MELODY2))stone_screen(1);
         else if((pressed&OK)&&story>=PICTURE)review_photo();
         else if((pressed&DUEL)&&has_map)open_map();
         else if(pressed&(BACK|MENU_KEY)){sub=0;draw_menu();}
@@ -576,11 +595,13 @@ static void update(unsigned keys,unsigned edge){
     else if(mode==RESULT){
         if(edge&(OK|BACK|MENU_KEY)){
             if(boss==3)road_result();
+            else if(boss>=8)threed_result();
             else if(boss>=4)paula_result();
             else if(!hp&&(!paula_in_party()||!paula_hp)){
                 hp=maxhp();pp=10;
                 if(paula_in_party()){paula_hp=paula_maxhp();paula_pp=paula_maxpp();}
-                if(story>=HAPPY_VILLAGE)land(3752,8144);
+                if(story>=THREED_TOWN)land(5536,9008);
+                else if(story>=HAPPY_VILLAGE)land(3752,8144);
                 else if(story>=TWOSON)land(1408,6560);
                 else warp(LAND_BEDROOM);
             }else {land(x,y);if(boss==1&&story==RETURN_SONS)say(night_event(6));}
@@ -608,7 +629,9 @@ static void update(unsigned keys,unsigned edge){
         }
         }
     }else if(performance){
-        if(performance>=20)road_step();else chapter_step();
+        if(performance>=40)threed_step();
+        else if(performance>=20)road_step();
+        else chapter_step();
     }else{
         /* Keep the shortcut banner on screen if R starts a transfer. */
         if(mode==INTRO&&(keys||frames>=76)&&!(edge&DUEL)){clear();mode=WALK;}
@@ -639,8 +662,9 @@ static __attribute__((noinline,noclone)) void wait_frame(unsigned last){
 }
 #include "transition.h"
 #include "sunrise.h"
-static void stone_screen(void){
+static void stone_screen(int which){
     scene_change();clear();no_sprites();song_left=0;music(0);
+    threed_load_melody(which);
     /* Sound Stone uses the source's two 4bpp planes and independent
        7/4-tick palette clocks. Neither artwork uses a distortion. */
     int old=stock;stock=0;
@@ -693,6 +717,8 @@ void start(void){
     }else if(story){
         box(5,2,22,3);text(7,3,story==KNOCK?"Someone's knocking":
                                   night_time()?"Onett  /  Night":
+                                  story>=THREED_TOWN?"Threed":
+                                  story>=LILLIPUT_CAVE&&story<=MONDO_CLEAR?"Lilliput Steps":
                                   story>=HAPPY_VILLAGE&&story<=CABIN_KEY?"Happy-Happy":
                                   story==VALLEY_PATH?"Peaceful Rest":
                                   story>=TWOSON?"Twoson":"Onett  /  Day");
@@ -705,10 +731,13 @@ void start(void){
     /* Preserve v0.7-0.8 scripted inputs 10..19 and 20..29. Wider ranges
        are disjoint so expanding the roster never changes an old replay. */
     unsigned key=INFO(48);
-    if(key==4||(key>=10&&key<30)||(key>=40&&key<40+BATTLE_COUNT)||
-            (key>=60&&key<60+BATTLE_COUNT)){
-        viewer=1;reveal_pending=1;stock=(key>=20&&key<30)||key>=60;
-        fight(key==4?3:key>=40?(key-40)%20:(key-10)%10);
+    if(key==4||(key>=10&&key<30)||(key>=40&&key<80)||
+            (key>=80&&key<80+BATTLE_COUNT)||(key>=120&&key<120+BATTLE_COUNT)){
+        viewer=1;reveal_pending=1;
+        stock=(key>=20&&key<30)||(key>=60&&key<80)||key>=120;
+        int pick=key==4?3:key>=120?key-120:key>=80?key-80:key>=40?(key-40)%20:(key-10)%10;
+        if(pick>=BATTLE_COUNT)pick=0;
+        fight(pick);
         if(key==4)viewer_title();
     }
     /* The meteor sequence already hands over a fully lit bedroom. */
@@ -729,6 +758,7 @@ void start(void){
         }
         INFO(12)=story;INFO(13)=performance;INFO(14)=pending;
         INFO(15)=question;INFO(16)=answer;INFO(17)=sub;INFO(18)=has_map;
+        INFO(28)=threed_flags;INFO(29)=active_melody;
         cinematic=raster_live;
         if(raster_live&&!(raster_clock&1))music(3);
         publish(mode,x,y);
