@@ -1,13 +1,15 @@
 # MOTHERBOARD 2 | Player guide
 
 
-Windows x64 build 0.9 for a BootHush Genesis + TurboGrafx-16 mainboard.
+Windows x64 build 0.10 for a BootHush Genesis + TurboGrafx-16 mainboard.
 
-**Start with Road-to-Twoson.cmd** to pick up after Giant Step. Press F to
-speak to the officer at the shack. Press E, then F for the next objective.
-**Twoson.cmd** starts by the town guide with the road already open.
-Both launchers have their own saves. Old saves work in the corresponding
-launcher. The original opening remains available through Play.cmd.
+**Start with Happy-Happy.cmd** to jump straight into Burglin Park with the
+Receiver phone ready. Press **E**, then **F** for the next objective, or walk
+straight into Everdred's hideout. **Road-to-Twoson.cmd** and **Twoson.cmd**
+remain available with their own saves; finishing Twoson's guide, hotel and
+Apple Kid visits continues seamlessly into Burglin Park and Happy-Happy Village.
+Old saves work in the corresponding launcher. The original opening remains
+available through Play.cmd.
 
 **Run Sprite-Viewer.cmd to compare 21 sprites.** Both sides use the
 same enlarged tiles. The left shows the SNES palette and the right shows
@@ -43,8 +45,8 @@ an existing Town Map save.
 
 ## Compare the battle motion
 
-- **Battle-Viewer.cmd** starts with Starman Junior and runs the same background code as combat. **Left / Right** cycle fourteen encounters. **F** adds or removes the enemies.
-- **R** switches between alternating and simultaneous distortion updates on Starman Junior, Titanic Ant, Frank and Frankystein Mark II. Watch the red stripes in Starman Junior or the crossing bands in Frankystein. The switch keeps both effects moving at their original speed. Each label disappears after two seconds.
+- **Battle-Viewer.cmd** starts with Starman Junior and runs the same background code as combat. **Left / Right** cycle nineteen encounters. **F** adds or removes the enemies.
+- **R** switches between alternating and simultaneous distortion updates on Starman Junior, Titanic Ant, Frank, Frankystein Mark II, Cop, Captain Strong, Everdred and Insane Cultist. Watch the red stripes in Starman Junior, the crossing bands in Frankystein, or the dual vertical waves on Everdred. The switch keeps both effects moving at their original speed. Each label disappears after two seconds.
 - **E** shows or hides help in the viewer. In a real fight, **E** hides the command windows until the next button press. **R** also switches cadence in dual-layer fights.
 - The six single-layer scenes already update their distortion every tick. Their palette timing, alternation of odd rows, vertical warp and letterbox windows come from their respective cartridge records.
 - These scenes contain moving stripes, spinning shapes and changing colors. The reduced-flash opening option does not suppress battle motion.
@@ -60,7 +62,7 @@ Open the game folder created by the build. Leave the two lock files, images and 
 * Choose an empty slot, text speed, sound and window flavor. F advances each question. For the default names, press F to bring up the keyboard, Up to highlight Don't Care, F to pick a suggestion, then E to accept. R accepts one suggested name immediately. Let each character walk off before starting the next name. Confirm Yep to begin the Onett flyovers. After the meteor, movement becomes available automatically.
 
 * **First-Night.cmd** starts in Ness's bedroom. Walk left to leave, keep going left through the hall, then release when you get downstairs. Walk a little south and head right to Mom. Press F. Check the objective in the menu at any time. R positions Ness near the current objective. Let him settle for a moment before pressing F.
-* **Onett.cmd** opens daytime exploration. Use E and choose Teleport for 25 destinations, or Battle for fourteen opponents. R goes straight into a fight.
+* **Onett.cmd** opens daytime exploration. Use E and choose Teleport for 25 destinations, or Battle for nineteen opponents. R goes straight into a fight.
 * **Homecoming.cmd** starts at the hill with a separate save. To reach the next conversation quickly, press R, wait for Ness to stop, then press F. Use the arrows to choose Yes or No and F to confirm. Space skips ahead to a question and waits for your answer.
 
 | Action | Keyboard | XInput |
@@ -100,11 +102,21 @@ The first night follows a shortened route through Mom, Pokey, the knock at the d
 3. After the radio call, head right through three rooms. Take the road south past the roadblock and follow the highway west into Twoson. The mushroom and Cranky Lady can be avoided. The shortcut in the E menu advances you between these stops.
 4. In Twoson, use R to open the local map. The guide, hotel, cycle shop and Apple Kid are optional visits. The objective menu leads you to them. Staying at the hotel costs $50 and restores HP and PP. The first two nights have different messages from Paula.
 5. Accept both rental questions at Punk-Sure. Outside, open E and select Ride bicycle. Press F to ring the bell. Park from the same menu to talk. Entering a building or a fight parks the bike automatically. The loan is free. You can return it to the clerk even when traveling alone.
-6. Give Apple Kid one snack and invest $200. The mouse offers the Receiver phone. A banana or fresh egg from Burglin Park goes into the same snack supply. Check Keepsakes for the phone, bicycle and Broken machine. The phone and machine are collected here. Later calls, repairs, Paula's rescue and subsequent chapters are still to come.
+6. Give Apple Kid one snack and invest $200. The mouse offers the Receiver phone. A banana or fresh egg from Burglin Park goes into the same snack supply. Check Keepsakes for the phone, bicycle and Broken machine. From Twoson center, **E → Go to objective** (or walking into Burglin Park) continues into Everdred's hideout.
+
+## Peaceful Rest Valley, Happy-Happy Village and Paula
+
+1. **Happy-Happy.cmd** starts in Burglin Park with a separate save (`Happy-Happy.bhs`) and the Receiver phone already collected. Face **Everdred** inside his Burglin Park hideout to learn where Paula was taken.
+2. Step back out into Burglin Park for Apple Kid's Receiver phone call, then talk to Apple Kid in the park to receive the **Pencil eraser**.
+3. Take the eastern cave into **Peaceful Rest Valley**. Territorial Oak and Spinning Robo patrol the valley and can be avoided or fought. Use the **Pencil eraser** on the **Iron Pencil Statue** blocking the northern path to open the way to **Happy-Happy Village**.
+4. Take the northeast mountain cave past Happy-Happy Village to **Paula's cabin**. Speak to Paula through the bars to receive the **Franklin badge**. Leaving the cabin triggers Pokey's ambush outside.
+5. Enter **Happy-Happy Cult HQ** and confront **Mr. Carpainter**. While wearing the **Franklin badge**, his Crash Boom Bang lightning reflects straight back at him. Defeating him awards the **Key to the cabin** and wakes Happy-Happy Village up.
+6. Unlock Paula's cabin to recruit **Paula**. Paula follows Ness in eight directions on the overworld (you cannot ride the bicycle with two people) and fights alongside Ness in two-character battles with her own rolling HP reel, **PSI Freeze**, **Pray**, **Bash** and **Snack**.
+7. Bring Paula back to her father at **Polestar Preschool** for a free full-party rest, then revisit Everdred in Burglin Park for his $10,000 **Wad of bills**. Threed, Chaos Theater and later chapters are still to come.
 
 ## Saves
 
-The opening launchers share three slots inside the 2 KiB save Opening.bhs. Select a used slot for Continue, Copy, Delete or settings. The six chapter shortcuts keep separate 256-byte saves named Onett.bhs, First-Night.bhs, Homecoming.bhs, Giant-Step.bhs, Road-to-Twoson.bhs and Twoson.bhs. Use Esc to save before closing the console. A session ends after 55 minutes of guest time or a one-hour host timeout. In-progress battles and dialogue resume in the field. SNES saves are incompatible. Extract this build to its own folder. To resume a 0.5, 0.6, 0.7 or 0.8 game, copy the matching .bhs file after closing the old game. Keep the original as a backup.
+The opening launchers share three slots inside the 2 KiB save Opening.bhs. Select a used slot for Continue, Copy, Delete or settings. The seven chapter shortcuts keep separate 256-byte saves named Onett.bhs, First-Night.bhs, Homecoming.bhs, Giant-Step.bhs, Road-to-Twoson.bhs, Twoson.bhs and Happy-Happy.bhs. Use Esc to save before closing the console. A session ends after 55 minutes of guest time or a one-hour host timeout. In-progress battles and dialogue resume in the field. SNES saves are incompatible. Extract this build to its own folder. To resume a 0.5, 0.6, 0.7, 0.8 or 0.9 game, copy the matching .bhs file after closing the old game. Keep the original as a backup.
 
 ## Picture
 

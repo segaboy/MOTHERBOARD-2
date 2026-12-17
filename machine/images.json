@@ -3,7 +3,7 @@
   "images": [
     {
       "path": "m68000.bin",
-      "sha256": "e7ee80be11215eca9016fb61d2813e06cf32c46c65cc0e59a3be73bb37d35295",
+      "sha256": "fabd5a89d73aafd2d7824b33b5de8fd356e0cde78910dcebdbaf5be3594ef0ff",
       "target_id": "genesis.boot_rom_128k"
     },
     {
@@ -28,7 +28,7 @@
     },
     {
       "path": "encounters.bin",
-      "sha256": "085a5a8b16e57d786b073f2dc1ebe1d2c632ea9dbdf376bc13d4ed9f063cc321",
+      "sha256": "dc3bfe56dcc23b3450788ab5c02f0790217a7c7a0afc7c176d9ba04d9ca40a7f",
       "target_id": "pce.super_system_ram_192k"
     }
   ],

@@ -3,7 +3,6 @@
 The guest handles controls, inventory, flags, poses and battle outcomes.
 Decode authored speech and branch destinations directly from this image.
 """
-from json import dumps
 from struct import unpack_from
 
 from dialogue import FLAGS, _dictionary, _read
@@ -110,9 +109,20 @@ def export(rom, stage):
             raise ValueError('Expected a food item for the market stall')
         lines[key] = f'{name}   ${price}\n' + npc(vendor)
         header.append(f'#define ROAD_{key}_PRICE {price}')
+    blob = bytearray((stage / 'road.bin').read_bytes())
+    blob.extend(bytes((-len(blob)) % 4))
+    stored = {}
+    def put(text):
+        if text not in stored:
+            stored[text] = len(blob)
+            blob.extend(text.encode('ascii') + b'\0')
+        return f'((const char *)(0x7d8000UL + {stored[text]}UL))'
     for key, value in lines.items():
-        header.append(f'#define ROAD_{key} {dumps(value)}')
+        header.append(f'#define ROAD_{key} {put(value)}')
     for key, items in (('before', before), ('after', after)):
-        entries = ',\n    '.join(map(dumps, items))
+        entries = ',\n    '.join(map(put, items))
         header.append(f'static const char *const road_cop_{key}[4] = {{\n    {entries}\n}};')
+    if len(blob) > 0x8000:
+        raise ValueError('road.bin exceeds its 32 KiB bank')
+    (stage / 'road.bin').write_bytes(blob)
     (stage/'road_text.h').write_text('\n'.join(header)+'\n', encoding='ascii')

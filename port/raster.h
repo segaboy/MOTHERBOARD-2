@@ -124,34 +124,35 @@ static void raster_layer(const Raster *r,Oscillator *o,int second,int dual){
     if(held){phase=o->old_phase;base=o->old_base;}
     o->old_phase=phase;o->old_base=base;
     const signed char *wave=(const signed char *)(BATTLE_BASE+r->wave);
-    unsigned inc=r->frequency;
+    u16 inc=r->frequency;
+    u16 p16=(u16)(phase<<8);
     volatile u16 *dest=(volatile u16 *)0x22f800;
     if(second)vram(0xf800);
     /* Keep the sign and the wrap of the source even at -1. Both
        outputs have one coordinate in each byte, but opposite endian.
-       Use row pairs on the VDC for the alternating distortion modes. */
+       Use 8.8 phase stepping to match the US 65816 HDMA loop at C0:ACC2. */
     if(second){
         unsigned sy=(dy+1)<<8;
-        unsigned step=flat?0:inc;
-        if(flat)phase=0;
+        u16 step=flat?0:inc;
+        if(flat)p16=0;
         if(vertical){
             unsigned pos=((base+1)<<8)|dx;
-            for(unsigned y=0;y<224;y++,pos+=256,phase+=step)
-                VD=pos+(int)wave[phase&255]*256;
+            for(unsigned y=0;y<224;y++,pos+=256,p16+=step)
+                VD=pos+(int)wave[p16>>8]*256;
         }else{
-            for(unsigned y=0;y<224;y++,sy+=256,phase+=step)
-                VD=sy|((base+wave[phase&255])&255);
+            for(unsigned y=0;y<224;y++,sy+=256,p16+=step)
+                VD=sy|((base+wave[p16>>8])&255);
         }
     }else if(vertical){
         unsigned pos=base+1;
-        for(unsigned y=0;y<224;y++,pos++,phase+=inc)
-            *dest++=(dx<<8)|((pos+wave[phase&255])&255);
+        for(unsigned y=0;y<224;y++,pos++,p16+=inc)
+            *dest++=(dx<<8)|((pos+wave[p16>>8])&255);
     }else{
         unsigned pos=dy+1;
         for(unsigned y=0;y<112;y++){
-            int w=wave[phase&255];phase+=inc;
+            int w=wave[p16>>8];p16+=inc;
             *dest++=((base+w)<<8)|(pos++&255);
-            w=wave[phase&255];phase+=inc;
+            w=wave[p16>>8];p16+=inc;
             *dest++=((base+(flip?-w:w))<<8)|(pos++&255);
         }
     }

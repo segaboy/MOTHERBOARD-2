@@ -16,7 +16,8 @@ from world import US_DIGEST, _graphic, decompress
 
 # US encounter groups with authored background layer pairs.
 _GROUPS = (2, 1, 3, 474, 202, 199, 450, 448, 449, 432,
-           451, 452, 31, 37)  # Cop, Captain Strong, mushroom, Cranky Lady
+           451, 452, 31, 37,  # Cop, Captain Strong, mushroom, Cranky Lady
+           453, 48, 49, 434, 454)  # Everdred, Territorial Oak, Spinning Robo, Insane Cultist, Mr. Carpainter
 
 
 def _word(rom, pos):
@@ -145,15 +146,15 @@ def _split(rgb, md):
 
 def _palette(c, pal, md):
     style,lo,hi,_,_,delay = c[3:9]
-    if style not in (1,3) or c[6] or c[7]:
+    if style not in (0,1,3) or c[6] or c[7]:
         raise ValueError("Unsupported palette animation")
     count = hi-lo+1
-    period = (count if style==1 else 2*count) if delay else 1
+    period = (count if style==1 else 2*count) if (delay and style) else 1
     n = 1 << c[2]
     data = bytearray()
     for step in range(period):
         colors = list(pal[:n])
-        if delay:
+        if delay and style:
             for i in range(count):
                 k = (i-step if style==1 else i+step)%period
                 if k >= count: k=period-1-k
@@ -215,9 +216,9 @@ def export(rom, output_header_path):
         palette,steps=_palette(c,colors,md)
         # Each selected layer uses one wave, either indefinite or cycling
         # back to its authored phase (e.g. police layer 184 at tick 481).
-        # Reject additional stages or fractional row steps.
+        # Support 8.8 fixed-point row steps (e.g. Carpainter layer 278).
         d=rom[0xaf708+c[13]*17:0xaf719+c[13]*17]
-        if any(d[i] for i in (3,5,*range(8,14),15,16)) or any(c[14:]):
+        if any(d[i] for i in (5,*range(8,14),15,16)) or any(c[14:]):
             raise ValueError('Dynamic distortion program needs an extended decoder')
         if md and d[2] not in (0,1,3):
             raise ValueError('Plane B requires standard horizontal or vertical waves')
@@ -226,8 +227,8 @@ def export(rom, output_header_path):
         if any(c[11:13]):raise ValueError('Additional scroll track')
         tracks=[seq(struct.unpack_from('<Hhhhh',rom,0xaf258+i*10)) if i else '{0}' for i in c[9:11]]
         return seq((store(image),len(image),store(palette),store(wave),
-                    c[8],steps,1<<c[2],d[2],d[4],d[7],d[14],int(c[10]!=0),
-                    _word(d,0),seq(tracks)))
+                    c[8],steps,1<<c[2],d[2],d[7],d[14],int(c[10]!=0),
+                    _word(d,3),_word(d,0),seq(tracks)))
     entries=[]
     minion=_enemy(rom,199)
     for group in _GROUPS:
@@ -262,7 +263,7 @@ def export(rom, output_header_path):
     bank=store(pixels)
     tone_bank=store(tones)
     colors=seq(seq(row) for row in inks)
-    if len(data)>0x1f000: raise ValueError('Battle data overlaps the night palettes')
+    if len(data)>0x28000: raise ValueError('Battle data exceeds 160 KiB ROM bank')
     header = """/* Generated from the US cartridge. Offsets are relative to BATTLE_BASE. */
 #ifndef PHASE_BATTLE_H
 #define PHASE_BATTLE_H
@@ -274,8 +275,8 @@ typedef struct {
 } Drift;
 typedef struct {
     uint32_t art,size,colors,wave;
-    uint8_t delay,period,pens,style,frequency,speed,accel,paired;
-    uint16_t wave_duration;
+    uint8_t delay,period,pens,style,speed,accel,paired;
+    uint16_t frequency,wave_duration;
     Drift track[2];
 } Raster;
 typedef struct {

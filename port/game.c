@@ -38,6 +38,7 @@ static void save(void){
     SAVE[15]=has_map;
     B(0x5f00e6)=bike_rented|(bike_riding<<1);
     twoson_save();
+    paula_save();
     for(int i=0;i<198;i++){
         u8 v=opened[i];
         __asm__ volatile("" : "+d"(v));
@@ -47,7 +48,7 @@ static void save(void){
 }
 static void reset(void){
     dir=4;hp=30;pp=10;goods=3;xp=victories=0;cash=20;location=0;
-    x=1648;y=1392;style=0;
+    x=1648;y=1392;style=0;paula_reset();
     if(INFO(48)==1){story=MOM;location=LAND_BEDROOM;x=8120;y=1104;style=1;wake=75;}
     if(INFO(48)==3){
         story=TOWN_MAP;x=1448;y=592;dir=0;has_map=1;
@@ -61,6 +62,7 @@ static void reset(void){
         xp=city?1761:925;cash=city?501:270;victories=city?11:6;
         has_map=bat=1;goods=5;hp=maxhp();
     }
+    if(INFO(48)==8)paula_start();
     if(INFO(48)==2){
         story=RETURN_SONS;x=2552;y=524;dir=0;
         xp=BATTLES[3].exp;cash=50+BATTLES[3].money;victories=1;hp=maxhp();
@@ -72,8 +74,8 @@ static void load(void){
     if(SAVE[0]!=0x5044||!atlas_inside(SAVE[1],SAVE[2])||SAVE[10]>=ATLAS_LANDING_COUNT)return;
     x=SAVE[1];y=SAVE[2];dir=SAVE[3]&7;hp=SAVE[4];pp=SAVE[5];goods=SAVE[6];
     xp=SAVE[7];cash=SAVE[8];victories=SAVE[9];location=SAVE[10];style=SAVE[11]&1;
-    wake=0;story=SAVE[12]<=TWOSON?SAVE[12]:0;king=SAVE[13]&1;bat=SAVE[14]&1;
-    bike_restore(B(0x5f00e6));twoson_load();
+    wake=0;story=SAVE[12]<=PAULA_HOME?SAVE[12]:0;king=SAVE[13]&1;bat=SAVE[14]&1;
+    paula_load();bike_restore(B(0x5f00e6));twoson_load();
     has_map=story>=TOWN_MAP||(story>=MORNING&&SAVE[15]==1);
     for(int i=0;i<198;i++){
         u8 v=B(0x5f0020+i);
@@ -102,12 +104,16 @@ static int enter(int a,int b){
          * untouched. Complete the approach on the return landing. */
         int u=a&~7,v=b&~7;
         if(((v==544||v==568)&&u==1456)||(v==1704&&u==2024)||(v==3200&&u==1224)||(v==5928&&u==1120)||
-           (v==6512&&(u==1376||u==1512))||(v==7344&&u==1920))
+           (v==6512&&(u==1376||u==1512))||(v==7344&&u==1920)||
+           (v==6904&&u==1360)||(v==7056&&u==2128)||(v==7104&&u==3640)||
+           (v==1568&&u==5968)||(v==7608&&u==4032)||(v==7896&&u==3840)||(v==1224&&u==5824))
             d=atlas_door(u-8,v);
         if(v==216&&u==7640)d=atlas_door(u,208);
+        if(v==8176&&u==7856)d=atlas_door(u,8168);
+        if(v==9824&&u==7088)d=atlas_door(u,9832);
         if(!d)return 0;
     }
-    if(story==TWOSON&&d->x==7888&&d->y==7912&&twoson_depart())return 1;
+    if(story>=TWOSON&&d->x==7888&&d->y==7912&&twoson_depart())return 1;
     if(story&&road_door(d))return 1;
     if(story>=TOWN_MAP&&giant_enter(d))return 1;
     if(!night_time()&&d->y==608&&d->x>=2728&&d->x<=2808)return 0;
@@ -131,6 +137,7 @@ static int enter(int a,int b){
 #include "road_text.h"
 #include "road.h"
 #include "twoson.h"
+#include "paula.h"
 static void stone_screen(void);
 static void play_melody(void){
     song_left=156;music(4);
@@ -194,6 +201,7 @@ static void render_cast(int talk){
         party();
         if(story>=GIANT_SONG)road_cast();
         else if(story>=VISITOR)chapter_cast();
+        if(story>=TWOSON)paula_cast();
         if(story>=TOWN_MAP)giant_cast();
         if(story&&mob>=0)
             actor(NIGHT_ENEMY(mob,(x<mobx?6:2),frames>>3),128+mobx-x,112+moby-y);
@@ -214,11 +222,13 @@ static void render_cast(int talk){
     flush_actors();
     if(!talk)return;
     if(story>=GIANT_SONG&&road_check(dx,dy))return;
+    if(story>=TWOSON&&paula_check(dx,dy))return;
     if(story>=TOWN_MAP&&giant_talk())return;
     for(int k=1;k<=4;k++)if(enter(x+dx*k/4,y+dy*k/4))return;
     if(!nearest){say("No problem here.");return;}
     const CastNPC *n=nearest;
-    if(story==TWOSON&&twoson_talk(n->npc))return;
+    if(story>=TWOSON&&paula_talk(n->npc))return;
+    if(story>=TWOSON&&twoson_talk(n->npc))return;
     if(n->kind==2){
         opened[n->npc>>3]|=1<<(n->npc&7);
         if(n->npc==1418){autosave=1;say("Ness found a Broken machine!");return;}
@@ -271,9 +281,13 @@ static void draw_menu(void){
             text(3,9,"First stop   Giant Step");
         }
         box(1,14,30,8);
-        if(story>=PICTURE)text(3,16,"F   Photograph  01");
-        if(has_map)text(3,18,"R   Town Map");
         if(twoson_phone)text(3,15,"Receiver phone");
+        if(paula_flags&PF_ERASER)text(18,15,"Pencil eraser");
+        if(story>=PICTURE)text(3,16,"F   Photograph  01");
+        if(paula_flags&PF_BADGE)text(3,17,"Franklin badge");
+        if((paula_flags&PF_KEY)&&!paula_in_party())text(18,17,"Cabin key");
+        else if(paula_flags&PF_WAD)text(18,17,"Wad of bills");
+        if(has_map)text(3,18,"R   Town Map");
         if(opened[1418>>3]&(1<<(1418&7)))text(3,19,"Broken machine");
         if(bike_rented)text(17,18,"Bicycle");
         text(3,20,"Space   Back");return;
@@ -296,6 +310,11 @@ static void draw_menu(void){
     text(24,2,setup_name(0));text(24,4,"LV");number(27,4,level());text(24,6,"HP");number(27,6,hp);
     text(24,8,"PP");number(27,8,pp);
     box(1,20,30,7);text(3,21,"Snacks");number(10,21,goods);text(16,21,"Cash $");number(22,21,cash);
+    if(paula_in_party()){
+        text(3,22,"Paula L");number(10,22,paula_level());
+        text(13,22,"HP");number(16,22,paula_hp);
+        text(20,22,"PP");number(23,22,paula_pp);
+    }
     text(3,23,"EXP");number(10,23,xp);text(16,23,"Wins");number(22,23,victories);
     text(3,24,original_inks?"R  Sprite color   15-bit":"R  Sprite color   18-bit");
     text(3,25,"F Select     Space Cancel");
@@ -306,15 +325,29 @@ static void battle_ui(const char *msg,int dealt,int took){
     text(3,4,msg);
     if(dealt>=0){text(3,6,"Hit");number(7,6,dealt);text(14,6,"Taken");number(20,6,took);}
     box(1,19,30,8);
-    text(3,20,setup_name(0));text(11,20,"HP");meter_draw();text(20,20,"PP");number(23,20,pp);
-    text(4,22,"Bash");text(17,22,"PSI");text(4,24,"Snack");text(17,24,"Run away");
+    if(paula_in_party()){
+        text(2,20,actor_turn==0?">":" ");text(3,20,"Ness");meter_draw_at(0,8,20);
+        text(12,20,"P");number(13,20,pp);
+        text(16,20,actor_turn==1?">":" ");text(17,20,"Paula");meter_draw_at(1,23,20);
+        text(27,20,"P");number(28,20,paula_pp);
+        if(actor_turn==1){
+            text(4,22,"Bash");text(17,22,"Freeze");text(4,24,"Pray");text(17,24,"Snack");
+        }else{
+            text(4,22,"Bash");text(17,22,"PSI");text(4,24,"Snack");text(17,24,"Run away");
+        }
+    }else{
+        text(3,20,setup_name(0));text(11,20,"HP");meter_draw();text(20,20,"PP");number(23,20,pp);
+        text(4,22,"Bash");text(17,22,"PSI");text(4,24,"Snack");text(17,24,"Run away");
+    }
     text(3+(action&1)*13,22+(action>>1)*2,">");
 }
 static void fight(int i){
     scene_change();
     if(INFO(49))meteor_end_room();
     if(song_left){song_left=0;music(0);}
-    bike_park();meter_start(hp);
+    bike_park();meter_start_at(0,hp);
+    if(paula_in_party())meter_start_at(1,paula_hp);
+    actor_turn=hp?0:1;battle_turn_no=0;
     mode=FIGHT;foe=i;action=0;enemy_hp=BATTLES[i].hp;
     camx=camy=0;++serial;clear();no_sprites();
     raster_begin();
@@ -327,72 +360,155 @@ static int hit(int power,int defense,int speed,int target){
     return (int)battle_bash(power,defense,a,b);
 }
 static void meter_update(void){
-    meter_tick(!hide_ui);
+    meter_tick_at(0,!hide_ui);
+    if(paula_in_party())meter_tick_at(1,!hide_ui);
     /* Reserve these inspection bytes for the HP reels. The target may
        reach zero while the displayed counter can still be rescued. */
-    INFO(24)=meter_value();INFO(25)=hp;
-    if(hp||meter_value())return;
+    INFO(24)=meter_value_at(0);INFO(25)=hp;
+    if(paula_in_party()){
+        INFO(26)=meter_value_at(1);INFO(27)=paula_hp;
+        if(actor_turn==0&&!hp&&!meter_value_at(0)&&(paula_hp||meter_value_at(1))){
+            actor_turn=1;action=0;
+            if(!hide_ui)battle_ui("Paula steps up!",-1,0);
+        }else if(actor_turn==1&&!paula_hp&&!meter_value_at(1)&&(hp||meter_value_at(0))){
+            actor_turn=0;action=0;
+            if(!hide_ui)battle_ui("Ness steps up!",-1,0);
+        }
+        if(hp||meter_value_at(0)||paula_hp||meter_value_at(1))return;
+    }else if(hp||meter_value_at(0))return;
     mode=RESULT;clear();box(1,1,30,6);
-    text(3,3,"Ness lost consciousness.");
+    text(3,3,paula_in_party()?"Ness and Paula fell.":"Ness lost consciousness.");
     text(3,5,boss==3?"Retry this round.":"Try again at home.");
+}
+static void battle_win(const Battle *b){
+    /* Landing the winning hit stops pending damage at the visible
+       counter. A completed heal always carries into the field. */
+    if(hp<meter_value_at(0))hp=meter_value_at(0);
+    int before=level(),pbefore=paula_level(),plvl=0;
+    victories++;xp+=b->exp;cash+=b->money;
+    if(level()>before){hp=maxhp();pp=10;}
+    if(paula_in_party()){
+        if(paula_hp<meter_value_at(1))paula_hp=meter_value_at(1);
+        paula_xp+=b->exp;
+        if(paula_level()>pbefore){paula_hp=paula_maxhp();paula_pp=paula_maxpp();plvl=1;}
+        if(!hp)hp=1;
+        if(!paula_hp)paula_hp=1;
+    }
+    int drop=b->item&&((random8()&127)<(1u<<b->drop_rate));
+    if(drop)goods++;
+    if(boss==1)story=RETURN_SONS;
+    if(boss==2)story=GIANT_CLEAR;
+    if(boss==3)++story;
+    mode=RESULT;autosave=1;clear();box(1,1,30,9);text(3,2,"YOU WON!");
+    text(3,4,"EXP");number(7,4,b->exp);text(14,4,"Cash $");number(20,4,b->money);
+    if(drop){text(3,6,"Found");text(9,6,b->item_name);}
+    if(level()>before||plvl)text(3,8,plvl&&level()==before?"Paula leveled up!":"Level up!");
 }
 static void turn(void){
     const Battle *b=&BATTLES[foe];int dmg=0;
     const char *msg="Ness attacks!";
-    if(action==3){
-        if(boss){battle_ui("There is no escape!",-1,0);return;}
-        if(!hp){battle_ui("Recover before escaping!",-1,0);return;}
-        land(x,y);return;
-    }
-    if(action==2){
-        if(!goods){battle_ui("No snacks left!",-1,0);return;}
-        /* Restore from the live counter if incoming damage has yet
-           to settle. Preserve any pending recovery between actions. */
-        if(hp<meter_value())hp=meter_value();
-        goods--;hp+=24;if(hp>maxhp())hp=maxhp();msg="Ness ate a snack.";
-    }else if(action==1){
-        if(pp<4){battle_ui("Not enough PP!",-1,0);return;}
-        pp-=4;dmg=28+level()*4+(random8()&7);msg="PSI Rockin!";
+    if(paula_in_party()&&actor_turn==1){
+        msg="Paula attacks!";
+        if(action==3){
+            if(!goods){battle_ui("No snacks left!",-1,0);return;}
+            goods--;
+            if(hp<meter_value_at(0))hp=meter_value_at(0);
+            if(paula_hp<meter_value_at(1))paula_hp=meter_value_at(1);
+            if(maxhp()-hp>=paula_maxhp()-paula_hp){
+                hp+=24;if(hp>maxhp())hp=maxhp();meter_target_at(0,hp);
+            }else{
+                paula_hp+=24;if(paula_hp>paula_maxhp())paula_hp=paula_maxhp();meter_target_at(1,paula_hp);
+            }
+            msg="Paula shared a snack.";
+        }else if(action==2){
+            if(random8()&1){
+                if(hp<meter_value_at(0))hp=meter_value_at(0);
+                if(paula_hp<meter_value_at(1))paula_hp=meter_value_at(1);
+                hp+=18;if(hp>maxhp())hp=maxhp();meter_target_at(0,hp);
+                paula_hp+=18;if(paula_hp>paula_maxhp())paula_hp=paula_maxhp();meter_target_at(1,paula_hp);
+                pp+=3;if(pp>10)pp=10;
+                paula_pp+=4;if(paula_pp>paula_maxpp())paula_pp=paula_maxpp();
+                msg="Paula prayed! Warm light!";
+            }else{
+                dmg=24+paula_level()*3+(random8()&7);
+                msg="Paula prayed! Golden flash!";
+            }
+        }else if(action==1){
+            if(paula_pp<4){battle_ui("Not enough PP!",-1,0);return;}
+            paula_pp-=4;dmg=34+paula_level()*4+(random8()&7);msg="PSI Freeze!";
+        }else{
+            dmg=hit(6+paula_level()*2,b->defense,6+paula_level(),b->speed);
+            if(!dmg)msg="The enemy dodged!";
+        }
+        enemy_hp-=dmg;
+        if(enemy_hp<=0){battle_win(b);return;}
+        actor_turn=(hp||meter_value_at(0))?0:1;action=0;
     }else{
-        dmg=hit(7+level()*2+bat*4,b->defense,5+level(),b->speed);
-        if(!dmg)msg="The enemy dodged!";
-    }
-    if(foe==6&&dmg){
-        /* The Antoids fall to area PSI. The guardian's high defense
-           makes sustained physical attacks useful after PP runs out. */
-        if(action==1){
-            if(ants){ants=0;fight_sprites();msg="PSI sweeps the Antoids!";}
-            dmg+=12;
-        }else if(action==0){
-            if(ants){--ants;fight_sprites();msg="An Antoid fell!";}
-            dmg+=12;
+        if(action==3){
+            if(boss){battle_ui("There is no escape!",-1,0);return;}
+            if(!hp&&(!paula_in_party()||!paula_hp)){battle_ui("Recover before escaping!",-1,0);return;}
+            land(x,y);return;
+        }
+        if(action==2){
+            if(!goods){battle_ui("No snacks left!",-1,0);return;}
+            /* Restore from the live counter if incoming damage has yet
+               to settle. Preserve any pending recovery between actions. */
+            if(hp<meter_value_at(0))hp=meter_value_at(0);
+            goods--;hp+=24;if(hp>maxhp())hp=maxhp();meter_target_at(0,hp);msg="Ness ate a snack.";
+        }else if(action==1){
+            if(pp<4){battle_ui("Not enough PP!",-1,0);return;}
+            pp-=4;dmg=28+level()*4+(random8()&7);msg="PSI Rockin!";
+        }else{
+            dmg=hit(7+level()*2+bat*4,b->defense,5+level(),b->speed);
+            if(!dmg)msg="The enemy dodged!";
+        }
+        if(foe==6&&dmg){
+            /* The Antoids fall to area PSI. The guardian's high defense
+               makes sustained physical attacks useful after PP runs out. */
+            if(action==1){
+                if(ants){ants=0;fight_sprites();msg="PSI sweeps the Antoids!";}
+                dmg+=12;
+            }else if(action==0){
+                if(ants){--ants;fight_sprites();msg="An Antoid fell!";}
+                dmg+=12;
+            }
+        }
+        if(boss==1){dmg+=48;msg="Buzz Buzz assists!";}
+        enemy_hp-=dmg;
+        if(enemy_hp<=0){battle_win(b);return;}
+        if(paula_in_party()&&(paula_hp||meter_value_at(1))){
+            actor_turn=1;action=0;battle_ui(msg,dmg,0);return;
         }
     }
-    if(boss==1){dmg+=48;msg="Buzz Buzz assists!";}
-    enemy_hp-=dmg;
-    if(enemy_hp<=0){
-        /* Landing the winning hit stops pending damage at the visible
-           counter. A completed heal always carries into the field. */
-        if(hp<meter_value())hp=meter_value();
-        int before=level();victories++;xp+=b->exp;cash+=b->money;
-        if(level()>before){hp=maxhp();pp=10;}
-        int drop=b->item&&((random8()&127)<(1u<<b->drop_rate));
-        if(drop)goods++;
-        if(boss==1)story=RETURN_SONS;
-        if(boss==2)story=GIANT_CLEAR;
-        if(boss==3)++story;
-        mode=RESULT;autosave=1;clear();box(1,1,30,9);text(3,2,"YOU WON!");
-        text(3,4,"EXP");number(7,4,b->exp);text(14,4,"Cash $");number(20,4,b->money);
-        if(drop){text(3,6,"Found");text(9,6,b->item_name);}
-        if(level()>before)text(3,8,"Level up!");
-        return;
+    ++battle_turn_no;
+    /* Mr. Carpainter's lightning crashes every other turn. Paula's Franklin
+       badge reflects the bolt straight back at him for heavy damage. */
+    if(foe==18&&(battle_turn_no&1)){
+        if(paula_flags&PF_BADGE){
+            int bounce=72+(random8()&15);
+            enemy_hp-=bounce;
+            if(enemy_hp<=0){battle_win(b);return;}
+            battle_ui("Franklin badge reflected!",dmg+bounce,0);return;
+        }
+        int bolt=34+(random8()&15);
+        hp-=bolt;if(hp<0)hp=0;meter_target_at(0,hp);
+        battle_ui(hp?"Carpainter calls lightning!":"Mortal hit! Act quickly!",dmg,bolt);return;
     }
-    int loss=hit(b->offense,3+level(),b->speed,5+level());if(boss==1)loss>>=2;
+    int target_paula=paula_in_party()&&(paula_hp||meter_value_at(1))&&
+                     (!(hp||meter_value_at(0))||(random8()&1));
+    int loss=hit(b->offense,3+(target_paula?paula_level():level()),
+                 b->speed,5+(target_paula?paula_level():level()));
+    if(boss==1)loss>>=2;
     if(foe==6)loss=(loss+4)/5+ants;
-    hp-=loss;
-    if(hp<0)hp=0;
-    meter_target(hp);
-    battle_ui(hp?msg:"Mortal hit! Act quickly!",dmg,loss);
+    if(target_paula){
+        paula_hp-=loss;if(paula_hp<0)paula_hp=0;
+        meter_target_at(1,paula_hp);
+        battle_ui(paula_hp?msg:"Paula took a mortal hit!",dmg,loss);
+    }else{
+        hp-=loss;if(hp<0)hp=0;
+        meter_target_at(0,hp);
+        battle_ui(hp?msg:"Mortal hit! Act quickly!",dmg,loss);
+    }
 }
 static void control_menu(unsigned pressed){
     if(!pressed)return;
@@ -422,8 +538,9 @@ static void control_menu(unsigned pressed){
         if(menu<2)sub=menu+1;
         else if(menu==2){
             if(!goods)say("There are no snacks left.");
-            else if(hp==maxhp())say("Ness is already healthy.");
-            else{goods--;hp+=24;if(hp>maxhp())hp=maxhp();autosave=1;say("Ness ate a snack.");}
+            else if(hp<maxhp()){goods--;hp+=24;if(hp>maxhp())hp=maxhp();autosave=1;say("Ness ate a snack.");}
+            else if(paula_in_party()&&paula_hp<paula_maxhp()){goods--;paula_hp+=24;if(paula_hp>paula_maxhp())paula_hp=paula_maxhp();autosave=1;say("Paula ate a snack.");}
+            else say("Everyone is already healthy.");
             return;
         }else if(menu==3&&bike_rented){bike_toggle();return;}
         else if(menu==3){style^=1;autosave=1;mode=WALK;clear();return;}
@@ -459,8 +576,14 @@ static void update(unsigned keys,unsigned edge){
     else if(mode==RESULT){
         if(edge&(OK|BACK|MENU_KEY)){
             if(boss==3)road_result();
-            else if(!hp){hp=maxhp();pp=10;warp(LAND_BEDROOM);}
-            else {land(x,y);if(boss==1&&story==RETURN_SONS)say(night_event(6));}
+            else if(boss>=4)paula_result();
+            else if(!hp&&(!paula_in_party()||!paula_hp)){
+                hp=maxhp();pp=10;
+                if(paula_in_party()){paula_hp=paula_maxhp();paula_pp=paula_maxpp();}
+                if(story>=HAPPY_VILLAGE)land(3752,8144);
+                else if(story>=TWOSON)land(1408,6560);
+                else warp(LAND_BEDROOM);
+            }else {land(x,y);if(boss==1&&story==RETURN_SONS)say(night_event(6));}
             boss=0;
         }
     }else if(mode==FIGHT){
@@ -476,10 +599,13 @@ static void update(unsigned keys,unsigned edge){
         if(edge&(UP|DOWN|LEFT|RIGHT)){
             if(edge&(UP|DOWN))action^=2;
             if(edge&(LEFT|RIGHT))action^=1;
-            battle_ui("What will Ness do?",-1,0);++serial;
+            battle_ui(paula_in_party()&&actor_turn==1?"What will Paula do?":"What will Ness do?",-1,0);++serial;
         }
         if(edge&OK){++serial;turn();}
-        else if(edge&BACK){action=3;battle_ui("Run from the fight?",-1,0);}
+        else if(edge&BACK){
+            if(paula_in_party()&&actor_turn==1){action=3;battle_ui("Share a snack?",-1,0);}
+            else{action=3;battle_ui("Run from the fight?",-1,0);}
+        }
         }
     }else if(performance){
         if(performance>=20)road_step();else chapter_step();
@@ -566,7 +692,10 @@ void start(void){
         mode=WALK;clear();wake=0;
     }else if(story){
         box(5,2,22,3);text(7,3,story==KNOCK?"Someone's knocking":
-                                  night_time()?"Onett  /  Night":story==TWOSON?"Twoson":"Onett  /  Day");
+                                  night_time()?"Onett  /  Night":
+                                  story>=HAPPY_VILLAGE&&story<=CABIN_KEY?"Happy-Happy":
+                                  story==VALLEY_PATH?"Peaceful Rest":
+                                  story>=TWOSON?"Twoson":"Onett  /  Day");
         box(1,23,30,4);text(3,24,(story==TWOSON?twoson_goal_text():goals[story]));text(3,25,has_map?"F Check    R Town Map":"F Check    R Jump ahead");
     }else{
         box(6,2,20,3);text(8,3,"Phase Distorter");

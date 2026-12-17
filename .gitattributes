@@ -3,5 +3,4 @@
 *.png binary
 *.json text eol=lf
 *.bhm text eol=lf
-BootHush-v18.patch text eol=lf linguist-generated
 machine/*.lock.json linguist-generated

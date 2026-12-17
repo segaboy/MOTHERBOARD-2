@@ -10,10 +10,10 @@ repository. Inspect pending changes before editing.
   descriptions, and `snes/` for offline reference tools. Keep the existing
   `port/build.py` entry point. Run the project check in README.md after
   changing metadata.
-- Build with the pinned base **and** patch. Keep
-  `minimum_boothush_revision` null until a retrievable, self-contained
-  engine revision passes the game tests. Review a fresh board resolution
-  and rerun the suite before changing the locks.
+- Build with an upstream BootHush checkout at or after
+  `minimum_boothush_revision` in `project.lock.json` (v18 paired video,
+  display presentation and idle-loop profiling are upstream). Review a fresh
+  board resolution and rerun the suite before changing the locks.
 - Keep original media read-only outside Git. Keep generated images,
   measurements, saves, captures and test reports under the workspace's
   `Builds/` folder outside all repositories. Use synthetic fixtures for

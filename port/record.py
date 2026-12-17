@@ -79,7 +79,10 @@ def render_movie(exe, evidence, panels, path, *, share=False):
 
 
 def verify_capture(exe, evidence, dashboard, panels):
-    checker = Path(__file__).resolve().parents[1]/'boothush/tests/verify_dashboard.py'
+    root = Path(__file__).resolve().parents[1]
+    candidates = [root/'boothush/tests/verify_dashboard.py',
+                  root.parent/'boothush/tests/verify_dashboard.py']
+    checker = next((p for p in candidates if p.is_file()), candidates[0])
     subprocess.run([sys.executable, checker, evidence, dashboard, panels, '--boothush', exe], check=True)
 
 def shots():

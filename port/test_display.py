@@ -9,7 +9,10 @@ import tempfile
 
 def run(game, hidden, tmp):
     exe = game / 'boothush.exe'
-    verify = Path(__file__).resolve().parents[1] / 'boothush/tests/verify_dashboard.py'
+    root = Path(__file__).resolve().parents[1]
+    verify = next((p for p in (root / 'boothush/tests/verify_dashboard.py',
+                               root.parent / 'boothush/tests/verify_dashboard.py') if p.is_file()),
+                  root / 'boothush/tests/verify_dashboard.py')
     common = ['--machine', 'custom', '--board', game/'Phase-Distorter.bhm',
               '--images', game/'images.json', '--strict-full', '--coalesce-polls',
               '--ticks', '60000000', '--timeout-ms', '45000']

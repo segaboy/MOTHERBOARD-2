@@ -22,7 +22,7 @@ static void bike_patch(int riding){
 }
 static void bike_restore(unsigned flags){
     bike_rented=flags==1||flags==3;
-    bike_riding=flags==3&&bike_outside();
+    bike_riding=flags==3&&bike_outside()&&!paula_in_party();
     if(bike_riding)bike_patch(1);
 }
 static void bike_park(void){
@@ -33,6 +33,9 @@ static void bike_park(void){
 static void bike_toggle(void){
     clear();mode=WALK;motion=0;cool=6;
     if(bike_riding){bike_park();return;}
+    if(paula_in_party()){
+        say("You can't ride a bicycle with two people!");return;
+    }
     if(!bike_outside()){
         say("Ride outside in Onett or Twoson.");return;
     }

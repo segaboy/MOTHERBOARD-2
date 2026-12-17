@@ -31,7 +31,7 @@ static void twoson_line(int next,const char *line){
     pending=next;say(line);
 }
 static int twoson_gift(void){
-    return story==TWOSON&&twoson_apple==2&&!twoson_phone;
+    return story>=TWOSON&&twoson_apple==2&&!twoson_phone;
 }
 static void twoson_mouse(int *rx,int *ry){
     /* Move the same actor to the door for the gift, and use that
@@ -48,7 +48,7 @@ static int twoson_depart(void){
     return 1;
 }
 static int twoson_talk(int n){
-    if(story!=TWOSON)return 0;
+    if(story<TWOSON)return 0;
     switch(n){
     case 303:twoson_line(TW_TOUR,ROAD_TOUR);break;
     case 256:twoson_line(TW_STAY,ROAD_HOTEL);break;
@@ -79,7 +79,7 @@ static void twoson_rest(void){
         twoson_dream=1;
         twoson_line(TW_WAKE,twoson_nights?ROAD_DREAM2:ROAD_DREAM1);
     }else{
-        cash-=50;hp=maxhp();pp=10;autosave=1;
+        cash-=50;hp=maxhp();pp=10;paula_heal();autosave=1;
         say(ROAD_WAKE);
     }
 }
@@ -98,7 +98,7 @@ static void twoson_event(int event){
     case TW_WAKE:
         scene_change();twoson_dream=0;restore=1;
         ++twoson_nights;
-        cash-=50;hp=maxhp();pp=10;autosave=1;say(ROAD_WAKE);
+        cash-=50;hp=maxhp();pp=10;paula_heal();autosave=1;say(ROAD_WAKE);
         break;
     case TW_EGG:
     case TW_BANANA:{
@@ -170,6 +170,9 @@ static int twoson_goal(void){
         {7800,7912,0},{7840,7912,2},{1408,6560,4}
     };
     if(story!=TWOSON)return 0;
+    if(twoson_stop()==TW_VISIT_CENTER&&twoson_phone&&mag(x-1408)<24&&mag(y-6560)<24){
+        story=PARK_CALL;dir=6;location=LAND_TWOSON;land(7816,8136);return 1;
+    }
     const u16 *point=visits[twoson_stop()];
     dir=point[2];location=LAND_TWOSON;land(point[0],point[1]);return 1;
 }

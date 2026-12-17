@@ -20,7 +20,8 @@ from night import FIRST_FLAGS
 from verify import controls, replay
 from world import US_DIGEST, decompress
 
-GROUPS = (2, 1, 3, 474, 202, 199, 450, 448, 449, 432, 451, 452, 31, 37)
+GROUPS = (2, 1, 3, 474, 202, 199, 450, 448, 449, 432, 451, 452, 31, 37,
+          453, 48, 49, 434, 454)
 
 
 def capture(game, root, label, entry, *, source=False, keys=(), ms=950, position=None):

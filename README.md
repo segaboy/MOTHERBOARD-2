@@ -20,8 +20,8 @@ What if Sega and NEC had teamed up to bring *EarthBound* to their own hardware?
 
 Watch the sun come up over Onett. The Genesis draws the town at night. The TurboGrafx-16 brings in the morning light. Halfway through the four-second fade, the Genesis quietly swaps in its daytime palette while its layer is invisible. For a few seconds, it takes two consoles to get Ness out of bed.
 
-**v0.9 · Playable through part of Twoson · Windows x64**  
-This is a work in progress. You’ll need your own US EarthBound cartridge image to [build the game](BUILD.md). The repository contains the port, board definition, BootHush changes and tests. The ROM, extracted media, compiled game and saves stay on your machine.
+**v0.10 · Playable through Happy-Happy Village & Paula's rescue · Windows x64**  
+This is a work in progress. You’ll need your own US EarthBound cartridge image to [build the game](BUILD.md). The repository contains the port, board definition and tests (v18 paired video, display presentation and profiling are upstream in [BootHush](https://github.com/segaboy/boothush)). The ROM, extracted media, compiled game and saves stay on your machine.
 
 ## Take the tour
 
@@ -30,12 +30,13 @@ After building, open the launchers in `game`. The chapter shortcuts have separat
 | Start here | Try this |
 | --- | --- |
 | **Play.cmd** | Watch the gas station give way to the title. Wait for all eight attract scenes, or press **E** to start. |
-| **Onett.cmd** | Open the menu with **E**. Teleport to any of 25 destinations or pick a fight. |
+| **Onett.cmd** | Open the menu with **E**. Teleport to any of 25 destinations or pick from 19 fights. |
 | **Giant-Step.cmd** | Face Titanic Ant and record the first melody on the Sound Stone. |
 | **Road-to-Twoson.cmd** | Get past Captain Strong and take the highway south. |
 | **Twoson.cmd** | Borrow a bicycle at Punk-Sure, ring the bell with **F**, then help Apple Kid get his project off the ground. |
+| **Happy-Happy.cmd** | Face Everdred, erase the Iron Pencil Statue, deflect Mr. Carpainter's lightning with the Franklin badge, and rescue Paula as a playable second party member. |
 
-Paula’s rescue and the later chapters are still ahead. The first night follows a fixed route. Combat, collision, shops and NPC behavior are partial. The [player guide](port/README.md) covers progression, saves and known gaps.
+Threed, Chaos Theater and the later chapters are still ahead. The first night follows a fixed route. Combat, collision, shops and NPC behavior are partial. The [player guide](port/README.md) covers progression, saves and known gaps.
 
 > **Flashing imagery** — Play.cmd reduces flashes in the opening. Lightning, screen shake and moving battle patterns remain. Original-Flashes.cmd restores the intense strobe sequence.
 
@@ -51,7 +52,7 @@ These are [measured counts](port/test_sprite_depth.py) of distinct, fully lit sp
 
 Open **Battle-Viewer.cmd** and find Starman Junior. Watch the red stripes as you tap **R**. The original schedule updates one distortion layer per tick, alternating between them. The enhanced schedule updates both on every 60 Hz tick. The waves, scroll speeds and palette timing stay the same. Press **Up** to compare sprite shading while the pattern keeps moving.
 
-The viewer covers 14 encounters. Try Frankystein Mark II next and watch where the bands cross.
+The viewer covers 19 encounters, including dual-layer vertical waves on Everdred, dual-layer horizontal waves on Insane Cultist, and Mr. Carpainter's fractional-frequency vertical wave. Try Frankystein Mark II or Everdred and watch where the bands cross.
 
 ### Give the picture the whole left side
 
@@ -71,7 +72,7 @@ The [BootHush machine file](machine/Phase-Distorter.bhm) selects both complete d
 
 **Why does the opening sound so familiar?** The build records cues from your cartridge with an [offline SNES reference](snes/README.md), converts them to indexed 8-bit mono samples and packs them into the cartridge banks. At runtime the Z80 streams those cues at about 15.7 kHz. The SNES reference stays on the build machine.
 
-The paired mixer and cross-console wiring exist in [BootHush](BootHush-v18.patch). Running this build requires that virtual board. Stock consoles lack those connections. The machine files retain the Phase Distorter names used by the launchers and verification tools.
+The paired mixer and cross-console wiring are upstream in [BootHush](https://github.com/segaboy/boothush). Running this build requires that virtual board. Stock consoles lack those connections. The machine files retain the Phase Distorter names used by the launchers and verification tools.
 
 ## Build and verify
 
@@ -86,11 +87,10 @@ python -B "$env:BOOTHUSH_SDK/project.py" check .
 ```
 
 For a playable copy, follow the [Windows build guide](BUILD.md). The
-[setup script](tools/prepare.py) fetches the [pinned revisions](project.lock.json)
-of BootHush and LakeSnes and applies the v18 board patch. No standalone
-BootHush revision has been qualified for this build, so the minimum revision
-is unset. The v0.9 build produces a private Windows game folder. Packaging
-as a prepared `.bhp` or playable `.bhc` is still pending.
+[setup script](tools/prepare.py) fetches the [pinned upstream revisions](project.lock.json)
+of BootHush (`0db87e27d22bd08e5fbec53b0c2e938f9b2da10c`) and LakeSnes with no
+out-of-tree patch required. The v0.10 build produces a private Windows game
+folder. Packaging as a prepared `.bhp` or playable `.bhc` is still pending.
 
 ## Credits
 

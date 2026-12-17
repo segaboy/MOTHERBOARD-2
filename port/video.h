@@ -2,7 +2,8 @@
 #include <stdint.h>
 #define CAST_BASE 0x9a0000UL
 #define DIALOGUE_BASE 0x9c4000UL
-#define BATTLE_BASE 0x600000UL
+#define PAULA_BASE 0x600000UL
+#define BATTLE_BASE 0x6d8000UL
 #define NIGHT_BASE 0x9e0000UL
 #define NIGHT_DIALOGUE_BASE 0x9f0000UL
 #include "atlas.h"
@@ -64,8 +65,9 @@ static void palette(unsigned start,const u16 *p,unsigned n){
 }
 enum {MOM=1,HILL,HOME,KNOCK,CHANGE,CALL,PICKY,BUZZ,VISITOR,RETURN_SONS,
       FAREWELL,STONE,MORNING,PICTURE,TOWN_MAP,GIANT_CAVE,GIANT_LEDGE,GIANT_CLIMB,GIANT_CLEAR,GIANT_SONG,
-      SUMMONED,COP_ONE,COP_TWO,COP_THREE,COP_FOUR,STRONG,RADIO_CALL,ROAD_OPEN,SOUTH_ROAD,TWOSON};
-static int story;
+      SUMMONED,COP_ONE,COP_TWO,COP_THREE,COP_FOUR,STRONG,RADIO_CALL,ROAD_OPEN,SOUTH_ROAD,TWOSON,
+      PARK_CALL,PENCIL_KIT,VALLEY_PATH,HAPPY_VILLAGE,CABIN_BADGE,CABIN_KEY,PAULA_SAVED,PAULA_HOME};
+static int story,paula_flags;
 static int night_time(void){return story&&story<MORNING;}
 static int group,variant,camx,camy,lasttx,lastty;
 #include "color.h"
@@ -118,6 +120,7 @@ static unsigned field_block(int wx,int wy){
 static unsigned field_collision(int wx,int wy){
     if(!atlas_inside(wx,wy))return 0xc0;
     if(story&&story<ROAD_OPEN&&wx>=1648&&wx<1768&&wy>=2000&&wy<2008)return 0xc0;
+    if(story>=TWOSON&&!(paula_flags&4)&&wx>=4624&&wx<4672&&wy>=1392&&wy<1408)return 0xc0;
     unsigned i=(atlas_tileset(atlas_group(wx,wy))<<10)+field_block(wx,wy);
     return ATLAS_COLLISIONS[ATLAS_COLLISION_OFFSETS[i]+atlas_cell(wx,wy)];
 }

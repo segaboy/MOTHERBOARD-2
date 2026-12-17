@@ -1,6 +1,6 @@
-# Building MOTHERBOARD 2 v0.9 on BootHush
+# Building MOTHERBOARD 2 v0.10 on BootHush
 
-This source package includes the Genesis and TurboGrafx-16 guest programs, the BootHush patch, a machine definition, the offline SNES measurement tools and the tests. To play an assembled copy, see [the controls and scope of the port](port/README.md).
+This source package includes the Genesis and TurboGrafx-16 guest programs, a machine definition pinned to upstream BootHush v18, the offline SNES measurement tools and the tests. To play an assembled copy, see [the controls and scope of the port](port/README.md).
 
 ## Rebuild on Windows x64
 
@@ -42,7 +42,7 @@ building. Keep the original ROM outside the checkout and leave it read-only.
 
 ### Build the emulator and verify the board
 
-Run the setup script once. It downloads pinned revisions of BootHush and LakeSnes, checks the BootHush patch and applies it inside the private build folder. Existing checkouts are preserved. See [prepare.py](tools/prepare.py) for mirror options. The extra technical documents referenced below appear in the local boothush/docs folder after setup.
+Run the setup script once. It downloads pinned upstream revisions of BootHush (including v18 paired video, display presentation and idle-loop profiling) and LakeSnes inside the private build folder. Existing checkouts are preserved. See [prepare.py](tools/prepare.py) for mirror options. The extra technical documents referenced below appear in the local boothush/docs folder after setup.
 
 ~~~powershell
 python -B tools/prepare.py
@@ -109,6 +109,8 @@ python -B port/test_townmap.py game checks/townmap
 python -B port/test_bike.py game checks/bike
 python -B port/test_road_raster.py game checks/road-raster
 python -B port/test_melody.py game checks/melody
+python -B port/test_paula_raster.py game $rom checks/paula-raster
+python -B port/test_paula.py game checks/paula
 ~~~
 
 The title test compares decoded art and palettes with the reference before display conversion. The PCM test checks guest DAC writes against the cartridge and verifies their timing across a Z80 bank boundary. The walking test navigates to Mom from the first-night shortcut. The atlas test checks map and door data.
@@ -116,16 +118,17 @@ The title test compares decoded art and palettes with the reference before displ
 ### Verify sprite color depth
 
 The updated BootHush mixer implements paired sprite colors in local `boothush/docs/machine-player.md#paired-sprite-colors`.
-The v18 board definition and donor memory sizes stay the same. Run the
-setup script to apply the patch to the pinned revision. A
-standalone machine file describes the wiring and requires the matching
-inventory lock, guest images and mixer implementation to run the game.
+The v18 board definition and donor memory sizes stay the same and are upstream
+in BootHush (`0db87e27d22bd08e5fbec53b0c2e938f9b2da10c`). A standalone machine
+file describes the wiring and requires the matching inventory lock, guest images
+and mixer implementation to run the game.
 
 | Cartridge offset | 68000 address | Contents |
 | --- | --- | --- |
+| `0x0b8000` | `0x6d8000` | Nineteen encounter battle sprites, tones, tile maps, palettes and waveforms (`battle.bin`) |
 | `0x140000` | `0x760000` | Day and night field palettes by sector, followed by tone data for the two sets of actor tiles |
 | `0x180000` | `0x7a0000` | Enlarged tiles and corresponding tones for the sprite viewer |
-| `0x1b8000` | `0x7d8000` | Officer and roadside actors with paired tones |
+| `0x1b8000` | `0x7d8000` | Officer and roadside actors with paired tones, plus road/Twoson dialogue strings |
 | `0x1c0000` | `0x7e0000` | Bicycle cels, paired colors, shop text and bell tables |
 
 The field importer keeps the original four-bit palette indices. Two
@@ -163,7 +166,7 @@ four samples from the exit fade against the build references. The
 two runs must agree on save data, game state and audio.
 
 `test_sprite_depth.py` compares board output with independently calculated
-colors for Ness by day and night, five NPCs and all fourteen encounters. It
+colors for Ness by day and night, five NPCs and all nineteen encounters. It
 checks every visible sprite pixel at full brightness, compares uncovered
 battle pixels with a background-only capture, and tests the Up switch
 on Starman Junior. The file `checks/sprites/sprite-depth.json` reports
@@ -180,13 +183,14 @@ about the game-specific effect definitions. The Genesis handles sprite
 positions, priority and the command plane. Marked sprites also use the
 paired color path described above.
 
-The battle importer translates fourteen encounters into the two tile formats.
+The battle importer translates nineteen encounters into the two tile formats.
 The main 68000 runs the velocity and acceleration tracks in wrapping 8.8
-arithmetic, steps the original signed sine table and rotates palettes at
-their source delays. All supported distortions have constant amplitude
-and frequency and an integral phase step per scanline. The importer
-rejects unsupported programs. In the original setting, hold only the
-distorted axis of the skipped layer. Both clocks and palettes keep running.
+arithmetic, steps the original signed sine table using 8.8 fixed-point row phase
+stepping (supporting fractional frequencies such as Mr. Carpainter's layer 278)
+and rotates palettes at their source delays. All supported distortions have
+constant amplitude and frequency. The importer rejects unsupported programs. In
+the original setting, hold only the distorted axis of the skipped layer. Both
+clocks and palettes keep running.
 
 The raster regression uses independent SHA-256 sequences from the pinned
 Phase Distorter C++ layer sampler. It compares 180 consecutive 320 by 240
@@ -217,13 +221,20 @@ Twoson has an independent map bank. Save byte 230 tracks the bicycle.
 Byte 231 tracks visits, dreams, Apple Kid and the Receiver phone.
 The prior 230 bytes and the opening names at 240 retain their layout.
 
-The 192 KiB Super System RAM holds battle data through offset 0x1efff,
-night palettes at 0x1f000 and the zone table at 0x2b000. The station
-background restarts its waveform every 480 ticks. The raster test verifies
-the restart and continuous scrolling against the original C++ routine.
-The station and bike replays use their respective chapter launchers.
-The video joins those two runs and includes a separate 720p copy above
-the sharing limit.
+The 192 KiB Super System RAM holds the Happy-Happy / Paula chapter bank
+(`paula.bin`: 80 actor poses with paired tones plus 33 decoded US ROM scripts)
+through offset 0x1efff, night palettes at 0x1f000 and the zone table at 0x2b000.
+Battle raster and sprite data (`battle.bin`, 19 encounters) live in cartridge
+ROM at `0x0b8000` (68000 `0x6d8000`). Save bytes 232 through 237 (`0x5f00e8..ed`)
+record Paula's rescue flags, HP, PP, EXP and chapter state while leaving bytes
+0..231 and the opening names at 240 unchanged. Work RAM bytes 26 and 27 report
+Paula's live rolling HP counter and target alongside Ness's bytes 24 and 25,
+using Genesis Plane A font slots 13 to 15.
+
+The station background restarts its waveform every 480 ticks. The raster tests
+verify the restart, continuous scrolling, dual-layer vertical/horizontal waves
+and Carpainter's 8.8 fractional vertical wave directly against the US ROM.
+Work RAM byte 48 set to 8 launches **Happy-Happy.cmd** in Burglin Park.
 
 The Giant Step test starts at the shack, walks the route, fights the boss,
 plays back the first melody, reloads a save, returns to Onett and tests the
@@ -237,6 +248,7 @@ frames. Large MP4s automatically receive a separate share copy.
 ~~~powershell
 python -B port/record_sprites.py game checks/movies sprites.mp4
 python -B port/record_road.py game checks/road-movie twoson.mp4
+python -B port/record_paula.py game checks/paula-movie paula.mp4
 python -B port/record_raster.py game checks/movies battles.mp4 viewer
 python -B port/record_raster.py game checks/movies giant-step.mp4 giant
 ~~~
@@ -334,4 +346,4 @@ The custom board player and dashboard screenshot accept --scanlines off, --scanl
 
 The opening uses audio rendered offline from the supplied cartridge. The importer filters the stereo signal, folds it to mono and stores short, indexed 8-bit cues. The Z80 streams those cues to the YM2612 DAC every 228 cycles, about 15.7 kHz. The SNES tools are only needed at build time. See paired video in local `boothush/docs/machine-player.md#paired-video` and CPU profiling in local `boothush/docs/idle-profile.md` for the emulator contracts.
 
-The source adapts [TheRunaway5's Phase Distorter](https://github.com/TheRunaway5/Phase-Distorter/tree/d6b5802b4e6fec5c1f3c6781e31037d299870e24). The setup script applies the changes automatically. BootHush-v18.patch is provided for developers who maintain a separate clean checkout at revision 85d4fb19daec3a563374f2035815dc0c0e6ef8f9. Run git apply --check with the patch path from that checkout before applying it. Keep the bundled license notices with the code.
+The source adapts [TheRunaway5's Phase Distorter](https://github.com/TheRunaway5/Phase-Distorter/tree/d6b5802b4e6fec5c1f3c6781e31037d299870e24). The setup script fetches the pinned upstream BootHush revision (`0db87e27d22bd08e5fbec53b0c2e938f9b2da10c`) and LakeSnes directly with no patch step required. Keep the bundled license notices with the code.

@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 
 
 ROOT = Path(__file__).resolve().parents[1]
-BOOTHUSH = "85d4fb19daec3a563374f2035815dc0c0e6ef8f9"
+BOOTHUSH = "0db87e27d22bd08e5fbec53b0c2e938f9b2da10c"
 LAKESNES = "9db90b86e46a377609305e298dd92d71cd1d4c8a"
 
 
@@ -18,20 +18,21 @@ def git(folder, *args):
     ).stdout.strip()
 
 
-def verify(folder, revision, patch):
+def verify(folder, revision, kind):
     if not (folder / ".git").exists() or git(folder, "rev-parse", "HEAD") != revision:
         raise ValueError(f"{folder} is not a checkout of {revision}")
-    if patch:
-        # This also checks newly added files that are outside the base commit.
-        git(folder, "apply", "--reverse", "--check", patch)
+    if kind == "boothush":
+        if (not (folder / "boards" / "idea0002-full-v18.lock.json").is_file()
+                or not (folder / "src" / "board_present.h").is_file()):
+            raise ValueError(f"Incomplete BootHush v18 checkout at {folder}")
     elif not (folder / "snes" / "ppu.c").is_file() or not (folder / "LICENSE.txt").is_file():
         raise ValueError(f"Incomplete LakeSnes checkout at {folder}")
 
 
-def prepare(folder, source, revision, patch=None):
+def prepare(folder, source, revision, kind):
     if folder.exists() or folder.is_symlink():
         try:
-            verify(folder, revision, patch)
+            verify(folder, revision, kind)
         except (ValueError, subprocess.CalledProcessError) as error:
             raise ValueError(
                 f"Leaving {folder} untouched. Preserve your changes and move the "
@@ -49,13 +50,10 @@ def prepare(folder, source, revision, patch=None):
         git(repo, "config", "core.autocrlf", "false")
         git(repo, "remote", "add", "origin", source)
         git(repo, "fetch", "--no-tags", "--depth=1", "origin", revision)
-        if not patch:
+        if kind == "lakesnes":
             git(repo, "sparse-checkout", "set", "--no-cone", "/snes/", "/LICENSE.txt")
         git(repo, "checkout", "--quiet", "--detach", revision)
-        if patch:
-            git(repo, "apply", "--check", patch)
-            git(repo, "apply", patch)
-        verify(repo, revision, patch)
+        verify(repo, revision, kind)
         repo.rename(folder)
 
 
@@ -66,11 +64,8 @@ def main():
     parser.add_argument("--lakesnes-source", default="https://github.com/angelo-wf/LakeSnes.git",
                         help="Git URL or absolute path to a local LakeSnes mirror")
     args = parser.parse_args()
-    patch = ROOT / "BootHush-v18.patch"
-    if not patch.is_file():
-        raise FileNotFoundError(patch)
-    prepare(ROOT / "boothush", args.boothush_source, BOOTHUSH, patch)
-    prepare(ROOT / "snes" / "LakeSnes", args.lakesnes_source, LAKESNES)
+    prepare(ROOT / "boothush", args.boothush_source, BOOTHUSH, "boothush")
+    prepare(ROOT / "snes" / "LakeSnes", args.lakesnes_source, LAKESNES, "lakesnes")
     print("BootHush and the offline SNES reference core are ready.")
 
 

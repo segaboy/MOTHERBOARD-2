@@ -82,7 +82,7 @@ static void show_question(void){
 }
 static int asks_question(void){
     return (pending>=90&&pending<=92)||road_asks(pending)||twoson_asks(pending)||
-           pending==UNDERSTAND||pending==REPEAT_STORY||pending==LEND_MAP;
+           paula_asks(pending)||pending==UNDERSTAND||pending==REPEAT_STORY||pending==LEND_MAP;
 }
 static void chapter_step(void){
     int t=++action_tick;
