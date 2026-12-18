@@ -84,7 +84,7 @@ static int asks_question(void){
     return (pending>=90&&pending<=92)||road_asks(pending)||twoson_asks(pending)||
            paula_asks(pending)||threed_asks(pending)||saturn_asks(pending)||
            fourside_asks(pending)||dalaam_asks(pending)||scaraba_asks(pending)||
-           finale_asks(pending)||
+           finale_asks(pending)||sharks_asks(pending)||
            pending==UNDERSTAND||pending==REPEAT_STORY||pending==LEND_MAP;
 }
 static void chapter_step(void){

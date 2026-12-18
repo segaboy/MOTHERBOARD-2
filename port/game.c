@@ -46,6 +46,7 @@ static void save(void){
     scaraba_save();
     lumine_save();
     finale_save();
+    sharks_save();
     for(int i=175;i<198;i++){
         u8 v=opened[i];
         __asm__ volatile("" : "+d"(v));
@@ -55,7 +56,7 @@ static void save(void){
 }
 static COLD void reset(void){
     dir=4;hp=30;pp=10;goods=3;xp=victories=0;cash=20;location=0;
-    x=1648;y=1392;style=0;paula_reset();threed_reset();saturn_reset();fourside_reset();dalaam_reset();scaraba_reset();lumine_reset();finale_reset();
+    x=1648;y=1392;style=0;paula_reset();threed_reset();saturn_reset();fourside_reset();dalaam_reset();scaraba_reset();lumine_reset();finale_reset();sharks_reset();
     if(INFO(48)==1){story=MOM;location=LAND_BEDROOM;x=8120;y=1104;style=1;wake=75;}
     if(INFO(48)==3){
         story=TOWN_MAP;x=1448;y=592;dir=0;has_map=1;
@@ -77,6 +78,7 @@ static COLD void reset(void){
     if(INFO(48)==33)scaraba_start();
     if(INFO(48)==34)lumine_start();
     if(INFO(48)==35)finale_start();
+    if(INFO(48)==36)sharks_start();
     if(INFO(48)==2){
         story=RETURN_SONS;x=2552;y=524;dir=0;
         xp=BATTLES[3].exp;cash=50+BATTLES[3].money;victories=1;hp=maxhp();
@@ -89,7 +91,7 @@ static COLD void load(void){
     x=SAVE[1];y=SAVE[2];dir=SAVE[3]&7;hp=SAVE[4];pp=SAVE[5];goods=SAVE[6];
     xp=SAVE[7];cash=SAVE[8];victories=SAVE[9];location=SAVE[10];style=SAVE[11]&1;
     wake=0;story=SAVE[12]<=EARTHBOUND_END?SAVE[12]:0;king=SAVE[13]&1;bat=SAVE[14]&1;
-    paula_load();threed_load();saturn_load();fourside_load();dalaam_load();scaraba_load();lumine_load();finale_load();bike_restore(B(0x5f00e6));twoson_load();
+    paula_load();threed_load();saturn_load();fourside_load();dalaam_load();scaraba_load();lumine_load();finale_load();sharks_load();bike_restore(B(0x5f00e6));twoson_load();
     has_map=story>=TOWN_MAP||(story>=MORNING&&SAVE[15]==1);
     for(int i=175;i<198;i++){
         u8 v=B(0x5f0020+i);
@@ -131,6 +133,7 @@ static int enter(int a,int b){
     }
     if(story>=TWOSON&&d->x==7888&&d->y==7912&&twoson_depart())return 1;
     if(story&&road_door(d))return 1;
+    if(story==TOWN_MAP&&sharks_door(d))return 1;
     if(story>=TOWN_MAP&&giant_enter(d))return 1;
     if(story>=PAULA_HOME&&threed_door(d))return 1;
     if(story>=JEFF_CRASH&&saturn_door(d))return 1;
@@ -167,6 +170,7 @@ static int enter(int a,int b){
 #include "scaraba.h"
 #include "lumine.h"
 #include "finale.h"
+#include "sharks.h"
 static int giygas_prayers;
 static void stone_screen(int which);
 static void play_melody_id(int which){
@@ -277,6 +281,7 @@ static void render_cast(int talk){
     if(story>=SCARABA_SAIL&&scaraba_talk(n->npc))return;
     if(story>=WINTERS_LAB&&dalaam_talk(n->npc))return;
     if(story>=TWOSON&&twoson_talk(n->npc))return;
+    if(story>=TOWN_MAP&&sharks_talk(n->npc))return;
     if(n->kind==2){
         opened[n->npc>>3]|=1<<(n->npc&7);
         if(n->npc==1418){autosave=1;say("Ness found a Broken machine!");return;}
@@ -370,6 +375,7 @@ static COLD void draw_menu(void){
         else if(threed_flags&TF_HONEY)text(18,17,"Fly Honey");
         if(has_map)text(3,18,"R   Town Map");
         if(opened[1418>>3]&(1<<(1418&7)))text(3,19,"Broken machine");
+        if(sharks_flags&SH_KEY)text(18,19,"Key to shack");
         if(bike_rented)text(17,18,"Bicycle");
         text(3,20,"Space   Back");return;
     }
@@ -387,7 +393,7 @@ static COLD void draw_menu(void){
     for(int j=0;j<6;j++){text(3,3+2*j,j==menu?">":" ");text(5,3+2*j,choices[j]);}
     if(story>=STONE)text(5,13,"Keepsakes");
     if(bike_rented)text(5,9,bike_riding?"Park bicycle  ":"Ride bicycle  ");
-    if(story){text(5,3,"Go to objective");text(5,11,"Go home        ");box(1,16,30,4);text(3,17,(story==TWOSON?twoson_goal_text():goals[story]));}
+    if(story){const char *gt=story==TWOSON?twoson_goal_text():sharks_goal_text();text(5,3,"Go to objective");text(5,11,"Go home        ");box(1,16,30,4);text(3,17,gt?gt:goals[story]);}
     text(24,2,setup_name(0));text(24,4,"LV");number(27,4,level());text(24,6,"HP");number(27,6,hp);
     text(24,8,"PP");number(27,8,pp);
     box(1,20,30,7);text(3,21,"Snacks");number(10,21,goods);text(16,21,"Cash $");number(22,21,cash);
@@ -905,6 +911,7 @@ static void update(unsigned keys,unsigned edge){
     else if(mode==RESULT){
         if(edge&(OK|BACK|MENU_KEY)){
             if(boss==3)road_result();
+            else if(boss>=26)sharks_result();
             else if(boss>=24)finale_result();
             else if(boss>=22)lumine_result();
             else if(boss>=18)scaraba_result();
@@ -1071,7 +1078,8 @@ void start(void){
                                   story>=HAPPY_VILLAGE&&story<=CABIN_KEY?"Happy-Happy":
                                   story==VALLEY_PATH?"Peaceful Rest":
                                   story>=TWOSON?"Twoson":"Onett  /  Day");
-        box(1,23,30,4);text(3,24,(story==TWOSON?twoson_goal_text():goals[story]));text(3,25,has_map?"F Check    R Town Map":"F Check    R Jump ahead");
+        const char *gt=story==TWOSON?twoson_goal_text():sharks_goal_text();
+        box(1,23,30,4);text(3,24,gt?gt:goals[story]);text(3,25,has_map?"F Check    R Town Map":"F Check    R Jump ahead");
     }else{
         box(6,2,20,3);text(8,3,"Phase Distorter");
         box(1,23,30,4);text(3,24,"WASD Move    F Talk/Check");text(3,25,"E Menu       R Battle");

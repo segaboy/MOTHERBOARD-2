@@ -27,8 +27,8 @@
     "role": "World / raster",
     "priority": 9,
     "monitor": "genesis.work_ram_64k:0:4",
-    "idle_begin": 9714,
-    "idle_end": 9732
+    "idle_begin": 10068,
+    "idle_end": 10086
   },
   "pce.cpu_huc6280": {
     "system": "TG16",

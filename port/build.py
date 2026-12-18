@@ -137,7 +137,7 @@ def main():
     shutil.copy2(args.exe,out/args.exe.name)
     for p in ('README.md','LICENSE-Phase-Distorter.txt'):
         shutil.copy2(here/p,out/p)
-    for p in ('Play.cmd','Classic-Fades.cmd','Original-Flashes.cmd','Onett.cmd','First-Night.cmd','Homecoming.cmd','Giant-Step.cmd','Battle-Viewer.cmd','Sprite-Viewer.cmd','Source-Colors.cmd','Road-to-Twoson.cmd','Twoson.cmd','Happy-Happy.cmd','Lilliput-Steps.cmd','Saturn-Valley.cmd','Fourside.cmd','Dalaam.cmd','Scaraba.cmd','Lumine.cmd','Finale.cmd'):
+    for p in ('Play.cmd','Classic-Fades.cmd','Original-Flashes.cmd','Onett.cmd','First-Night.cmd','Homecoming.cmd','Onett-Arcade.cmd','Giant-Step.cmd','Battle-Viewer.cmd','Sprite-Viewer.cmd','Source-Colors.cmd','Road-to-Twoson.cmd','Twoson.cmd','Happy-Happy.cmd','Lilliput-Steps.cmd','Saturn-Valley.cmd','Fourside.cmd','Dalaam.cmd','Scaraba.cmd','Lumine.cmd','Finale.cmd'):
         (out/p).write_bytes((here/p).read_text().replace('\n','\r\n').encode('ascii'))
     for p in ('moira','agnes','mame-i286'):
         shutil.copy2(args.sdk/'third_party'/p/'LICENSE',out/('LICENSE-'+p+'.txt'))

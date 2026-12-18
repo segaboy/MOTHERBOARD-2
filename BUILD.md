@@ -1,4 +1,4 @@
-# Building MOTHERBOARD 2 v1.1 on BootHush
+# Building MOTHERBOARD 2 v1.2 on BootHush
 
 This source package includes the Genesis and TurboGrafx-16 guest programs, a machine definition pinned to upstream BootHush v18, the offline SNES measurement tools and the tests. To play an assembled copy, see [the controls and scope of the port](port/README.md).
 
@@ -86,7 +86,7 @@ verify and test that closed archive headlessly:
 ~~~powershell
 python -B tools/game.py doctor
 python -B tools/game.py pack game --build 1 --channel release
-python -B tools/game.py test ..\Builds\org.segaboy.motherboard-2\v1.1.0\dist\motherboard-2-1.1.0-release.1.bhc
+python -B tools/game.py test ..\Builds\org.segaboy.motherboard-2\v1.2.0\dist\motherboard-2-1.2.0-release.1.bhc
 ~~~
 
 ## Run the tests
@@ -137,6 +137,7 @@ python -B port/test_lumine_raster.py game $rom checks/lumine-raster
 python -B port/test_lumine.py game checks/lumine
 python -B port/test_finale_raster.py game $rom checks/finale-raster
 python -B port/test_finale.py game checks/finale
+python -B port/test_sharks.py game checks/sharks
 python -B port/test_launchers.py game checks/launchers
 python -B port/test_cartridge.py game checks/cartridge
 ~~~

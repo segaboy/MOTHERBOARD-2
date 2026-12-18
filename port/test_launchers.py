@@ -20,6 +20,7 @@ EXPECTED_CHAPTER_STORIES = {
     'Onett.cmd': 0,
     'First-Night.cmd': 1,
     'Homecoming.cmd': 10,
+    'Onett-Arcade.cmd': 15,
     'Giant-Step.cmd': 15,
     'Road-to-Twoson.cmd': 20,
     'Twoson.cmd': 30,

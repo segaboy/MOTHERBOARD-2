@@ -28,11 +28,18 @@ def export(rom, stage):
     for source, target in [
         ((5256, 4184), (8112, 8144)),   # Magicant -> Flying Man's House
         ((1976, 2624), (6056, 136)),    # Lost Underworld -> Cliff That Time Forgot
+        ((1576, 1680), (7824, 688)),    # Onett -> Arcade
+        ((1656, 1328), (8040, 616)),    # Onett -> City Hall 1F
+        ((7688, 616), (7848, 872)),     # City Hall 1F -> Reception
+        ((7688, 872), (7704, 232)),     # Reception -> City Hall 2F (Mayor Pirkle)
     ]:
         if doors.get(source) != target:
-            raise ValueError(f'Unexpected Finale-chapter entrance at {source}')
+            raise ValueError(f'Unexpected Finale/Sharks-chapter entrance at {source}')
 
-    # Validate Ness's Nightmare (472) and Giygas (475) battle opcodes in US ROM.
+    # Validate Onett Sharks (432, 448, 449), Ness's Nightmare (472) and Giygas (475) opcodes.
+    require(0x683e8, b'\x1f\x23' + (432).to_bytes(2, 'little'))
+    require(0x683fd, b'\x1f\x23' + (448).to_bytes(2, 'little'))
+    require(0x68404, b'\x1f\x23' + (449).to_bytes(2, 'little'))
     require(0x6857e, b'\x1f\x23' + (472).to_bytes(2, 'little'))
     require(0x68577, b'\x1f\x23' + (475).to_bytes(2, 'little'))
 
@@ -54,6 +61,16 @@ def export(rom, stage):
         ('ANDONUTS_PAST', npc(1270)),
         ('APPLE_PAST', npc(1271)),
         ('SATURN_PAST', npc(1268)),
+        ('SHARK_YARD', line(0xc65efc, set())),
+        ('FRANK_PRE', line(0xc660a6, set())),
+        ('FRANK_ROBOT', line(0xc66104, set())),
+        ('FRANK_POST', line(0xc6615e, set())),
+        ('FRANK_REST', line(0xc66353, set())),
+        ('MAYOR_BUSY', line(0xc72dd0, set())),
+        ('MAYOR_OFFER', line(0xc72af8, set())),
+        ('MAYOR_KEY', line(0xc72d2f, set())),
+        ('MAYOR_NO', line(0xc72ce6, set())),
+        ('SHACK_LOCK', line(0xc74690, set())),
     ]
 
     pieces = [None]

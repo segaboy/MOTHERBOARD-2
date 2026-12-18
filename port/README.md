@@ -1,7 +1,7 @@
 # MOTHERBOARD 2 | Player guide
 
 
-Windows x64 build 1.1 for a BootHush Genesis + TurboGrafx-16 mainboard (loose folder & `.bhc` cartridge).
+Windows x64 build 1.2 for a BootHush Genesis + TurboGrafx-16 mainboard (loose folder & `.bhc` cartridge).
 
 **Start with Finale.cmd** to jump straight into **Magicant** with all eight
 Sound Stone melodies recorded: visit Flying Man's House, conquer **Ness's
@@ -92,9 +92,15 @@ The first night follows a shortened route through Mom, Pokey, the knock at the d
 3. Walk east toward home and step into the yard just south of the mailbox. The photographer will drop in. Open E, select Keepsakes, then press F to see your picture again. Space returns you to the field.
 4. Head south and west to the library. Ask the librarian at the front desk for the Town Map. R now opens the map. Left and Right browse twelve landmarks, including Giant Step. F closes the map. The E menu still has Go to objective.
 
+## Onett Arcade, Frank and Mayor Pirkle
+
+1. **Onett-Arcade.cmd** starts outside the Onett Arcade Yard (`Onett-Arcade.bhs`) with the Town Map borrowed and the Traveling Entertainer's Shack locked by City Hall.
+2. Beat the Shark guarding the arcade yard (**Pogo Punk**), then confront **Frank Fly** and **Frankystein Mark II** back-to-back behind the arcade. After winning, Frank points you to City Hall and offers a free rest whenever you return.
+3. Enter **Onett City Hall** (1F -> Reception -> 2F) and speak to **Mayor B.H. Pirkle** to receive the **Key to the Shack** (shown in **E → Keepsakes**), then unlock the shack north of the library to enter Giant Step.
+
 ## Giant Step
 
-1. **Giant-Step.cmd** starts with a separate level-six save outside the shack. From a regular game, collect the photo and Town Map first. The shortened story unlocks the shack at that point. Frank and Frankystein are in the battle menu. The full arcade, mayor and key sequence is still to come.
+1. **Giant-Step.cmd** starts with a separate level-six save directly outside the unlocked shack. From **Onett-Arcade.cmd** or a regular daytime save, you can also complete the full Shark Gang, Frank, Frankystein Mark II and Mayor Pirkle sequence first to unlock the shack with the **Key to the Shack**.
 2. Face north and press F to enter the shack. Exit left, go north into the cave, run west, climb a rope and head east to the second rope. Rowdy Mouse and Black Antoid roam the lower floors. They can be avoided.
 3. Cross the outdoor ledge to the west. Go through the tunnel and climb the last two ropes. Use the arrows or WASD to climb. **E → Go to objective** jumps along the route. R remains the map key.
 4. Approach the star and challenge Titanic Ant. PSI can clear both Antoids. Use Bash to finish the fight. The battle uses the port's simplified damage, companion and reward rules.
@@ -164,7 +170,7 @@ The first night follows a shortened route through Mom, Pokey, the knock at the d
 
 ## Saves
 
-The opening launchers share three slots inside the 2 KiB save Opening.bhs. Select a used slot for Continue, Copy, Delete or settings. The fourteen chapter shortcuts keep separate 256-byte saves named Onett.bhs, First-Night.bhs, Homecoming.bhs, Giant-Step.bhs, Road-to-Twoson.bhs, Twoson.bhs, Happy-Happy.bhs, Lilliput-Steps.bhs, Saturn-Valley.bhs, Fourside.bhs, Dalaam.bhs, Scaraba.bhs, Lumine.bhs and Finale.bhs. Use Esc to save before closing the console. A session ends after 55 minutes of guest time or a one-hour host timeout. In-progress battles and dialogue resume in the field. SNES saves are incompatible. Extract this build to its own folder. To resume a 0.5 through 0.16 game, copy the matching .bhs file after closing the old game. Keep the original as a backup.
+The opening launchers share three slots inside the 2 KiB save Opening.bhs. Select a used slot for Continue, Copy, Delete or settings. The fifteen chapter shortcuts keep separate 256-byte saves named Onett.bhs, First-Night.bhs, Homecoming.bhs, Onett-Arcade.bhs, Giant-Step.bhs, Road-to-Twoson.bhs, Twoson.bhs, Happy-Happy.bhs, Lilliput-Steps.bhs, Saturn-Valley.bhs, Fourside.bhs, Dalaam.bhs, Scaraba.bhs, Lumine.bhs and Finale.bhs. Use Esc to save before closing the console. A session ends after 55 minutes of guest time or a one-hour host timeout. In-progress battles and dialogue resume in the field. SNES saves are incompatible. Extract this build to its own folder. To resume a 0.5 through 0.16 game, copy the matching .bhs file after closing the old game. Keep the original as a backup.
 
 ## Picture
 

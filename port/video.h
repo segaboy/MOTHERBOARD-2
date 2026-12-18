@@ -83,7 +83,7 @@ enum {MOM=1,HILL,HOME,KNOCK,CHANGE,CALL,PICKY,BUZZ,VISITOR,RETURN_SONS,
       SCARABA_SAIL,PYRAMID_BOSS,DARKNESS_BARF,TENDA_SHYNESS,PINK_CLOUD,PINK_CLEAR,SCARABA_CLEAR,
       LUMINE_TALK,LUMINE_HALL_CLEAR,UNDERWORLD_TREK,FIRE_CLEAR,LUMINE_CLEAR,
       MAGICANT_REALM,PAST_PREP,GIYGAS_LAIR,ENDING_HOME,EARTHBOUND_END};
-static int story,paula_flags,threed_flags,saturn_flags,fourside_flags,dalaam_flags,scaraba_flags,lumine_flags,finale_flags;
+static int story,paula_flags,threed_flags,saturn_flags,fourside_flags,dalaam_flags,scaraba_flags,lumine_flags,finale_flags,sharks_flags;
 static int night_time(void){return story&&story<MORNING;}
 static int group,variant,camx,camy,lasttx,lastty;
 #include "color.h"

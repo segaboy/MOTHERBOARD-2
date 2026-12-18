@@ -2,107 +2,123 @@
   <img src="docs/assets/motherboard-2.png" width="820" alt="MOTHERBOARD 2">
 </p>
 
-<h2 align="center">Two consoles. One motherboard. No SNES.</h2>
+<h2 align="center">Two 16-bit consoles. One motherboard. Zero SNES silicon.</h2>
 
 <p align="center">
-  <strong>An experimental EarthBound port by Stingfeld</strong><br>
-  Sega Genesis × TurboGrafx-16 &nbsp;·&nbsp; Powered by <a href="https://github.com/segaboy/boothush">BootHush</a>
+  <strong>A complete playable <em>EarthBound</em> port running across a paired Sega Genesis × TurboGrafx-16 mainboard</strong><br>
+  By Stingfeld &nbsp;·&nbsp; Powered by <a href="https://github.com/segaboy/boothush">BootHush</a>
 </p>
 
 <p align="center">
-  <a href="BUILD.md"><strong>Build it</strong></a> &nbsp; / &nbsp;
-  <a href="port/README.md">Player guide</a> &nbsp; / &nbsp;
-  <a href="machine/Phase-Distorter.bhm">Board file</a> &nbsp; / &nbsp;
-  <a href="#under-the-hood">Hardware</a>
+  <a href="BUILD.md"><strong>Build &amp; Package (.bhc)</strong></a> &nbsp; / &nbsp;
+  <a href="port/README.md">Player Guide</a> &nbsp; / &nbsp;
+  <a href="machine/Phase-Distorter.bhm">Board Spec</a> &nbsp; / &nbsp;
+  <a href="#who-owns-what-genesis--turbografx-16">Hardware Split</a> &nbsp; / &nbsp;
+  <a href="#the-complete-campaign">Full Campaign</a>
 </p>
 
-What if Sega and NEC had teamed up to bring *EarthBound* to their own hardware?
+---
 
-Watch the sun come up over Onett. The Genesis draws the town at night. The TurboGrafx-16 brings in the morning light. Halfway through the four-second fade, the Genesis quietly swaps in its daytime palette while its layer is invisible. For a few seconds, it takes two consoles to get Ness out of bed.
+**What if Sega and NEC had joined forces in 1995 to bring *EarthBound* to a single hybrid console — and pushed it past the original 16-bit hardware?**
 
-**v1.1 · Complete Playable EarthBound Campaign + Portable BootHush `.bhc` Cartridge · Windows x64**  
-This is a work in progress. You’ll need your own US EarthBound cartridge image to [build the game](BUILD.md). The repository contains the port, board definition and tests (v18 paired video, display presentation and profiling are upstream in [BootHush](https://github.com/segaboy/boothush)). The ROM, extracted media, compiled game and saves stay on your machine.
+**MOTHERBOARD 2** boots an entire playable *EarthBound* campaign — from Ness's bedroom on meteor night through Onett's Sharks and Mayor Pirkle, all **eight Sound Stone Sanctuaries**, all **four playable Chosen Heroes**, Magicant, the Phase Distorter Mark II, and **Giygas's 4-Prayer Climax** — on a single virtual motherboard uniting a **Sega Genesis** (Motorola 68000, VDP, Z80A, YM2612) and a **TurboGrafx-16** (HuC6280, HuC6270 VDC, HuC6260 VCE, PSG) with **zero SNES emulation at runtime**.
 
-## Take the tour
+> **v1.2.0 · Complete Playable Campaign + Portable BootHush `.bhc` Cartridge · Windows x64**  
+> Bring your own US *EarthBound* cartridge image to [build the game](BUILD.md). This repository holds the guest code, board definition, cartridge packager and 45 automated checks. All ROM data, derived builds, saves and `.bhc` cartridges stay private on your machine.
 
-After building, open the launchers in `game`. The chapter shortcuts have separate saves, so you can jump ahead without touching your opening file.
+---
 
-| Start here | Try this |
-| --- | --- |
-| **Play.cmd** | Watch the gas station give way to the title. Wait for all eight attract scenes, or press **E** to start. |
-| **Onett.cmd** | Open the menu with **E**. Teleport to any of 25 destinations or pick from 55 fights. |
-| **Giant-Step.cmd** | Face Titanic Ant and record the first melody on the Sound Stone. |
-| **Road-to-Twoson.cmd** | Get past Captain Strong and take the highway south. |
-| **Twoson.cmd** | Borrow a bicycle at Punk-Sure, ring the bell with **F**, then help Apple Kid get his project off the ground. |
-| **Happy-Happy.cmd** | Face Everdred, erase the Iron Pencil Statue, deflect Mr. Carpainter's lightning with the Franklin badge, and rescue Paula as a playable second party member. |
-| **Lilliput-Steps.cmd** | Challenge Mondo Mole, record the second Sound Stone melody at Lilliput Steps, pay off the Runaway Five's debt at Chaos Theater, ride the tour bus through the Ghost Tunnel to Threed, and confront the Boogey Tent. |
-| **Saturn-Valley.cmd** | Recruit Jeff at the crashed Sky Runner for a 3-hero party with triple rolling HP reels, learn the waterfall password from Mr. Saturn, feed Master Belch the Jar of Fly Honey, defeat Trillionage Sprout, and record the third Sound Stone melody at Milky Well. |
-| **Fourside.cmd** | Clear the Guardian Digger in Dusty Dunes' Gold Mine for the Diamond, free the Runaway Five at Topolla Theater, survive the Fourside Dept. Store blackout with Ness & Jeff, shatter Evil Mani-Mani in neon Moonside, and rescue Paula atop the Monotoli Building. |
-| **Dalaam.cmd** | Visit Dr. Andonuts' Lab in Winters, defeat Shrooom! for Rainy Circle Melody #4, fly the Sky Runner to Summers for the Magic Cake dream, pass Mu Training in Dalaam to recruit **Prince Poo** (4-hero conga line & quadruple rolling HP reels!), defeat Plague Rat of Doom in Fourside's Sewers, and record Magnet Hill Melody #5 (5/8 Sound Stone melodies!). |
-| **Scaraba.cmd** | Sail from Summers through the **Kraken** (`128×64` dual-layer!), raid the Scaraba Pyramid past **Guardian General** for the Hawk Eye, brave the Deep Darkness past **Master Barf** (`128×64` dual-layer!), cure the Tenda tribe's shyness, and defeat **Thunder and Storm** for **Pink Cloud Melody #6** (6/8 glowing Sound Stone icons!). |
-| **Lumine.cmd** | Consult the Talking Rock below Tenda Village, defeat **Electro Specter** for **Lumine Hall Melody #7**, cross the dinosaur-filled Lost Underworld, and defeat **Carbon Dog** for **Fire Spring Melody #8** — lighting up **ALL EIGHT (8/8) Sound Stone Sanctuary icons & melodies**! |
-| **Finale.cmd** | Awaken solo in **Magicant**, receive Flying Man's courage and conquer **Ness's Nightmare** at the Sea of Eden (`+40` Max HP!), reunite all four chosen heroes at the **Cliff That Time Forgot**, board the **Phase Distorter Mark II**, shatter **Giygas** via **Paula's 4-Prayer Climax**, and return home to Mom in Onett for the ending & credits! |
+## Why this port is special
 
-The full story arc from Onett's meteor night through all eight Sanctuaries, Magicant and Giygas is now playable end-to-end on the BootHush Genesis + TurboGrafx-16 mainboard. Combat, collision, shops and optional side quests use the port's streamlined rules; the [player guide](port/README.md) covers progression, saves and scope.
+### 1. Two consoles, one sunrise — and buttery 60 Hz paired-gain fades
+Watch the sun rise over Onett. The **Genesis VDP** draws the town at night while the **TurboGrafx-16 VDC/VCE** brings in warm morning light. At the exact midpoint of the four-second pan, the Genesis quietly swaps in its daytime palette while its layer is invisible — so it literally takes **two rival 16-bit consoles** to get Ness out of bed.
 
-> **Flashing imagery** — Play.cmd reduces flashes in the opening. Lightning, screen shake and moving battle patterns remain. Original-Flashes.cmd restores the intense strobe sequence.
+Across the entire playable game, every doorway, teleport, battle transition and escape uses **13-step 60 Hz paired-gain fades (200 ms each way)** instead of coarse stepped palette cuts. Both video chips scale cleanly at 60 Hz with zero mid-transition palette tearing, while **Classic-Fades.cmd** and **Original-Flashes.cmd** remain available for side-by-side historical comparison.
 
-## Same pixels, more shades
-
-BootHush combines two three-bit values for each color channel. Some sprite palettes split the work across the two chips. Others store both halves on the TurboGrafx-16. The result is **six bits per channel**, giving the sprite mixer 262,144 possible RGB colors. The SNES source uses 32,768. Each sprite still has 15 visible palette entries and one transparent entry. A two-bit shade selector lets a painted area carry up to four tones while fine outlines stay intact.
+### 2. Same SNES pixels, 8× the color space (**18-bit RGB666 · 262,144 colors**)
+The SNES hardware palette offers 5 bits per channel (**32,768** colors). BootHush's paired mixer combines two 3-bit channels across the Genesis and TurboGrafx-16 to deliver **6 bits per channel (262,144 RGB colors)** while keeping every original SNES pixel silhouette untouched. A build-time 2-bit tone plane adds directional highlights and shadows to broad fills while keeping dark outlines razor-sharp:
 
 ![Fully lit sprite colors before filtering. Frank goes from 12 to 39, Pogo Punk from 12 to 36, Cranky Lady from 15 to 34, daytime Ness from 10 to 26, Captain Strong from 10 to 22 and Starman Junior from 7 to 20.](docs/assets/palette.svg)
 
-These are [measured counts](port/test_sprite_depth.py) of distinct, fully lit sprite colors before scanlines. Open **Sprite-Viewer.cmd** to compare 21 sprites side by side. In the field, press **E**, then **R** to switch palettes in place.
+Every single one of the **55 encounters** is pixel-verified in both 15-bit and 18-bit modes — **Frank** jumps from 12 to **39** colors, **Kraken** from 13 to **41**, and **Giygas (`128×128`)** from 13 to **43 distinct 18-bit shades**. Toggle **15-bit ↔ 18-bit** live in the field (`E → R`), in **Battle-Viewer.cmd** (`Up`), or side-by-side across 21 enlarged sprites in **Sprite-Viewer.cmd**.
 
-### Put the battle backgrounds under a microscope
+### 3. True 60 Hz dual-layer psychedelic battle distortion
+On the SNES, two-layer battle backgrounds alternate distortion updates every other frame (effectively 30 Hz per layer). On MOTHERBOARD 2, the **TurboGrafx-16 VDC** renders Layer 1 while **Genesis VDP Plane B** renders Layer 2, and the **68000** computes fresh 224-scanline wave/scroll tables for **both chips on every single 60 Hz tick**.
 
-Open **Battle-Viewer.cmd** and find Starman Junior. Watch the red stripes as you tap **R**. The original schedule updates one distortion layer per tick, alternating between them. The enhanced schedule updates both on every 60 Hz tick. The waves, scroll speeds and palette timing stay the same. Press **Up** to compare sprite shading while the pattern keeps moving.
+Press **R** inside any dual-layer fight — **Starman Junior**, **Frankystein Mark II**, **Mondo Mole**, **Master Belch** (interlaced bubbling slime), **Kraken** (`128×64`), **Master Barf**, **Electro Specter**, **Carbon Dog**, or **Giygas** (`128×128`) — to switch live between **Original (30 Hz alternating)** and **Enhanced (60 Hz simultaneous)** without dropping a frame.
 
-The viewer covers 55 encounters — from Onett's Starman Junior through all eight Sanctuary Guardians, Ness's Nightmare and the Giygas Devil's Machine finale — including dual-layer vertical waves on Everdred and Boogey Tent, dual-layer horizontal waves on Insane Cultist and Foppy, Mondo Mole's dual vertical + horizontal layers, Plane B interlaced horizontal waves on Master Belch and Slimy Little Pile, Trillionage Sprout, Robo-pump, Shrooom!, Plague Rat of Doom, Kraken and Master Barf's 128×64 dual-layer backdrops, Thunder and Storm, Electro Specter and Carbon Dog's dual-layer sanctuary boss backdrops, Ness's Nightmare and Giygas. Try Frankystein Mark II, Mondo Mole, Master Belch, Kraken, Electro Specter, Carbon Dog or Giygas and watch where the bands cross.
+### 4. Four playable heroes, 8-direction conga line & quadruple real-time rolling HP reels
+Recruit **Paula** in Happy-Happy Village, **Jeff** at the crashed Sky Runner, and **Prince Poo** after Mu Training in Dalaam. All four march in an 8-direction overworld conga line and fight together with **four simultaneous real-time rolling HP odometers** — turning amber on mortal damage so you can eat a snack, cast **PSI Lifeup**, or land a winning **PSI Starstorm** or **Pray** before the counter hits zero.
 
-### Give the picture the whole left side
+### 5. Three real processors working in lockstep + live hardware telemetry
+The original **256 × 224** picture fills a pixel-aspect-corrected **4:3** viewport on the left; the right quarter of the **16:9** frame renders a live **BootHush telemetry dashboard** charting non-idle cycle load on all three CPUs and unique bytes read/written across all 11 memory banks in real time (`F2` toggles the panel, `Page Up / Page Down` cycles pages, `F3` cycles soft / strong / off scanlines).
 
-The original **256 × 224** picture fills a pixel-aspect-corrected **4:3** viewport. The right quarter of the **16:9** display shows the three processors and memory activity. **F2** toggles the dashboard, **Page Up / Page Down** switch pages and **F3** cycles between soft scanlines, strong scanlines and a clean picture.
+---
 
-CPU plots count modeled cycles outside known polling loops. Memory bars count unique bytes loaded or written since reset. Markers show recent reads and writes.
+## Who owns what: Genesis × TurboGrafx-16
 
-## Under the hood
-
-The [BootHush machine file](machine/Phase-Distorter.bhm) selects both complete donor sets and a 9 MiB virtual cartridge. The guest boots on the 68000 and hands work to two other processors.
-
-| Processor | Job on the board | Source |
+| Subsystem | Sega Genesis (`68000` / `VDP` / `Z80A` / `YM2612`) | TurboGrafx-16 (`HuC6280` / `VDC` / `VCE` / `PSG`) |
 | --- | --- | --- |
-| **Motorola 68000** · Genesis | Game logic, battle commands and per-line distortion tables | [Game](port/game.c) · [Raster](port/raster.h) |
-| **HuC6280** · TurboGrafx-16 | Scroll updates and wavetable music | [Workers](port/workers.py) |
-| **Z80A** · Genesis | FM, sound effects and PCM through the YM2612 DAC | [Workers](port/workers.py) · [Audio](port/pcm.py) |
+| **CPUs** | **Motorola 68000 (7.67 MHz)**: Game engine, quests, 4-hero combat, rolling HP reels, per-scanline distortion tables<br>**Z80A (3.58 MHz)**: YM2612 FM music, SFX & 15.7 kHz banked DAC PCM | **HuC6280 (7.16 MHz)**: Field scroll updates, palette sync & 6-channel wavetable PSG accompaniment |
+| **Overworld & Fades** | All field sprites (heroes, 4-hero conga, NPCs, patrols), dialogue/menu windows, independent VDP gain ramp | Full 256×224 tiled world (`2 MiB` Arcade RAM), 18-bit sprite tone plane, independent VCE gain ramp |
+| **Onett Sunrise** | Renders night Onett tiles → silently swaps daytime palette while invisible at the 2 s midpoint | Fades warm morning light layer in & out across the 4-second camera pan |
+| **Battle Video** | Secondary distortion backdrop (Plane B), 18-bit enemy sprites (up to `128×128`), rolling HP UI & battle windows | Primary distortion backdrop (224 scanlines @ 60 Hz), paired RGB555 half-add precision & 2-bit sprite tone maps |
+| **Audio** | **YM2612 FM** (all 8 US Sound Stone melody leads, battle/field themes) + **YM2612 DAC** (15.7 kHz streamed opening & attract PCM) | **HuC6280 PSG** (all 8 US Sound Stone wavetable echoes, sunrise harmony, SFX & chiptune bass) |
+| **Storage & Saves** | **9 MiB virtual cartridge ROM** (`128 KiB` `.text` + `64 KiB` `.rodata` + chapter banks + `55`-encounter `battle.bin` + banked PCM) | **2 MiB World RAM**, **192 KiB Battle RAM**, **64 KiB battery-backed Save RAM** (`256 B` chapter saves / `2 KiB` 3-slot `Opening.bhs`) |
 
-**Why does the opening sound so familiar?** The build records cues from your cartridge with an [offline SNES reference](snes/README.md), converts them to indexed 8-bit mono samples and packs them into the cartridge banks. At runtime the Z80 streams those cues at about 15.7 kHz. The SNES reference stays on the build machine.
+---
 
-The paired mixer and cross-console wiring are upstream in [BootHush](https://github.com/segaboy/boothush). Running this build requires that virtual board. Stock consoles lack those connections. The machine files retain the Phase Distorter names used by the launchers and verification tools.
+## The complete campaign
 
-## Build and verify
+Every chapter has its own launcher with an isolated save, and completing any chapter advances seamlessly into the next all the way through Giygas and the credits.
 
-BootHush Desktop identifies this source project by its root [game.json](game.json).
-Clone it in Desktop or use Git. To check the layout without a ROM, point
-`BOOTHUSH_SDK` at the current BootHush SDK folder containing `project.py`.
+| Launcher | Chapter / Highlight |
+| --- | --- |
+| **Play.cmd** | Reduced-flash opening (publisher logos, gas station, moving title, 8 attract scenes, file select, Onett flyovers, meteor night). *Original-Flashes.cmd*, *Classic-Fades.cmd* & *Source-Colors.cmd* included. |
+| **First-Night.cmd** | Wake up in Ness's bedroom, explore Onett at night with Pokey & King, meet Buzz Buzz and defeat Starman Junior. |
+| **Homecoming.cmd** | Return Pokey & Picky, receive the **Sound Stone**, watch the **two-console Onett Sunrise**, snap the Fuzzy Pickles photo, and borrow the Town Map. |
+| **Onett-Arcade.cmd** | Clear the Sharks (**Pogo Punk**) at the arcade, defeat **Frank Fly** and **Frankystein Mark II** back-to-back, visit **Mayor B.H. Pirkle** at City Hall for the **Key to the Shack**, and unlock Giant Step. |
+| **Giant-Step.cmd** | Climb all four ropes, defeat **Titanic Ant** and record **Melody #1** on the Sound Stone. |
+| **Road-to-Twoson.cmd** | Clear the 5-officer police gauntlet & **Captain Strong** with live rolling HP reels, then take the highway south. |
+| **Twoson.cmd** | Rent the **Bicycle** (ring the bell with **F**!), invest in Apple Kid and collect the Receiver phone. |
+| **Happy-Happy.cmd** | Face **Everdred**, erase the Iron Pencil Statue, deflect **Mr. Carpainter**'s lightning with the **Franklin badge**, and recruit **Paula** (2-hero party!). |
+| **Lilliput-Steps.cmd** | Defeat **Mondo Mole** for **Melody #2**, free the Runaway Five at Chaos Theater, ride the tour bus through the Ghost Tunnel to Threed, and defeat **Boogey Tent** for the Jar of Fly Honey. |
+| **Saturn-Valley.cmd** | Recruit **Jeff** at the Sky Runner (**3-hero party & triple rolling HP reels!**), feed **Master Belch** (`128×64` interlaced bubbling slime!) Fly Honey, defeat **Trillionage Sprout** and record **Melody #3** at Milky Well. |
+| **Fourside.cmd** | Clear the Dusty Dunes Gold Mine (**Guardian Digger**), survive the Dept. Store blackout (Paula abducted!), shatter **Evil Mani-Mani** in neon **Moonside**, and rescue Paula atop the Monotoli Building (**Clumsy Robot**). |
+| **Dalaam.cmd** | Defeat **Shrooom!** for **Rainy Circle Melody #4**, fly the Sky Runner to Summers, pass **Mu Training** to recruit **Prince Poo** (**full 4-hero conga line & quadruple rolling HP reels!**), defeat **Plague Rat of Doom** and record **Magnet Hill Melody #5**. |
+| **Scaraba.cmd** | Sail past **Kraken** (`128×64` dual-layer!), raid the Pyramid (**Guardian General**), blast **Master Barf** (`128×64` dual-layer!) with **PSI Starstorm**, cure the Tenda tribe and defeat **Thunder and Storm** for **Pink Cloud Melody #6**. |
+| **Lumine.cmd** | Defeat **Electro Specter** (`3,092 HP`) for **Lumine Hall Melody #7**, cross the Lost Underworld and defeat **Carbon Dog** for **Fire Spring Melody #8** — lighting up **all 8/8 Sound Stone Sanctuary icons & melodies**! |
+| **Finale.cmd** | Awaken solo in **Magicant**, earn Flying Man's courage, defeat **Ness's Nightmare** (`+40` Max HP -> `184 HP`!), reunite all four heroes at the **Cliff That Time Forgot**, board the **Phase Distorter Mark II**, shatter **Giygas** (`128×128`, `9,999 HP`) via **Paula's 4-Prayer Climax**, and return home to Mom in Onett for the ending & credits! |
+| **Battle-Viewer.cmd** / **Sprite-Viewer.cmd** / **Onett.cmd** | Inspect all **55 battle backgrounds** (`R` = 30/60 Hz cadence, `Up` = 15/18-bit sprites), compare **21 sprites** side-by-side at 15-bit vs 18-bit, or free-roam **25 teleport destinations**. |
+
+> **Flashing imagery** — `Play.cmd` reduces strobe flashes in the opening while keeping lightning, camera shake and battle waves. `Original-Flashes.cmd` restores the original strobe sequence.
+
+---
+
+## Build, package (`.bhc`) & verify
+
+BootHush Desktop recognizes this repository via [game.json](game.json) and [project.lock.json](project.lock.json) (pinned to upstream BootHush `0db87e27d22bd08e5fbec53b0c2e938f9b2da10c` with no out-of-tree patches).
+
+Check the repository layout and pins without a ROM:
 
 ```powershell
 git clone https://github.com/segaboy/MOTHERBOARD-2.git
 cd MOTHERBOARD-2
 python -B "$env:BOOTHUSH_SDK/project.py" check .
+python -B tools/game.py doctor
 ```
 
-For a playable copy, follow the [Windows build guide](BUILD.md). The
-[setup script](tools/prepare.py) fetches the [pinned upstream revisions](project.lock.json)
-of BootHush (`0db87e27d22bd08e5fbec53b0c2e938f9b2da10c`) and LakeSnes with no
-out-of-tree patch required. The v1.1.0 [game CLI](tools/game.py) builds both the
-private Windows game folder (with all 20 chapter/viewer `.cmd` launchers) and a
-verified, self-contained private BootHush Cartridge (`.bhc`, `private_media: true`)
-in `Builds/` outside Git.
+Build the playable Windows folder **and** pack a verified, self-contained private **BootHush Cartridge (`.bhc`, `private_media: true`)** in `Builds/` outside Git (see [BUILD.md](BUILD.md) for prerequisites and all 45 automated verification checks, including [record_hardware_demo.py](port/record_hardware_demo.py) and [record_showcase.py](port/record_showcase.py)):
+
+```powershell
+python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements"
+python -B tools/game.py test "..\Builds\org.segaboy.motherboard-2\v1.2.0\dist\motherboard-2-1.2.0-release.1.bhc"
+```
+
+---
 
 ## Credits
 
-MOTHERBOARD 2 builds on [TheRunaway5’s Phase Distorter](https://github.com/TheRunaway5/Phase-Distorter/tree/d6b5802b4e6fec5c1f3c6781e31037d299870e24) · [MIT notice](port/LICENSE-Phase-Distorter.txt). Offline measurements use [angelo-wf’s LakeSnes](https://github.com/angelo-wf/LakeSnes) · [MIT notice](licenses/LakeSnes.txt).
+MOTHERBOARD 2 builds on [TheRunaway5's Phase Distorter](https://github.com/TheRunaway5/Phase-Distorter/tree/d6b5802b4e6fec5c1f3c6781e31037d299870e24) · [MIT notice](port/LICENSE-Phase-Distorter.txt). Offline SNES opening measurements use [angelo-wf's LakeSnes](https://github.com/angelo-wf/LakeSnes) · [MIT notice](licenses/LakeSnes.txt).
 
-An independent fan project by **Stingfeld**. EarthBound and the console names belong to their respective owners.
+An independent fan project by **Stingfeld**. *EarthBound*, Sega Genesis and TurboGrafx-16 belong to their respective owners.

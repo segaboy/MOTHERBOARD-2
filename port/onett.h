@@ -154,6 +154,17 @@ static void finale_save(void);
 static void finale_reset(void);
 static void finale_start(void);
 static void finale_result(void);
+static int sharks_goal(void);
+static int sharks_asks(int event);
+static void sharks_event(int event);
+static void sharks_load(void);
+static void sharks_save(void);
+static void sharks_reset(void);
+static void sharks_start(void);
+static void sharks_result(void);
+static int sharks_door(const AtlasDoor *d);
+static int sharks_talk(int n);
+static const char *sharks_goal_text(void);
 static void road_goal(void);
 static void road_events(void);
 static void road_event(int event);
@@ -194,6 +205,7 @@ static COLD void goal(void){
     if(story>=PARK_CALL&&paula_goal())return;
     if(story==TWOSON&&twoson_goal())return;
     if(story>=GIANT_SONG){road_goal();return;}
+    if(story==TOWN_MAP&&sharks_goal())return;
     if(story>=TOWN_MAP){giant_goal();return;}
     int s=story;dir=0;wake=0;
     if(s==STONE){daylight_exit();return;}
@@ -260,6 +272,7 @@ static COLD void next_event(void){
     if(a==22){pending=23;say(night_event(3));return;}
     if(a==23){pending=VISITOR;say(night_event(4));return;}
     if(a==24){boss=1;hp=maxhp();pp=10;fight(3);return;}
+    if(a>=280){sharks_event(a);return;}
     if(a>=270){finale_event(a);return;}
     if(a>=260){lumine_event(a);return;}
     if(a>=250){scaraba_event(a);return;}
