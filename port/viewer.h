@@ -5,7 +5,7 @@ static void viewer_erase(void){
 static void viewer_title(void){
     legend=120;
     box(2,1,28,5);
-    text(4,2,BATTLES[foe].name);
+    text(4,2,battle_name(&BATTLES[foe]));
     text(4,4,BATTLES[foe].layers[1].size?
         (stock?"Original   /  30 Hz each":"Enhanced   /  60 Hz each"):"Single layer   /   60 Hz");
     if(help){

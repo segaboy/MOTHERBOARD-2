@@ -3,6 +3,7 @@
 #define CAST_BASE 0x9a0000UL
 #define DIALOGUE_BASE 0x9c4000UL
 #define PAULA_BASE 0x600000UL
+#define SATURN_BASE 0x6d8000UL
 #define THREED_BASE 0x7e8000UL
 #define BATTLE_BASE 0xf20000UL
 #define NIGHT_BASE 0x9e0000UL
@@ -19,6 +20,7 @@
 typedef uint8_t u8;
 typedef uint16_t u16;
 typedef uint32_t u32;
+#define COLD __attribute__((noinline,optimize("Os")))
 #define B(addr) (*(volatile u8 *)(addr))
 #define W(addr) (*(volatile u16 *)(addr))
 #define L(addr) (*(volatile u32 *)(addr))
@@ -68,8 +70,9 @@ enum {MOM=1,HILL,HOME,KNOCK,CHANGE,CALL,PICKY,BUZZ,VISITOR,RETURN_SONS,
       FAREWELL,STONE,MORNING,PICTURE,TOWN_MAP,GIANT_CAVE,GIANT_LEDGE,GIANT_CLIMB,GIANT_CLEAR,GIANT_SONG,
       SUMMONED,COP_ONE,COP_TWO,COP_THREE,COP_FOUR,STRONG,RADIO_CALL,ROAD_OPEN,SOUTH_ROAD,TWOSON,
       PARK_CALL,PENCIL_KIT,VALLEY_PATH,HAPPY_VILLAGE,CABIN_BADGE,CABIN_KEY,PAULA_SAVED,PAULA_HOME,
-      LILLIPUT_CAVE,MONDO_CLEAR,CHAOS_DEBT,BUS_READY,THREED_TOWN,THREED_TENT_CLEAR};
-static int story,paula_flags,threed_flags;
+      LILLIPUT_CAVE,MONDO_CLEAR,CHAOS_DEBT,BUS_READY,THREED_TOWN,THREED_TENT_CLEAR,
+      JEFF_CRASH,SATURN_VISIT,WATERFALL_KEY,BELCH_BASE,BELCH_CLEAR,MILKY_CLEAR,MILKY_SONG};
+static int story,paula_flags,threed_flags,saturn_flags;
 static int night_time(void){return story&&story<MORNING;}
 static int group,variant,camx,camy,lasttx,lastty;
 #include "color.h"
@@ -95,7 +98,7 @@ static void clear(void){
     for(int j=0;j<64*28;j++) VD=0;
 }
 static void cell(int x,int y){vram(PLANE+128*y+2*x);}
-static void box(int x,int y,int w,int h){
+static COLD void box(int x,int y,int w,int h){
     for(int j=0;j<h;j++){
         cell(x,y+j);
         int a=UI+1+((!j)?0:(j==h-1?6:3));
@@ -103,10 +106,10 @@ static void box(int x,int y,int w,int h){
         VD=a+2;
     }
 }
-static void text(int x,int y,const char *s){
+static COLD void text(int x,int y,const char *s){
     cell(x,y);while(*s && x++<32)VD=UI|((unsigned)*s++&127);
 }
-static void number(int x,int y,unsigned n){
+static COLD void number(int x,int y,unsigned n){
     char temp[11]; char *p=&temp[10];*p=0;
     do{*--p='0'+(n%10);n/=10;}while(n);
     text(x,y,p);
@@ -178,7 +181,7 @@ static int count;
 static u16 sat[64][4];
 /* Fixed-size cache slots in Genesis VRAM. Keep residency tags in SVP DRAM. */
 #define CACHE ((volatile u16 *)0x420000)
-static void actor(unsigned id,int x,int y){
+static __attribute__((noinline)) void actor(unsigned id,int x,int y){
     while(id && count<64){
         const CastPose *s=poses+id;
         sprite_field_palette(s->pal);

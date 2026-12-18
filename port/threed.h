@@ -47,9 +47,9 @@ static void threed_say(unsigned id,int next){
 }
 
 /* Load one of the decoded US Sound Stone melodies (0 = Giant Step,
- * 1 = Lilliput Steps) into the HuC6280 and Z80 worker score pages. */
+ * 1 = Lilliput Steps, 2 = Milky Well) into the HuC6280 and Z80 pages. */
 static void threed_load_melody(int which){
-    which=which?1:0;
+    if(which<0||which>2)which=0;
     active_melody=which;
     const u8 *src=(const u8 *)(THREED_BASE+THREED_MELODY_OFF+(u32)which*936u);
     for(int i=0;i<156;i++)PCERAM(0x0600+i)=src[i];
@@ -66,7 +66,7 @@ static void threed_load_melody(int which){
 }
 
 /* Draw a linked multi-piece pose from threed.bin. Cache tag 0x3000..0x30ff. */
-static void threed_pose(unsigned id,int wx,int wy){
+static __attribute__((noinline)) void threed_pose(unsigned id,int wx,int wy){
     int px=wx-camx,py=wy-camy;
     if(px < -48||px>304||py < -48||py>288)return;
     while(id&&count<64){
@@ -345,7 +345,7 @@ static int threed_goal(void){
     }else{
         location=LAND_THREED;
         if(!(threed_flags&TF_HONEY)){dir=0;land(5408,9624);}
-        else{dir=4;land(5536,9008);}
+        else{story=JEFF_CRASH;dir=0;land(5960,8600);}
     }
     return 1;
 }

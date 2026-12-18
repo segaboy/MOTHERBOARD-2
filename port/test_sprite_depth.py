@@ -21,7 +21,8 @@ from verify import controls, replay
 from world import US_DIGEST, decompress
 
 GROUPS = (2, 1, 3, 474, 202, 199, 450, 448, 449, 432, 451, 452, 31, 37,
-          453, 48, 49, 434, 454, 206, 213, 455, 62, 76, 458)
+          453, 48, 49, 434, 454, 206, 213, 455, 62, 76, 458,
+          215, 223, 231, 456, 245, 457)
 
 
 def capture(game, root, label, entry, *, source=False, keys=(), ms=950, position=None):
@@ -90,7 +91,7 @@ def opponent(rom, group):
     name = ''.join(chr(k-48) for k in rom[record+1:record+26] if k)
     index = unpack_from('<H', rom, record+28)[0]
     pointer, shape = unpack_from('<IB', rom, 0xe62ee+5*(index-1))
-    nx, ny = {1: (1, 1), 3: (1, 2), 4: (2, 2)}[shape]
+    nx, ny = {1: (1, 1), 3: (1, 2), 4: (2, 2), 5: (4, 2)}[shape]
     data = decompress(rom, pointer-0xc00000, nx*ny*512)
     bits = np.unpackbits(np.frombuffer(data, np.uint8)).reshape(ny, nx, 4, 4, 2, 8, 2, 8)
     planes = bits.transpose(0, 2, 5, 1, 3, 7, 4, 6).reshape(ny*32, nx*32, 4)

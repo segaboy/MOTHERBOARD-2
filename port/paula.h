@@ -67,7 +67,7 @@ static void paula_say(unsigned id,int next){
 }
 
 /* Draw a pose from paula.bin at world (wx, wy). Cache tag 0x5000..0x507f. */
-static void paula_pose(unsigned id,int wx,int wy){
+static __attribute__((noinline)) void paula_pose(unsigned id,int wx,int wy){
     int px=wx-camx,py=wy-camy;
     if(count>=64||px < -24||px>280||py < -24||py>264)return;
     const CastPose *s=PAULA_POSES+id;

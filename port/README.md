@@ -1,16 +1,17 @@
 # MOTHERBOARD 2 | Player guide
 
 
-Windows x64 build 0.11 for a BootHush Genesis + TurboGrafx-16 mainboard.
+Windows x64 build 0.12 for a BootHush Genesis + TurboGrafx-16 mainboard.
 
-**Start with Lilliput-Steps.cmd** to jump straight outside Lilliput Steps Cave
-with Ness and Paula, Giant Step recorded and Everdred's $10,000 Wad of bills
-ready. Press **E**, then **F** for the next objective, or walk right into the
-cave. **Happy-Happy.cmd**, **Road-to-Twoson.cmd** and **Twoson.cmd** remain
-available with their own saves; finishing Happy-Happy Village and collecting
-Everdred's Wad of bills continues seamlessly into Lilliput Steps, Chaos Theater
-and Threed. Old saves work in the corresponding launcher. The original opening
-remains available through Play.cmd.
+**Start with Saturn-Valley.cmd** to jump straight to Threed Graveyard beside
+the crashed Sky Runner with Ness, Paula, Giant Step, Lilliput Steps and the
+Jar of Fly Honey ready. Press **E**, then **F** for the next objective, or talk
+to **Jeff** to form a 3-hero party. **Lilliput-Steps.cmd**, **Happy-Happy.cmd**,
+**Road-to-Twoson.cmd** and **Twoson.cmd** remain available with their own saves;
+finishing Threed's Boogey Tent and collecting the Jar of Fly Honey continues
+seamlessly into Jeff's Sky Runner, Saturn Valley, Master Belch and Milky Well.
+Old saves work in the corresponding launcher. The original opening remains
+available through Play.cmd.
 
 **Run Sprite-Viewer.cmd to compare 21 sprites.** Both sides use the
 same enlarged tiles. The left shows the SNES palette and the right shows
@@ -46,8 +47,8 @@ an existing Town Map save.
 
 ## Compare the battle motion
 
-- **Battle-Viewer.cmd** starts with Starman Junior and runs the same background code as combat. **Left / Right** cycle twenty-five encounters. **F** adds or removes the enemies.
-- **R** switches between alternating and simultaneous distortion updates on Starman Junior, Titanic Ant, Frank, Frankystein Mark II, Cop, Captain Strong, Everdred, Insane Cultist, Mondo Mole and Boogey Tent. Watch the red stripes in Starman Junior, the crossing bands in Frankystein, Mondo Mole's crossing vertical and horizontal layers, or the dual vertical waves on Everdred and Boogey Tent. The switch keeps both effects moving at their original speed. Each label disappears after two seconds.
+- **Battle-Viewer.cmd** starts with Starman Junior and runs the same background code as combat. **Left / Right** cycle thirty-one encounters. **F** adds or removes the enemies.
+- **R** switches between alternating and simultaneous distortion updates on Starman Junior, Titanic Ant, Frank, Frankystein Mark II, Cop, Captain Strong, Everdred, Insane Cultist, Mondo Mole, Boogey Tent, Foppy, Slimy Little Pile, Master Belch and Trillionage Sprout. Watch the interlaced bubbling layers on Master Belch and Slimy Little Pile, Mondo Mole's crossing vertical and horizontal layers, or the dual vertical waves on Everdred and Boogey Tent. The switch keeps both effects moving at their original speed. Each label disappears after two seconds.
 - **E** shows or hides help in the viewer. In a real fight, **E** hides the command windows until the next button press. **R** also switches cadence in dual-layer fights.
 - The six single-layer scenes already update their distortion every tick. Their palette timing, alternation of odd rows, vertical warp and letterbox windows come from their respective cartridge records.
 - These scenes contain moving stripes, spinning shapes and changing colors. The reduced-flash opening option does not suppress battle motion.
@@ -63,7 +64,7 @@ Open the game folder created by the build. Leave the two lock files, images and 
 * Choose an empty slot, text speed, sound and window flavor. F advances each question. For the default names, press F to bring up the keyboard, Up to highlight Don't Care, F to pick a suggestion, then E to accept. R accepts one suggested name immediately. Let each character walk off before starting the next name. Confirm Yep to begin the Onett flyovers. After the meteor, movement becomes available automatically.
 
 * **First-Night.cmd** starts in Ness's bedroom. Walk left to leave, keep going left through the hall, then release when you get downstairs. Walk a little south and head right to Mom. Press F. Check the objective in the menu at any time. R positions Ness near the current objective. Let him settle for a moment before pressing F.
-* **Onett.cmd** opens daytime exploration. Use E and choose Teleport for 25 destinations, or Battle for twenty-five opponents. R goes straight into a fight.
+* **Onett.cmd** opens daytime exploration. Use E and choose Teleport for 25 destinations, or Battle for thirty-one opponents. R goes straight into a fight.
 * **Homecoming.cmd** starts at the hill with a separate save. To reach the next conversation quickly, press R, wait for Ness to stop, then press F. Use the arrows to choose Yes or No and F to confirm. Space skips ahead to a question and waits for your answer.
 
 | Action | Keyboard | XInput |
@@ -121,11 +122,19 @@ The first night follows a shortened route through Mom, Pokey, the knock at the d
 2. Step into **Lilliput Steps** behind Mondo Mole to record the **second Sound Stone melody**. Open **E → Keepsakes** to see both glowing Sanctuary icons (`Left` replays 01 Giant Step; `Right` replays 02 Lilliput Steps).
 3. Return to Twoson's **Chaos Theater**. Visit **Lucky** and **Gorgeous** backstage, then speak to manager **Mr. Poochyfud** to pay off the Runaway Five's $10,000 debt with Everdred's **Wad of bills**.
 4. Step outside Chaos Theater and talk to **Lucky** beside the **Runaway Five Tour Bus** to ride through the **Ghost Tunnel** into **Threed**.
-5. In **Threed**, rest at the **Threed Sunset Hotel** ($60 for a full party heal), watch out for **Trick or Trick Kid** and **Zombie Dog** patrols, and confront the haunted **Boogey Tent** in southern Threed. After defeating it, check the trash can behind it for the **Jar of Fly Honey**. Master Belch, Saturn Valley and later chapters are still to come.
+5. In **Threed**, rest at the **Threed Sunset Hotel** ($60 for a full party heal), watch out for **Trick or Trick Kid** and **Zombie Dog** patrols, and confront the haunted **Boogey Tent** in southern Threed. After defeating it, check the trash can behind it for the **Jar of Fly Honey**.
+
+## Jeff, Saturn Valley, Master Belch and Milky Well
+
+1. **Saturn-Valley.cmd** starts in Threed Graveyard beside the crashed **Sky Runner** with a separate save (`Saturn-Valley.bhs`). Talk to **Jeff** to recruit him as your third playable party member — he follows behind Ness and Paula in an 8-direction 3-hero conga line and fights with **Shoot**, **Bottle Rockets**, **Spy** and **Snack** on a third live rolling HP reel.
+2. Travel to **Saturn Valley** to visit **Dr. Saturn** (free full 3-party heal and Bottle Rocket refill) and learn the secret password behind Grapefruit Falls (*"Wait three minutes"*) from Mr. Saturn inside the west cave.
+3. Visit the hidden alcove behind **Grapefruit Falls**, wait patiently when asked for the password, and enter **Master Belch's Base**. Foppy and Slimy Little Pile patrol the factory.
+4. Confront **Master Belch** (`128×64` boss sprite over dual-layer interlaced bubbling slime!). Toss the **Jar of Fly Honey** (`Fly Honey` on Ness's turn) to entrance Master Belch so he gobbles it instead of burping slime and healing himself!
+5. Emerge onto Saturn Valley's upper ledge, rest in the free **Hot Springs**, enter **Milky Well Cave**, defeat **Trillionage Sprout** (weak to Paula's **PSI Freeze**!), and step up to the **Milky Well** spring to record the **third Sound Stone melody**. Open **E → Keepsakes** (`Left` = 01 Giant Step, `Right` = 02 Lilliput Steps, `Down` = 03 Milky Well) to view all three glowing Sanctuary icons. Dusty Dunes Desert, Fourside and later chapters are still to come.
 
 ## Saves
 
-The opening launchers share three slots inside the 2 KiB save Opening.bhs. Select a used slot for Continue, Copy, Delete or settings. The eight chapter shortcuts keep separate 256-byte saves named Onett.bhs, First-Night.bhs, Homecoming.bhs, Giant-Step.bhs, Road-to-Twoson.bhs, Twoson.bhs, Happy-Happy.bhs and Lilliput-Steps.bhs. Use Esc to save before closing the console. A session ends after 55 minutes of guest time or a one-hour host timeout. In-progress battles and dialogue resume in the field. SNES saves are incompatible. Extract this build to its own folder. To resume a 0.5 through 0.10 game, copy the matching .bhs file after closing the old game. Keep the original as a backup.
+The opening launchers share three slots inside the 2 KiB save Opening.bhs. Select a used slot for Continue, Copy, Delete or settings. The nine chapter shortcuts keep separate 256-byte saves named Onett.bhs, First-Night.bhs, Homecoming.bhs, Giant-Step.bhs, Road-to-Twoson.bhs, Twoson.bhs, Happy-Happy.bhs, Lilliput-Steps.bhs and Saturn-Valley.bhs. Use Esc to save before closing the console. A session ends after 55 minutes of guest time or a one-hour host timeout. In-progress battles and dialogue resume in the field. SNES saves are incompatible. Extract this build to its own folder. To resume a 0.5 through 0.11 game, copy the matching .bhs file after closing the old game. Keep the original as a backup.
 
 ## Picture
 
@@ -181,11 +190,11 @@ The physical consoles alone do not have this connection. Use the included
 BootHush executable. The .bhm describes the board. The guest images and
 the paired mixer in the emulator implement this release.
 
-The first two Sound Stone melodies use the US cartridge's note, vibrato and pitch data. The Genesis FM
+The first three Sound Stone melodies use the US cartridge's note, vibrato and pitch data. The Genesis FM
 lead is answered by a TurboGrafx wavetable echo, while the 68000 dynamically loads the chosen
 melody's six score pages into HuC6280 and Z80 RAM on demand. The breath sound is an
 approximation. The playback screen uses layers 228 and 229 and the original
-Sanctuary graphics, lighting up both recorded icons.
+Sanctuary graphics, lighting up all three recorded icons.
 
 ## Inside the panel
 

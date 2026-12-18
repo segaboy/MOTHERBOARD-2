@@ -100,10 +100,11 @@ _STONE_END = 155
 
 
 def sanctuary_melody(rom, index=0):
-    """Reduce US Sound Stone melodies (pack $9D chunks 1..2) to worker pages.
+    """Reduce US Sound Stone melodies (pack $9D chunks 1..3) to worker pages.
 
-    Index 0 is Giant Step ($4900); index 1 is Lilliput Steps ($4AE0).
-    Both use SPC voices 0 (lead flute), 6 (delayed echo) and 7 (breath).
+    Index 0 is Giant Step ($4900); index 1 is Lilliput Steps ($4AE0);
+    index 2 is Milky Well ($4CC0).
+    All use SPC voices 0 (lead flute), 6 (delayed echo) and 7 (breath).
     Offsets apply to the verified US image only.
     """
     from hashlib import sha256
@@ -121,6 +122,11 @@ def sanctuary_melody(rom, index=0):
         off, expect_dst, tempo_at = 0x2cf795, 0x4ae0, 24
         v0 = (0x2e, 0x3b, 0x29, 0, 0x1b)
         v6 = (0x104, 0x10c, 0xfc, 0x102, 0x101)
+        breaths = ((0, 48, 5), (48, 48, 9))
+    elif index == 2:
+        off, expect_dst, tempo_at = 0x2cf8ba, 0x4cc0, 24
+        v0 = (0x2e, 0x3b, 0x29, 0, 0x1b)
+        v6 = (0x108, 0x113, 0x101, 0x106, 0xfb)
         breaths = ((0, 48, 5), (48, 48, 9))
     else:
         raise ValueError(f'Unsupported Sound Stone melody index {index}')

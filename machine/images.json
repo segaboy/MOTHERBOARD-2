@@ -3,7 +3,7 @@
   "images": [
     {
       "path": "m68000.bin",
-      "sha256": "01099a24c1f8b8332f9dd0121c2e77a8001dadb124b563e6175bcd68234a58cd",
+      "sha256": "5e6e8061890e326dd8be02fb84bb7875a56f6f360b66d40ed70f48fd0f8da9f9",
       "target_id": "genesis.boot_rom_128k"
     },
     {

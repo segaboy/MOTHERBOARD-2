@@ -18,7 +18,8 @@ from world import US_DIGEST, _graphic, decompress
 _GROUPS = (2, 1, 3, 474, 202, 199, 450, 448, 449, 432,
            451, 452, 31, 37,  # Cop, Captain Strong, mushroom, Cranky Lady
            453, 48, 49, 434, 454,  # Everdred, Territorial Oak, Spinning Robo, Insane Cultist, Mr. Carpainter
-           206, 213, 455, 62, 76, 458)  # Mole Playing Rough, Mighty Bear, Mondo Mole, Trick or Trick Kid, Zombie Dog, Boogey Tent
+           206, 213, 455, 62, 76, 458,  # Mole Playing Rough, Mighty Bear, Mondo Mole, Trick or Trick Kid, Zombie Dog, Boogey Tent
+           215, 223, 231, 456, 245, 457)  # Urban Zombie, Foppy, Slimy Little Pile, Master Belch, Tough Mobile Sprout, Trillionage Sprout
 
 
 def _word(rom, pos):
@@ -34,7 +35,7 @@ def _pointer(rom, pos):
 
 def _enemy(rom, group):
     roster = _pointer(rom, 0x10c60d + group*8)
-    if rom[roster] != 1 or (rom[roster+3] != 255 and group != 450):
+    if rom[roster] != 1 or (rom[roster+3] != 255 and group not in (450, 215, 245, 456, 457)):
         raise ValueError('Expected a single-opponent battle')
     eid = _word(rom, roster+1)
     record = 0x159589 + 94*eid
@@ -192,6 +193,7 @@ def _stones(rom):
     for frame in range(4):
         append(320 + 2*frame, 2, 2)
     append(rom[0x4ac8c] + 128, 4, 3)  # Lit Sanctuary #2 (Lilliput Steps) icon
+    append(rom[0x4ac8d] + 128, 4, 3)  # Lit Sanctuary #3 (Milky Well) icon
     return body, tones, positions, colors
 
 
@@ -199,41 +201,53 @@ def export(rom, output_header_path):
     if len(rom)==0x300200:rom=rom[512:]
     if hashlib.sha256(rom).hexdigest()!=US_DIGEST:
         raise ValueError("Battle assets require US EarthBound")
-    data=bytearray()
+    # Reserve the front of battle.bin for the big-endian Battle[BATTLE_COUNT]
+    # table so encounter metadata never occupies the 128 KiB 68000 boot ROM.
+    battle_stride = 212
+    data=bytearray(len(_GROUPS) * battle_stride)
     offsets={}
-    def store(block):
+    def store(block, align=4):
         block=bytes(block)
         if block not in offsets:
+            pad = (-len(data)) % align
+            if pad:
+                data.extend(bytes(pad))
             offsets[block]=len(data)
             data.extend(block)
         return offsets[block]
     def seq(items):
         return '{'+','.join(map(str,items))+'}'
-    def layer(number,md):
-        if not number:return '{0}'
+    def layer_raw(number,md):
+        if not number:
+            return (0,0,0,0, 0,0,0,0,0,0,0,0, 0,0, ((0,0,0,0,0),(0,0,0,0,0)))
         field,colors,c=_layer(rom,number)
         if max(field)>=(1<<c[2]):raise ValueError('Unexpected tile bank')
         image=_art(field,md)
         if len(image)>(0x7800 if md else 0xa100):raise ValueError('Out of tile space')
         palette,steps=_palette(c,colors,md)
-        # Each selected layer uses one wave, either indefinite or cycling
-        # back to its authored phase (e.g. police layer 184 at tick 481).
-        # Support 8.8 fixed-point row steps (e.g. Carpainter layer 278).
         d=rom[0xaf708+c[13]*17:0xaf719+c[13]*17]
         if any(d[i] for i in (5,*range(8,14),15,16)) or any(c[14:]):
             raise ValueError('Dynamic distortion program needs an extended decoder')
-        if md and d[2] not in (0,1,3):
-            raise ValueError('Plane B requires standard horizontal or vertical waves')
+        if md and d[2] not in (0,1,2,3,4):
+            raise ValueError('Plane B requires supported horizontal or vertical waves')
         sine=struct.unpack_from('<256b',rom,0xb425)
         wave=bytes((s*d[6]//256)&255 for s in sine)
         if any(c[11:13]):raise ValueError('Additional scroll track')
-        tracks=[seq(struct.unpack_from('<Hhhhh',rom,0xaf258+i*10)) if i else '{0}' for i in c[9:11]]
-        return seq((store(image),len(image),store(palette),store(wave),
-                    c[8],steps,1<<c[2],d[2],d[7],d[14],int(c[10]!=0),
-                    _word(d,3),_word(d,0),seq(tracks)))
-    entries=[]
+        tracks=tuple(struct.unpack_from('<Hhhhh',rom,0xaf258+i*10) if i else (0,0,0,0,0) for i in c[9:11])
+        return (store(image),len(image),store(palette),store(wave),
+                c[8],steps,1<<c[2],d[2],d[7],d[14],int(c[10]!=0),0,
+                _word(d,3),_word(d,0),tracks)
+    def pack_raster(r):
+        t0, t1 = r[14]
+        return struct.pack('>IIIIBBBBBBBBHH', *r[:14]) + struct.pack('>Hhhhh', *t0) + struct.pack('>Hhhhh', *t1)
+    def layer_c(number, md):
+        r = layer_raw(number, md)
+        if not number:
+            return '{0}'
+        tracks = seq([seq(t) for t in r[14]])
+        return seq((*r[:14], tracks))
     minion=_enemy(rom,199)
-    for group in _GROUPS:
+    for idx, group in enumerate(_GROUPS):
         name,stats,enemy,w,h,pixels=_enemy(rom,group)
         art=_sprite(pixels,w,h)
         tones=_sprite_tones(pixels,enemy,w,h)
@@ -253,19 +267,29 @@ def export(rom, output_header_path):
         primary,secondary=struct.unpack_from('<HH',rom,0xbd89a+group*4)
         style=rom[0x10c614+group*8]&3
         clip=0 if not style else (37+10*style)<<8 | (186-10*style)
-        entries.append(seq(('"'+name+'"',*stats,eid,rate,item,'"'+drop+'"',
-            store(art),len(art),store(tones),w,h,clip,seq(enemy),seq(companions),
-            seq([layer(primary,False),layer(secondary,True)]))))
+        rec = (
+            struct.pack('>II', store(name.encode('ascii') + b'\0', 1), store(drop.encode('ascii') + b'\0', 1))
+            + struct.pack('>8H', *stats)
+            + struct.pack('>4H', eid, rate, item, 0)
+            + struct.pack('>III', store(art), len(art), store(tones))
+            + struct.pack('>4H', w, h, clip, 0)
+            + struct.pack('>16H', *enemy)
+            + struct.pack('>16H', *companions)
+            + pack_raster(layer_raw(primary, False))
+            + pack_raster(layer_raw(secondary, True))
+        )
+        assert len(rec) == battle_stride
+        data[idx*battle_stride:(idx+1)*battle_stride] = rec
     # The 4bpp playback scene selects the second artwork as main.
-    stone=seq([layer(229,False),layer(228,True)])
+    stone=seq([layer_c(229,False),layer_c(228,True)])
     pixels,tones,xy,inks=_stones(rom)
-    if len(pixels)!=160*32 or len(tones)!=160*16:
+    if len(pixels)!=176*32 or len(tones)!=176*16:
         raise ValueError('Invalid Sound Stone sprites')
     positions=seq([seq(a) for a in xy])
     bank=store(pixels)
     tone_bank=store(tones)
     colors=seq(seq(row) for row in inks)
-    if len(data)>0x80000: raise ValueError('Battle data exceeds 512 KiB ROM bank')
+    if len(data)>0xe0000: raise ValueError('Battle data exceeds 896 KiB ROM bank')
     header = """/* Generated from the US cartridge. Offsets are relative to BATTLE_BASE. */
 #ifndef PHASE_BATTLE_H
 #define PHASE_BATTLE_H
@@ -277,29 +301,33 @@ typedef struct {
 } Drift;
 typedef struct {
     uint32_t art,size,colors,wave;
-    uint8_t delay,period,pens,style,speed,accel,paired;
+    uint8_t delay,period,pens,style,speed,accel,paired,pad;
     uint16_t frequency,wave_duration;
     Drift track[2];
 } Raster;
 typedef struct {
-    const char *name;
+    uint32_t name,item_name;
     uint16_t hp,pp,exp,money,level,offense,defense,speed;
-    uint16_t enemy_id,drop_rate,item;
-    const char *item_name;
+    uint16_t enemy_id,drop_rate,item,pad;
     uint32_t art,size,tones;
-    uint16_t w,h,clip;
+    uint16_t w,h,clip,pad2;
     uint16_t palette[16],companions[16];
     Raster layers[2];
 } Battle;
+_Static_assert(sizeof(Drift)==10 && sizeof(Raster)==48 && sizeof(Battle)==212, "Battle ABI");
 static const Raster stone_layers[2] = %s;
 static const uint8_t stone_xy[8][2] = %s;
-#define STONE_ART (BATTLE_BASE+%d)
-#define STONE_TONES (BATTLE_BASE+%d)
+#define STONE_ART (BATTLE_BASE+%dUL)
+#define STONE_TONES (BATTLE_BASE+%dUL)
 static const uint16_t stone_rgb555[4][16] = %s;
-static const Battle BATTLES[BATTLE_COUNT] = {
-""" % (len(entries),stone,positions,bank,tone_bank,colors) + ',\n'.join(entries) + """
-};
-/* Physical hits take the roll closest to 128, then apply +/-25% variance.
+#define BATTLES ((const Battle *)BATTLE_BASE)
+static inline const char *battle_name(const Battle *b) {
+    return (const char *)(BATTLE_BASE + b->name);
+}
+static inline const char *battle_item(const Battle *b) {
+    return (const char *)(BATTLE_BASE + b->item_name);
+}
+/* Physical hits take the roll closest to 128, then apply +/-25%% variance.
    Inputs are the small attack and defense stats for the opening encounters. */
 static inline unsigned battle_bash(unsigned offense, unsigned defense,
                                    uint8_t roll1, uint8_t roll2) {
@@ -316,6 +344,6 @@ static inline int battle_dodge(unsigned attacker_speed, unsigned target_speed,
     return roll + attacker_speed < 2u * target_speed;
 }
 #endif
-"""
+""" % (len(_GROUPS),stone,positions,bank,tone_bank,colors)
     Path(output_header_path).write_text(header, encoding='ascii')
     return bytes(data)

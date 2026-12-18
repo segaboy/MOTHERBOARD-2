@@ -3,7 +3,7 @@
 #pragma once
 #include "giant_geo.h"
 
-static void giant_pose(unsigned id,int wx,int wy){
+static __attribute__((noinline)) void giant_pose(unsigned id,int wx,int wy){
     int px=wx-camx,py=wy-camy;
     if(count>=64||px < -16||px>272||py < -16||py>248)return;
     const CastPose *s=&giant_poses[id];
