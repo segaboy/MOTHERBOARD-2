@@ -4,6 +4,7 @@
 #define DIALOGUE_BASE 0x9c4000UL
 #define PAULA_BASE 0x600000UL
 #define SATURN_BASE 0x6d8000UL
+#define FOURSIDE_BASE 0x6e0000UL
 #define THREED_BASE 0x7e8000UL
 #define BATTLE_BASE 0xf20000UL
 #define NIGHT_BASE 0x9e0000UL
@@ -20,7 +21,7 @@
 typedef uint8_t u8;
 typedef uint16_t u16;
 typedef uint32_t u32;
-#define COLD __attribute__((noinline,optimize("Os")))
+#define COLD __attribute__((noinline,optimize("Os","no-tree-loop-distribute-patterns")))
 #define B(addr) (*(volatile u8 *)(addr))
 #define W(addr) (*(volatile u16 *)(addr))
 #define L(addr) (*(volatile u32 *)(addr))
@@ -71,8 +72,10 @@ enum {MOM=1,HILL,HOME,KNOCK,CHANGE,CALL,PICKY,BUZZ,VISITOR,RETURN_SONS,
       SUMMONED,COP_ONE,COP_TWO,COP_THREE,COP_FOUR,STRONG,RADIO_CALL,ROAD_OPEN,SOUTH_ROAD,TWOSON,
       PARK_CALL,PENCIL_KIT,VALLEY_PATH,HAPPY_VILLAGE,CABIN_BADGE,CABIN_KEY,PAULA_SAVED,PAULA_HOME,
       LILLIPUT_CAVE,MONDO_CLEAR,CHAOS_DEBT,BUS_READY,THREED_TOWN,THREED_TENT_CLEAR,
-      JEFF_CRASH,SATURN_VISIT,WATERFALL_KEY,BELCH_BASE,BELCH_CLEAR,MILKY_CLEAR,MILKY_SONG};
-static int story,paula_flags,threed_flags,saturn_flags;
+      JEFF_CRASH,SATURN_VISIT,WATERFALL_KEY,BELCH_BASE,BELCH_CLEAR,MILKY_CLEAR,MILKY_SONG,
+      DESERT_MINE,DESERT_DIAMOND,FOURSIDE_TOPOLLA,DEPT_BLACKOUT,
+      MOONSIDE_ENTER,MONOTOLI_TOWER,MONOTOLI_RESCUE,FOURSIDE_CLEAR};
+static int story,paula_flags,threed_flags,saturn_flags,fourside_flags;
 static int night_time(void){return story&&story<MORNING;}
 static int group,variant,camx,camy,lasttx,lastty;
 #include "color.h"

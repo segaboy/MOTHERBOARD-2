@@ -1,4 +1,4 @@
-# Building MOTHERBOARD 2 v0.12 on BootHush
+# Building MOTHERBOARD 2 v0.13 on BootHush
 
 This source package includes the Genesis and TurboGrafx-16 guest programs, a machine definition pinned to upstream BootHush v18, the offline SNES measurement tools and the tests. To play an assembled copy, see [the controls and scope of the port](port/README.md).
 

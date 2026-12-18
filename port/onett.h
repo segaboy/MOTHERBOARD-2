@@ -25,7 +25,11 @@ static const char *const goals[]={
     "Meet Jeff at the Sky Runner","Ask Mr. Saturn for password",
     "Wait at Grapefruit Falls","Face Master Belch in his base",
     "Enter Milky Well cave","Record Milky Well melody",
-    "Explore Saturn Valley"};
+    "Explore Saturn Valley",
+    "Clear the Dusty Dunes mine","Meet George on the desert road",
+    "Pay Topolla Theater debt","Enter Fourside Dept. Store",
+    "Check behind Jackie's Cafe","Enter the Monotoli Building",
+    "Rescue Paula on the 48th floor","Explore Fourside"};
 static void bike_event(int event);
 static void bike_park(void);
 static int twoson_goal(void);
@@ -79,6 +83,17 @@ static int jeff_maxhp(void);
 static int jeff_max_rockets(void);
 static void jeff_heal(void);
 static void party_full_heal(void);
+static int fourside_goal(void);
+static int fourside_asks(int event);
+static void fourside_event(int event);
+static void fourside_load(void);
+static void fourside_save(void);
+static void fourside_reset(void);
+static void fourside_start(void);
+static int fourside_visible(int n);
+static void fourside_events(void);
+static void fourside_result(void);
+static int fourside_door(const AtlasDoor *d);
 static void road_goal(void);
 static void road_events(void);
 static void road_event(int event);
@@ -109,6 +124,7 @@ static COLD void goal(void){
         {7584,360},{7664,328},{2008,128},{2088,168},{2552,524},
         {7056,868},{7096,872},{7368,872},{2640,392},{7984,472},{1592,1616}};
     if(!story)return;
+    if(story>=DESERT_MINE&&fourside_goal())return;
     if(story>=JEFF_CRASH&&saturn_goal())return;
     if(story>=LILLIPUT_CAVE&&threed_goal())return;
     if(story>=PARK_CALL&&paula_goal())return;
@@ -124,7 +140,7 @@ static COLD void goal(void){
 }
 static int visible(int n){
     if(story>=TOWN_MAP&&(n==209||n==147))return 0;
-    if(!night_time())return road_visible(n)&&paula_visible(n)&&threed_visible(n)&&saturn_visible(n);
+    if(!night_time())return road_visible(n)&&paula_visible(n)&&threed_visible(n)&&saturn_visible(n)&&fourside_visible(n);
     if(n==47&&story>=PICKY)return 0;
     if(n==44||n==45)return !performance&&story>=RETURN_SONS;
     if(n==46)return story==FAREWELL;
@@ -139,7 +155,7 @@ static int visible(int n){
     return !NIGHT_OPTIONAL(n);
 }
 static void party(void){
-    if(paula_in_party()){paula_follower();saturn_follower();return;}
+    if(paula_in_party()||jeff_in_party()){paula_follower();saturn_follower();return;}
     if(!story||story>=FAREWELL||performance)return;
     int dist=0;
     for(int who=0;who<3;who++){
@@ -178,6 +194,7 @@ static COLD void next_event(void){
     if(a==22){pending=23;say(night_event(3));return;}
     if(a==23){pending=VISITOR;say(night_event(4));return;}
     if(a==24){boss=1;hp=maxhp();pp=10;fight(3);return;}
+    if(a>=210){fourside_event(a);return;}
     if(a>=180){saturn_event(a);return;}
     if(a>=150){threed_event(a);return;}
     if(a>=120){paula_event(a);return;}
@@ -196,7 +213,7 @@ static COLD void next_event(void){
 }
 static void events(void){
     if(!story||mode!=WALK||wake||cool||performance)return;
-    if(story>=TWOSON){road_events();paula_events();threed_events();saturn_events();return;}
+    if(story>=TWOSON){road_events();paula_events();threed_events();saturn_events();fourside_events();return;}
     if(story>=GIANT_SONG){road_events();return;}
     if(story>=TOWN_MAP){giant_events();return;}
     if(story>=RETURN_SONS){chapter_trigger();return;}

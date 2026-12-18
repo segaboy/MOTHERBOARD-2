@@ -35,7 +35,7 @@ static void saturn_reset(void){
     saturn_flags=0;jeff_hp=0;jeff_rockets=0;jeff_xp=0;
     saturn_met=0;belch_honey=0;
 }
-static void saturn_start(void){
+static COLD void saturn_start(void){
     story=JEFF_CRASH;location=LAND_THREED;
     x=5960;y=8600;dir=0;
     xp=14500;cash=950;victories=24;
@@ -101,7 +101,7 @@ static void saturn_actor(unsigned who,int wx,int wy,int facing,int phase){
 }
 static void saturn_follower(void){
     if(!jeff_in_party()||performance)return;
-    int k=(head+80-34)%80;
+    int k=(head+80-(paula_in_party()?34:17))%80;
     if(trailx[k]==x&&traily[k]==y)return;
     saturn_pose(saturn_jeff_poses[((traildir[k]&7u)<<1)|((motion>>3)&1u)],trailx[k],traily[k]);
 }
@@ -172,7 +172,7 @@ static int saturn_door(const AtlasDoor *d){
     return 0;
 }
 
-static int saturn_check(int dx,int dy){
+static COLD int saturn_check(int dx,int dy){
     if(story<THREED_TENT_CLEAR)return 0;
     int tx=x+dx,ty=y+dy;
     if(group==3&&variant==0&&(threed_flags&TF_HONEY)){
@@ -193,7 +193,7 @@ static int saturn_check(int dx,int dy){
     return saturn_patrol(28);
 }
 
-static int saturn_talk(int n){
+static COLD int saturn_talk(int n){
     if(story<THREED_TENT_CLEAR)return 0;
     if(n==712){saturn_say(ST_DRSATURN_ASK,SA_DRSATURN_ASK);return 1;}
     if(n==739){
@@ -233,7 +233,7 @@ static void saturn_events(void){
     saturn_patrol(14);
 }
 
-static void saturn_event(int event){
+static COLD void saturn_event(int event){
     switch(event){
     case SA_JEFF_JOIN:
         saturn_flags|=SF_JEFF;
@@ -264,7 +264,7 @@ static void saturn_event(int event){
     }
 }
 
-static void saturn_result(void){
+static COLD void saturn_result(void){
     int which=boss;
     if(!hp&&(!paula_in_party()||!paula_hp)&&(!jeff_in_party()||!jeff_hp)){
         party_full_heal();
@@ -283,7 +283,7 @@ static void saturn_result(void){
     }
 }
 
-static int saturn_goal(void){
+static COLD int saturn_goal(void){
     if(story<JEFF_CRASH)return 0;
     if(story==JEFF_CRASH){
         location=LAND_THREED;dir=0;land(5960,8600);
@@ -307,7 +307,7 @@ static int saturn_goal(void){
         if(group==6&&variant==5){dir=2;land(680,5312);}
         else{dir=0;land(7344,2328);}
     }else{
-        location=LAND_SATURN_VALLEY;dir=4;land(272,7776);
+        story=DESERT_MINE;location=LAND_DUSTY_DUNES_DESERT;dir=2;land(1280,10008);
     }
     return 1;
 }

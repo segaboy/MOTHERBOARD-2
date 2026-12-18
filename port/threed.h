@@ -26,7 +26,7 @@ static void threed_load(void){
 static void threed_save(void){
     B(0x5f00ee)=threed_flags;
 }
-static void threed_start(void){
+static COLD void threed_start(void){
     story=LILLIPUT_CAVE;location=LAND_TWOSON;
     x=4184;y=7712;dir=2;
     xp=6200;cash=10450;victories=20;
@@ -177,7 +177,7 @@ static int threed_door(const AtlasDoor *d){
     return 0;
 }
 
-static int threed_check(int dx,int dy){
+static COLD int threed_check(int dx,int dy){
     if(story<TWOSON)return 0;
     int tx=x+dx,ty=y+dy;
     if(group==6&&variant==4&&!(threed_flags&TF_MELODY2)&&
@@ -208,7 +208,7 @@ static int threed_check(int dx,int dy){
     return threed_patrol(28);
 }
 
-static int threed_talk(int n){
+static COLD int threed_talk(int n){
     if(story<TWOSON)return 0;
     if(n==451&&!(threed_flags&TF_MONDO)){
         threed_say(TT_MONDO,TH_MONDO_FIGHT);return 1;
@@ -248,7 +248,7 @@ static void threed_events(void){
     threed_patrol(14);
 }
 
-static void threed_event(int event){
+static COLD void threed_event(int event){
     switch(event){
     case TH_MONDO_FIGHT:boss=8;fight(21);break;
     case TH_POOCHY_ASK:
@@ -300,7 +300,7 @@ static void threed_step(void){
     }
 }
 
-static void threed_result(void){
+static COLD void threed_result(void){
     int which=boss;
     if(!hp&&(!paula_in_party()||!paula_hp)){
         hp=maxhp();pp=10;paula_heal();
@@ -321,7 +321,7 @@ static void threed_result(void){
     }
 }
 
-static int threed_goal(void){
+static COLD int threed_goal(void){
     if(story<LILLIPUT_CAVE)return 0;
     if(story==LILLIPUT_CAVE){
         location=LAND_TWOSON;

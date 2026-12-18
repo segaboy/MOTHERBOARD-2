@@ -25,7 +25,7 @@ static void daylight_exit(void){
     take_pan=smooth_fades;
     if(!take_pan)music(0);
 }
-static void chapter_line(int n){
+static COLD void chapter_line(int n){
     if(story>=TOWN_MAP&&n==209){giant_ant();return;}
     if(n==44&&story==RETURN_SONS){
         family_start=x;act(GATHER);return;
@@ -52,7 +52,7 @@ static int chapter_trigger(void){
     }
     return 0;
 }
-static void chapter_event(int event){
+static COLD void chapter_event(int event){
     switch(event){
     case SONS_LEAVE: act(RUN_UPSTAIRS);break;
     case MOTHER_SPEAKS:act(MOTHER);chapter_say(9,SEES_BUZZ);break;
@@ -83,6 +83,7 @@ static void show_question(void){
 static int asks_question(void){
     return (pending>=90&&pending<=92)||road_asks(pending)||twoson_asks(pending)||
            paula_asks(pending)||threed_asks(pending)||saturn_asks(pending)||
+           fourside_asks(pending)||
            pending==UNDERSTAND||pending==REPEAT_STORY||pending==LEND_MAP;
 }
 static void chapter_step(void){
@@ -189,11 +190,11 @@ static void snapshot(void){
     }
     flush_actors();photo_frame();
 }
-static void review_photo(void){
+static COLD void review_photo(void){
     scene_change();mode=MENU;sub=5;
     snapshot();
 }
-static void open_map(void){
+static COLD void open_map(void){
     scene_change();mode=MENU;sub=4;
     townmap_show(x,y);
 }

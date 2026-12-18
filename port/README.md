@@ -1,17 +1,19 @@
 # MOTHERBOARD 2 | Player guide
 
 
-Windows x64 build 0.12 for a BootHush Genesis + TurboGrafx-16 mainboard.
+Windows x64 build 0.13 for a BootHush Genesis + TurboGrafx-16 mainboard.
 
-**Start with Saturn-Valley.cmd** to jump straight to Threed Graveyard beside
-the crashed Sky Runner with Ness, Paula, Giant Step, Lilliput Steps and the
-Jar of Fly Honey ready. Press **E**, then **F** for the next objective, or talk
-to **Jeff** to form a 3-hero party. **Lilliput-Steps.cmd**, **Happy-Happy.cmd**,
+**Start with Fourside.cmd** to jump straight to Dusty Dunes Desert with the
+3-hero party (Ness, Paula and Jeff) and three Sound Stone melodies ready:
+defeat the Guardian Digger in the Gold Mine for George Montague's Diamond,
+pay off Miss Fake at Topolla Theater, face the Department Store blackout and
+Dept. Store Spook after Paula's abduction, shatter Evil Mani-Mani in neon
+Moonside, and storm the Monotoli Building to rescue Paula with the Runaway
+Five's help. **Saturn-Valley.cmd**, **Lilliput-Steps.cmd**, **Happy-Happy.cmd**,
 **Road-to-Twoson.cmd** and **Twoson.cmd** remain available with their own saves;
-finishing Threed's Boogey Tent and collecting the Jar of Fly Honey continues
-seamlessly into Jeff's Sky Runner, Saturn Valley, Master Belch and Milky Well.
-Old saves work in the corresponding launcher. The original opening remains
-available through Play.cmd.
+completing Milky Well Sanctuary #3 continues seamlessly into Dusty Dunes Desert
+and Fourside. Old saves work in the corresponding launcher. The original opening
+remains available through Play.cmd.
 
 **Run Sprite-Viewer.cmd to compare 21 sprites.** Both sides use the
 same enlarged tiles. The left shows the SNES palette and the right shows
@@ -47,8 +49,8 @@ an existing Town Map save.
 
 ## Compare the battle motion
 
-- **Battle-Viewer.cmd** starts with Starman Junior and runs the same background code as combat. **Left / Right** cycle thirty-one encounters. **F** adds or removes the enemies.
-- **R** switches between alternating and simultaneous distortion updates on Starman Junior, Titanic Ant, Frank, Frankystein Mark II, Cop, Captain Strong, Everdred, Insane Cultist, Mondo Mole, Boogey Tent, Foppy, Slimy Little Pile, Master Belch and Trillionage Sprout. Watch the interlaced bubbling layers on Master Belch and Slimy Little Pile, Mondo Mole's crossing vertical and horizontal layers, or the dual vertical waves on Everdred and Boogey Tent. The switch keeps both effects moving at their original speed. Each label disappears after two seconds.
+- **Battle-Viewer.cmd** starts with Starman Junior and runs the same background code as combat. **Left / Right** cycle thirty-eight encounters. **F** adds or removes the enemies.
+- **R** switches between alternating and simultaneous distortion updates on Starman Junior, Titanic Ant, Frank, Frankystein Mark II, Cop, Captain Strong, Everdred, Insane Cultist, Mondo Mole, Boogey Tent, Foppy, Slimy Little Pile, Master Belch, Trillionage Sprout and Robo-pump. Watch the interlaced bubbling layers on Master Belch and Slimy Little Pile, Mondo Mole's crossing vertical and horizontal layers, Robo-pump's dual Moonside waves, or the dual vertical waves on Everdred and Boogey Tent. The switch keeps both effects moving at their original speed. Each label disappears after two seconds.
 - **E** shows or hides help in the viewer. In a real fight, **E** hides the command windows until the next button press. **R** also switches cadence in dual-layer fights.
 - The six single-layer scenes already update their distortion every tick. Their palette timing, alternation of odd rows, vertical warp and letterbox windows come from their respective cartridge records.
 - These scenes contain moving stripes, spinning shapes and changing colors. The reduced-flash opening option does not suppress battle motion.
@@ -64,7 +66,7 @@ Open the game folder created by the build. Leave the two lock files, images and 
 * Choose an empty slot, text speed, sound and window flavor. F advances each question. For the default names, press F to bring up the keyboard, Up to highlight Don't Care, F to pick a suggestion, then E to accept. R accepts one suggested name immediately. Let each character walk off before starting the next name. Confirm Yep to begin the Onett flyovers. After the meteor, movement becomes available automatically.
 
 * **First-Night.cmd** starts in Ness's bedroom. Walk left to leave, keep going left through the hall, then release when you get downstairs. Walk a little south and head right to Mom. Press F. Check the objective in the menu at any time. R positions Ness near the current objective. Let him settle for a moment before pressing F.
-* **Onett.cmd** opens daytime exploration. Use E and choose Teleport for 25 destinations, or Battle for thirty-one opponents. R goes straight into a fight.
+* **Onett.cmd** opens daytime exploration. Use E and choose Teleport for 25 destinations, or Battle for thirty-eight opponents. R goes straight into a fight.
 * **Homecoming.cmd** starts at the hill with a separate save. To reach the next conversation quickly, press R, wait for Ness to stop, then press F. Use the arrows to choose Yes or No and F to confirm. Space skips ahead to a question and waits for your answer.
 
 | Action | Keyboard | XInput |

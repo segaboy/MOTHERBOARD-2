@@ -12,7 +12,7 @@ static void gallery_label(int col,int row,int bank,const char *label){
     cell(col,row);
     while(*label)VD=(bank<<13)|*label++;
 }
-static void gallery_draw(int index,int paper){
+static COLD void gallery_draw(int index,int paper){
     const Gallery *g=&gallery[index];
     static const u16 colors[]={(2<<6)|(2<<3)|3,(6<<6)|(6<<3)|6,0};
     palette(0,&colors[paper],1);
@@ -54,7 +54,7 @@ static void gallery_draw(int index,int paper){
     gallery_label(21,26,0,"F Backdrop");
     INFO(19)=index;INFO(20)=g->source;INFO(21)=g->mixed;
 }
-static void sprite_gallery(void){
+static COLD void sprite_gallery(void){
     mode=MENU;cinematic=0;camx=camy=0;
     VCE(6)=0;sprite_mode(0);exposure(0);
     /* Leave the BAT pointing at zero and use a flat VCE backdrop. */

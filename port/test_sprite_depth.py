@@ -22,7 +22,8 @@ from world import US_DIGEST, decompress
 
 GROUPS = (2, 1, 3, 474, 202, 199, 450, 448, 449, 432, 451, 452, 31, 37,
           453, 48, 49, 434, 454, 206, 213, 455, 62, 76, 458,
-          215, 223, 231, 456, 245, 457)
+          215, 223, 231, 456, 245, 457,
+          117, 459, 271, 460, 328, 461, 462)
 
 
 def capture(game, root, label, entry, *, source=False, keys=(), ms=950, position=None):

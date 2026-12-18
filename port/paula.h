@@ -19,7 +19,7 @@ enum {
 static int paula_hp,paula_pp,paula_xp,paula_extra,paula_met;
 static int actor_turn,battle_turn_no;
 
-static int paula_in_party(void){return (paula_flags&PF_JOINED)!=0;}
+static int paula_in_party(void){return (paula_flags&PF_JOINED)!=0&&(fourside_flags&136)!=8;}
 static int paula_level(void){
     int v=1;
     while(v<20&&(unsigned)paula_xp>=xp_table[v])++v;
@@ -33,7 +33,7 @@ static void paula_reset(void){
     paula_flags=0;paula_hp=0;paula_pp=0;paula_xp=0;paula_extra=0;paula_met=0;
     actor_turn=0;battle_turn_no=0;
 }
-static void paula_start(void){
+static COLD void paula_start(void){
     story=PARK_CALL;location=LAND_TWOSON;
     x=1360;y=6928;dir=0;
     xp=2400;cash=350;victories=12;
@@ -135,7 +135,7 @@ static void paula_cast(void){
     paula_patrol(0);
 }
 
-static int paula_check(int dx,int dy){
+static COLD int paula_check(int dx,int dy){
     if(story<TWOSON)return 0;
     int tx=x+dx,ty=y+dy;
     if(group==12&&variant==4&&mag(tx-EVERDRED_X)+mag(ty-EVERDRED_Y)<36){
@@ -165,7 +165,7 @@ static int paula_check(int dx,int dy){
     return paula_patrol(28);
 }
 
-static int paula_talk(int n){
+static COLD int paula_talk(int n){
     if(story<TWOSON)return 0;
     if(n==450&&!(paula_flags&PF_STATUE)){
         if(paula_flags&PF_ERASER)paula_say(PT_STATUE_ERASE,PL_STATUE_GONE);
@@ -213,7 +213,7 @@ static void paula_events(void){
     paula_patrol(14);
 }
 
-static void paula_event(int event){
+static COLD void paula_event(int event){
     switch(event){
     case PL_EVERDRED_FIGHT:boss=4;fight(14);break;
     case PL_ERASER_GET:
@@ -254,7 +254,7 @@ static void paula_event(int event){
     }
 }
 
-static void paula_result(void){
+static COLD void paula_result(void){
     int which=boss;
     if(!hp&&(!paula_in_party()||!paula_hp)){
         hp=maxhp();pp=10;
@@ -277,7 +277,7 @@ static void paula_result(void){
     }
 }
 
-static int paula_goal(void){
+static COLD int paula_goal(void){
     if(story<PARK_CALL)return 0;
     location=LAND_TWOSON;
     if(story==PARK_CALL){dir=6;land(7816,8136);}
