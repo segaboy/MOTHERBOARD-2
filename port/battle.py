@@ -21,7 +21,8 @@ _GROUPS = (2, 1, 3, 474, 202, 199, 450, 448, 449, 432,
            206, 213, 455, 62, 76, 458,  # Mole Playing Rough, Mighty Bear, Mondo Mole, Trick or Trick Kid, Zombie Dog, Boogey Tent
            215, 223, 231, 456, 245, 457,  # Urban Zombie, Foppy, Slimy Little Pile, Master Belch, Tough Mobile Sprout, Trillionage Sprout
            117, 459, 271, 460, 328, 461, 462,  # Skelpion, Guardian Digger, Scalding Coffee Cup, Dept. Store Spook, Robo-pump, Evil Mani-Mani, Clumsy Robot
-           330, 465, 344, 162, 463)  # Lesser Mook, Shrooom!, Starman, Even Slimier Little Pile, Plague Rat of Doom
+           330, 465, 344, 162, 463,  # Lesser Mook, Shrooom!, Starman, Even Slimier Little Pile, Plague Rat of Doom
+           467, 444, 468, 154, 469, 464)  # Kraken, Lethal Asp Hieroglyph, Guardian General, Hostile Elder Oak, Master Barf, Thunder and Storm
 
 
 def _word(rom, pos):
@@ -37,7 +38,7 @@ def _pointer(rom, pos):
 
 def _enemy(rom, group):
     roster = _pointer(rom, 0x10c60d + group*8)
-    if rom[roster] != 1 or (rom[roster+3] != 255 and group not in (450, 215, 245, 456, 457, 460, 162)):
+    if rom[roster] != 1 or (rom[roster+3] not in (0, 255) and group not in (450, 215, 245, 456, 457, 460, 162)):
         raise ValueError('Expected a single-opponent battle')
     eid = _word(rom, roster+1)
     record = 0x159589 + 94*eid

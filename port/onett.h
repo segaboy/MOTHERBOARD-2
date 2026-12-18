@@ -33,7 +33,11 @@ static const char *const goals[]={
     "Enter Rainy Circle cave","Record Rainy Circle melody",
     "Eat Magic Cake in Summers","Complete Mu and meet Poo",
     "Enter the Fourside Sewers","Record Magnet Hill melody",
-    "Sail from Summers to Scaraba"};
+    "Sail from Summers to Scaraba",
+    "Speak to Summers Sailor","Explore the Scaraba Pyramid",
+    "Cross the Deep Darkness","Cure the Tenda tribe's shyness",
+    "Enter Pink Cloud cave","Record Pink Cloud melody",
+    "Descend toward Lumine Hall"};
 static void bike_event(int event);
 static void bike_park(void);
 static int twoson_goal(void);
@@ -115,6 +119,17 @@ static int poo_level(void);
 static int poo_maxhp(void);
 static int poo_maxpp(void);
 static void poo_heal(void);
+static int scaraba_goal(void);
+static int scaraba_asks(int event);
+static void scaraba_event(int event);
+static void scaraba_load(void);
+static void scaraba_save(void);
+static void scaraba_reset(void);
+static void scaraba_start(void);
+static int scaraba_visible(int n);
+static void scaraba_events(void);
+static void scaraba_result(void);
+static int scaraba_door(const AtlasDoor *d);
 static void road_goal(void);
 static void road_events(void);
 static void road_event(int event);
@@ -145,6 +160,7 @@ static COLD void goal(void){
         {7584,360},{7664,328},{2008,128},{2088,168},{2552,524},
         {7056,868},{7096,872},{7368,872},{2640,392},{7984,472},{1592,1616}};
     if(!story)return;
+    if(story>=SCARABA_SAIL&&scaraba_goal())return;
     if(story>=WINTERS_LAB&&dalaam_goal())return;
     if(story>=DESERT_MINE&&fourside_goal())return;
     if(story>=JEFF_CRASH&&saturn_goal())return;
@@ -162,7 +178,7 @@ static COLD void goal(void){
 }
 static int visible(int n){
     if(story>=TOWN_MAP&&(n==209||n==147))return 0;
-    if(!night_time())return road_visible(n)&&paula_visible(n)&&threed_visible(n)&&saturn_visible(n)&&fourside_visible(n)&&dalaam_visible(n);
+    if(!night_time())return road_visible(n)&&paula_visible(n)&&threed_visible(n)&&saturn_visible(n)&&fourside_visible(n)&&dalaam_visible(n)&&scaraba_visible(n);
     if(n==47&&story>=PICKY)return 0;
     if(n==44||n==45)return !performance&&story>=RETURN_SONS;
     if(n==46)return story==FAREWELL;
@@ -218,6 +234,7 @@ static COLD void next_event(void){
     if(a==22){pending=23;say(night_event(3));return;}
     if(a==23){pending=VISITOR;say(night_event(4));return;}
     if(a==24){boss=1;hp=maxhp();pp=10;fight(3);return;}
+    if(a>=250){scaraba_event(a);return;}
     if(a>=240){dalaam_event(a);return;}
     if(a>=210){fourside_event(a);return;}
     if(a>=180){saturn_event(a);return;}
@@ -238,7 +255,7 @@ static COLD void next_event(void){
 }
 static void events(void){
     if(!story||mode!=WALK||wake||cool||performance)return;
-    if(story>=TWOSON){road_events();paula_events();threed_events();saturn_events();fourside_events();dalaam_events();return;}
+    if(story>=TWOSON){road_events();paula_events();threed_events();saturn_events();fourside_events();dalaam_events();scaraba_events();return;}
     if(story>=GIANT_SONG){road_events();return;}
     if(story>=TOWN_MAP){giant_events();return;}
     if(story>=RETURN_SONS){chapter_trigger();return;}

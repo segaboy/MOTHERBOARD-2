@@ -43,6 +43,7 @@ static void save(void){
     saturn_save();
     fourside_save();
     dalaam_save();
+    scaraba_save();
     for(int i=175;i<198;i++){
         u8 v=opened[i];
         __asm__ volatile("" : "+d"(v));
@@ -52,7 +53,7 @@ static void save(void){
 }
 static COLD void reset(void){
     dir=4;hp=30;pp=10;goods=3;xp=victories=0;cash=20;location=0;
-    x=1648;y=1392;style=0;paula_reset();threed_reset();saturn_reset();fourside_reset();dalaam_reset();
+    x=1648;y=1392;style=0;paula_reset();threed_reset();saturn_reset();fourside_reset();dalaam_reset();scaraba_reset();
     if(INFO(48)==1){story=MOM;location=LAND_BEDROOM;x=8120;y=1104;style=1;wake=75;}
     if(INFO(48)==3){
         story=TOWN_MAP;x=1448;y=592;dir=0;has_map=1;
@@ -71,6 +72,7 @@ static COLD void reset(void){
     if(INFO(48)==30)saturn_start();
     if(INFO(48)==31)fourside_start();
     if(INFO(48)==32)dalaam_start();
+    if(INFO(48)==33)scaraba_start();
     if(INFO(48)==2){
         story=RETURN_SONS;x=2552;y=524;dir=0;
         xp=BATTLES[3].exp;cash=50+BATTLES[3].money;victories=1;hp=maxhp();
@@ -82,8 +84,8 @@ static COLD void load(void){
     if(SAVE[0]!=0x5044||!atlas_inside(SAVE[1],SAVE[2])||SAVE[10]>=ATLAS_LANDING_COUNT)return;
     x=SAVE[1];y=SAVE[2];dir=SAVE[3]&7;hp=SAVE[4];pp=SAVE[5];goods=SAVE[6];
     xp=SAVE[7];cash=SAVE[8];victories=SAVE[9];location=SAVE[10];style=SAVE[11]&1;
-    wake=0;story=SAVE[12]<=DALAAM_CLEAR?SAVE[12]:0;king=SAVE[13]&1;bat=SAVE[14]&1;
-    paula_load();threed_load();saturn_load();fourside_load();dalaam_load();bike_restore(B(0x5f00e6));twoson_load();
+    wake=0;story=SAVE[12]<=SCARABA_CLEAR?SAVE[12]:0;king=SAVE[13]&1;bat=SAVE[14]&1;
+    paula_load();threed_load();saturn_load();fourside_load();dalaam_load();scaraba_load();bike_restore(B(0x5f00e6));twoson_load();
     has_map=story>=TOWN_MAP||(story>=MORNING&&SAVE[15]==1);
     for(int i=175;i<198;i++){
         u8 v=B(0x5f0020+i);
@@ -130,6 +132,7 @@ static int enter(int a,int b){
     if(story>=JEFF_CRASH&&saturn_door(d))return 1;
     if(story>=DESERT_MINE&&fourside_door(d))return 1;
     if(story>=WINTERS_LAB&&dalaam_door(d))return 1;
+    if(story>=SCARABA_SAIL&&scaraba_door(d))return 1;
     if(!night_time()&&d->y==608&&d->x>=2728&&d->x<=2808)return 0;
     if(d->x==7376&&d->y==872){
         if(story==STONE){daylight_exit();return 1;}
@@ -156,6 +159,7 @@ static int enter(int a,int b){
 #include "saturn.h"
 #include "fourside.h"
 #include "dalaam.h"
+#include "scaraba.h"
 static void stone_screen(int which);
 static void play_melody_id(int which){
     threed_load_melody(which);song_left=156;music(4);
@@ -223,7 +227,7 @@ static void render_cast(int talk){
         party();
         if(story>=GIANT_SONG)road_cast();
         else if(story>=VISITOR)chapter_cast();
-        if(story>=TWOSON){paula_cast();threed_cast();saturn_cast();fourside_cast();dalaam_cast();}
+        if(story>=TWOSON){paula_cast();threed_cast();saturn_cast();fourside_cast();dalaam_cast();scaraba_cast();}
         if(story>=TOWN_MAP)giant_cast();
         if(story&&mob>=0)
             actor(NIGHT_ENEMY(mob,(x<mobx?6:2),frames>>3),128+mobx-x,112+moby-y);
@@ -248,6 +252,7 @@ static void render_cast(int talk){
     if(story>=TWOSON&&threed_check(dx,dy))return;
     if(story>=THREED_TENT_CLEAR&&saturn_check(dx,dy))return;
     if(story>=DESERT_MINE&&fourside_check(dx,dy))return;
+    if(story>=SCARABA_SAIL&&scaraba_check(dx,dy))return;
     if(story>=WINTERS_LAB&&dalaam_check(dx,dy))return;
     if(story>=TOWN_MAP&&giant_talk())return;
     for(int k=1;k<=4;k++)if(enter(x+dx*k/4,y+dy*k/4))return;
@@ -257,6 +262,7 @@ static void render_cast(int talk){
     if(story>=TWOSON&&threed_talk(n->npc))return;
     if(story>=THREED_TENT_CLEAR&&saturn_talk(n->npc))return;
     if(story>=DESERT_MINE&&fourside_talk(n->npc))return;
+    if(story>=SCARABA_SAIL&&scaraba_talk(n->npc))return;
     if(story>=WINTERS_LAB&&dalaam_talk(n->npc))return;
     if(story>=TWOSON&&twoson_talk(n->npc))return;
     if(n->kind==2){
@@ -303,12 +309,16 @@ static COLD void draw_menu(void){
     clear();
     if(sub==3){
         box(1,1,30,12);text(3,3,"Sound Stone");
-        text(3,5,(dalaam_flags&DF_MELODY5)?"*  *  *  *  *  o  o  o":
+        text(3,5,(scaraba_flags&SCF_MELODY6)?"*  *  *  *  *  *  o  o":
+                 (dalaam_flags&DF_MELODY5)?"*  *  *  *  *  o  o  o":
                  (dalaam_flags&DF_MELODY4)?"*  *  *  *  o  o  o  o":
                  (saturn_flags&SF_MELODY3)?"*  *  *  o  o  o  o  o":
                  (threed_flags&TF_MELODY2)?"*  *  o  o  o  o  o  o":
                  story>=GIANT_SONG?"*  o  o  o  o  o  o  o":"o  o  o  o  o  o  o  o");
-        if(dalaam_flags&DF_MELODY5){
+        if(scaraba_flags&SCF_MELODY6){
+            text(3,7,"01 Giant    02 Lilliput");text(3,8,"03 Milky    04 Rainy");
+            text(3,9,"05 Magnet   06 Pink");text(3,11,"L1  R2  D3  U6/5/4");
+        }else if(dalaam_flags&DF_MELODY5){
             text(3,7,"01 Giant    02 Lilliput");text(3,8,"03 Milky    04 Rainy");
             text(3,9,"05 Magnet Hill");text(3,11,"L1  R2  D3  U4/5");
         }else if(dalaam_flags&DF_MELODY4){
@@ -334,6 +344,7 @@ static COLD void draw_menu(void){
         if((paula_flags&PF_KEY)&&!paula_in_party())text(18,17,"Cabin key");
         else if((paula_flags&PF_WAD)&&!(threed_flags&TF_PAID))text(18,17,"Wad of bills");
         else if((fourside_flags&FF_DIAMOND)&&!(fourside_flags&FF_TOPOLLA))text(18,17,"Diamond");
+        else if(scaraba_flags&SCF_HAWKEYE)text(18,17,"Hawk eye");
         else if(threed_flags&TF_HONEY)text(18,17,"Fly Honey");
         if(has_map)text(3,18,"R   Town Map");
         if(opened[1418>>3]&(1<<(1418&7)))text(3,19,"Broken machine");
@@ -564,6 +575,7 @@ static COLD void turn(void){
             if(poo_pp<8){battle_ui("Not enough PP!",-1,0);return;}
             poo_pp-=8;dmg=115+poo_level()*5+(random8()&31);
             msg="PSI Starstorm!";
+            if(foe==47){dmg+=60;msg="Starstorm blasts Barf!";}
         }else{
             dmg=hit(32+poo_level()*3,b->defense,10+poo_level(),b->speed);
             if(!dmg)msg="The enemy dodged!";
@@ -593,6 +605,10 @@ static COLD void turn(void){
             else if(foe==37)msg="Spy: Hold out for backup!";
             else if(foe==39)msg="Spy: Shrooom! Spores!";
             else if(foe==42)msg="Spy: Beware of poison!";
+            else if(foe==43)msg="Spy: Kraken fears Freeze!";
+            else if(foe==45)msg="Spy: Ancient guardian!";
+            else if(foe==47)msg="Spy: Starstorm finishes!";
+            else if(foe==48)msg="Spy: Storm of lightning!";
             else{dmg=18+jeff_level()*2;msg="Jeff spied a weak spot!";}
         }else if(action==1){
             if(!jeff_rockets){battle_ui("No rockets left!",-1,0);return;}
@@ -647,6 +663,7 @@ static COLD void turn(void){
             paula_pp-=4;dmg=34+paula_level()*4+(random8()&7);msg="PSI Freeze!";
             if(foe==21){dmg+=26;msg="PSI Freeze! Mondo shivers!";}
             else if(foe==30){dmg+=28;msg="PSI Freeze! Weak spot hit!";}
+            else if(foe==43){dmg+=32;msg="PSI Freeze! Kraken chills!";}
         }else{
             dmg=hit(6+paula_level()*2,b->defense,6+paula_level(),b->speed);
             if(!dmg)msg="The enemy dodged!";
@@ -766,8 +783,9 @@ static COLD void control_menu(unsigned pressed){
         if((pressed&LEFT)&&story>=GIANT_SONG)stone_screen(0);
         else if((pressed&RIGHT)&&(threed_flags&TF_MELODY2))stone_screen(1);
         else if((pressed&DOWN)&&(saturn_flags&SF_MELODY3))stone_screen(2);
-        else if((pressed&UP)&&(dalaam_flags&(DF_MELODY4|DF_MELODY5))){
-            int pick=(dalaam_flags&DF_MELODY5)&&(active_melody!=4)?4:3;
+        else if((pressed&UP)&&((scaraba_flags&SCF_MELODY6)||(dalaam_flags&(DF_MELODY4|DF_MELODY5)))){
+            int pick=(scaraba_flags&SCF_MELODY6)&&active_melody!=5?5:
+                     (dalaam_flags&DF_MELODY5)&&active_melody!=4?4:3;
             stone_screen(pick);
         }
         else if((pressed&OK)&&story>=PICTURE)review_photo();
@@ -832,6 +850,7 @@ static void update(unsigned keys,unsigned edge){
     else if(mode==RESULT){
         if(edge&(OK|BACK|MENU_KEY)){
             if(boss==3)road_result();
+            else if(boss>=18)scaraba_result();
             else if(boss>=16)dalaam_result();
             else if(boss>=12)fourside_result();
             else if(boss>=10)saturn_result();
@@ -839,7 +858,10 @@ static void update(unsigned keys,unsigned edge){
             else if(boss>=4)paula_result();
             else if(!hp&&(!paula_in_party()||!paula_hp)&&(!jeff_in_party()||!jeff_hp)&&(!poo_in_party()||!poo_hp)){
                 party_full_heal();
-                if(story>=SEWER_RAT){location=LAND_FOURSIDE;land(3040,4040);}
+                if(story>=PINK_CLOUD){location=LAND_DALAAM;land(4560,3592);}
+                else if(story>=DARKNESS_BARF){location=LAND_DEEP_DARKNESS;land(5632,7168);}
+                else if(story>=PYRAMID_BOSS){location=LAND_SCARABA;land(1216,4208);}
+                else if(story>=SEWER_RAT){location=LAND_FOURSIDE;land(3040,4040);}
                 else if(story>=DALAAM_MU){location=LAND_DALAAM;land(4560,3592);}
                 else if(story>=SUMMERS_CAKE){location=LAND_SUMMERS;land(4432,2824);}
                 else if(story>=WINTERS_LAB){location=LAND_WINTERS;land(496,2312);}
@@ -966,6 +988,11 @@ void start(void){
     }else if(story){
         box(5,2,22,3);text(7,3,story==KNOCK?"Someone's knocking":
                                   night_time()?"Onett  /  Night":
+                                  story>=PINK_CLOUD?"Dalaam / Pink Cloud":
+                                  story>=TENDA_SHYNESS?"Tenda Village":
+                                  story>=DARKNESS_BARF?"Deep Darkness":
+                                  story>=PYRAMID_BOSS?"Scaraba / Pyramid":
+                                  story==SCARABA_SAIL?"Summers / Sea":
                                   story>=DALAAM_MU?"Dalaam / Magnet Hill":
                                   story==SUMMERS_CAKE?"Summers":
                                   story>=WINTERS_LAB?"Winters / Rainy Circle":
@@ -1017,7 +1044,7 @@ void start(void){
         INFO(12)=story;INFO(13)=performance;INFO(14)=pending;
         INFO(15)=question;INFO(16)=answer;INFO(17)=sub;INFO(18)=has_map;
         INFO(28)=threed_flags;INFO(29)=active_melody;
-        INFO(30)=saturn_flags;INFO(33)=belch_honey;INFO(34)=fourside_flags;INFO(37)=dalaam_flags;
+        INFO(30)=saturn_flags;INFO(33)=belch_honey;INFO(34)=fourside_flags;INFO(37)=dalaam_flags;INFO(38)=scaraba_flags;
         cinematic=raster_live;
         if(raster_live&&!(raster_clock&1))music(3);
         publish(mode,x,y);

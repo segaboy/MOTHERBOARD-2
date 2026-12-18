@@ -67,7 +67,8 @@ static void stone_sprites(int tick){
         count=0;
         for(int i=0;i<8;i++){
             int lit=(i==1&&(threed_flags&2))||(i==2&&(saturn_flags&32))||
-                    (i==3&&(dalaam_flags&2))||(i==4&&(dalaam_flags&32));
+                    (i==3&&(dalaam_flags&2))||(i==4&&(dalaam_flags&32))||
+                    (i==5&&(scaraba_flags&64));
             unsigned src=lit?144u+(unsigned)(i-1)*16u:(unsigned)i*16u;
             vram((128+i*16)*32);putdata((const u32 *)STONE_ART+src*8,16*8);
             sprite_shade(128+i*16,(const u32 *)STONE_TONES+src*4,16);

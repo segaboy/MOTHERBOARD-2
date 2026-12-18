@@ -338,7 +338,7 @@ static COLD int dalaam_goal(void){
         if(group==4&&variant==0&&x>=3800){dir=6;land(3888,4136);}
         else{dir=0;land(3544,3120);}
     }else{
-        location=LAND_SUMMERS;dir=4;land(4432,2824);
+        story=SCARABA_SAIL;location=LAND_SUMMERS;dir=2;land(6944,2872);
     }
     return 1;
 }

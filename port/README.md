@@ -1,21 +1,20 @@
 # MOTHERBOARD 2 | Player guide
 
 
-Windows x64 build 0.14 for a BootHush Genesis + TurboGrafx-16 mainboard.
+Windows x64 build 0.15 for a BootHush Genesis + TurboGrafx-16 mainboard.
 
-**Start with Dalaam.cmd** to jump straight to Winters with Ness, Paula and Jeff:
-visit Dr. Andonuts' Lab and the Instant Revitalizing Device, defeat Shrooom! to
-record the fourth Sound Stone melody at Rainy Circle, fly the Sky Runner across
-the sea to Summers for the Magic Cake dream, pass Mu Training in Dalaam to
-recruit **Prince Poo** as the fourth playable hero (complete 4-hero conga line
-and quadruple rolling HP reels with PSI Starstorm & Lifeup!), defeat Plague Rat
-of Doom in Fourside's Sewers, and record the fifth Sound Stone melody at Magnet
-Hill (5/8 glowing Sound Stone icons!). **Fourside.cmd**, **Saturn-Valley.cmd**,
-**Lilliput-Steps.cmd**, **Happy-Happy.cmd**, **Road-to-Twoson.cmd** and
-**Twoson.cmd** remain available with their own saves; rescuing Paula atop the
-Monotoli Building continues seamlessly into Winters and Dalaam. Old saves work
-in the corresponding launcher. The original opening remains available through
-Play.cmd.
+**Start with Scaraba.cmd** to jump straight to the Summers dock with the full
+4-hero party (Ness, Paula, Jeff and Prince Poo) and five Sound Stone melodies
+ready: sail across the sea and battle the **Kraken** (`128×64` dual-layer!),
+explore the Scaraba Pyramid past **Guardian General** for the Hawk Eye, voyage
+into the Deep Darkness past **Master Barf** (`128×64` dual-layer!), cure the
+Tenda tribe's shyness, and defeat **Thunder and Storm** in Dalaam to record the
+sixth Sound Stone melody at **Pink Cloud** (6/8 glowing Sound Stone icons!).
+**Dalaam.cmd**, **Fourside.cmd**, **Saturn-Valley.cmd**, **Lilliput-Steps.cmd**,
+**Happy-Happy.cmd**, **Road-to-Twoson.cmd** and **Twoson.cmd** remain available
+with their own saves; completing Magnet Hill Sanctuary #5 continues seamlessly
+into Summers and Scaraba. Old saves work in the corresponding launcher. The
+original opening remains available through Play.cmd.
 
 **Run Sprite-Viewer.cmd to compare 21 sprites.** Both sides use the
 same enlarged tiles. The left shows the SNES palette and the right shows
@@ -51,8 +50,8 @@ an existing Town Map save.
 
 ## Compare the battle motion
 
-- **Battle-Viewer.cmd** starts with Starman Junior and runs the same background code as combat. **Left / Right** cycle forty-three encounters. **F** adds or removes the enemies.
-- **R** switches between alternating and simultaneous distortion updates on Starman Junior, Titanic Ant, Frank, Frankystein Mark II, Cop, Captain Strong, Everdred, Insane Cultist, Mondo Mole, Boogey Tent, Foppy, Slimy Little Pile, Master Belch, Trillionage Sprout, Robo-pump, Shrooom! and Plague Rat of Doom. Watch the interlaced bubbling layers on Master Belch and Slimy Little Pile, Mondo Mole's crossing vertical and horizontal layers, Robo-pump's dual Moonside waves, or Shrooom! and Plague Rat of Doom's dual-layer sanctuary boss backdrops. The switch keeps both effects moving at their original speed. Each label disappears after two seconds.
+- **Battle-Viewer.cmd** starts with Starman Junior and runs the same background code as combat. **Left / Right** cycle forty-nine encounters. **F** adds or removes the enemies.
+- **R** switches between alternating and simultaneous distortion updates on Starman Junior, Titanic Ant, Frank, Frankystein Mark II, Cop, Captain Strong, Everdred, Insane Cultist, Mondo Mole, Boogey Tent, Foppy, Slimy Little Pile, Master Belch, Trillionage Sprout, Robo-pump, Shrooom!, Plague Rat of Doom, Kraken, Master Barf and Thunder and Storm. Watch the interlaced bubbling layers on Master Belch, Slimy Little Pile and Master Barf, Kraken's ocean surge, Mondo Mole's crossing vertical and horizontal layers, or Shrooom!, Plague Rat of Doom and Thunder and Storm's dual-layer sanctuary boss backdrops. The switch keeps both effects moving at their original speed. Each label disappears after two seconds.
 - **E** shows or hides help in the viewer. In a real fight, **E** hides the command windows until the next button press. **R** also switches cadence in dual-layer fights.
 - The six single-layer scenes already update their distortion every tick. Their palette timing, alternation of odd rows, vertical warp and letterbox windows come from their respective cartridge records.
 - These scenes contain moving stripes, spinning shapes and changing colors. The reduced-flash opening option does not suppress battle motion.
@@ -68,7 +67,7 @@ Open the game folder created by the build. Leave the two lock files, images and 
 * Choose an empty slot, text speed, sound and window flavor. F advances each question. For the default names, press F to bring up the keyboard, Up to highlight Don't Care, F to pick a suggestion, then E to accept. R accepts one suggested name immediately. Let each character walk off before starting the next name. Confirm Yep to begin the Onett flyovers. After the meteor, movement becomes available automatically.
 
 * **First-Night.cmd** starts in Ness's bedroom. Walk left to leave, keep going left through the hall, then release when you get downstairs. Walk a little south and head right to Mom. Press F. Check the objective in the menu at any time. R positions Ness near the current objective. Let him settle for a moment before pressing F.
-* **Onett.cmd** opens daytime exploration. Use E and choose Teleport for 25 destinations, or Battle for forty-three opponents. R goes straight into a fight.
+* **Onett.cmd** opens daytime exploration. Use E and choose Teleport for 25 destinations, or Battle for forty-nine opponents. R goes straight into a fight.
 * **Homecoming.cmd** starts at the hill with a separate save. To reach the next conversation quickly, press R, wait for Ness to stop, then press F. Use the arrows to choose Yes or No and F to confirm. Space skips ahead to a question and waits for your answer.
 
 | Action | Keyboard | XInput |
