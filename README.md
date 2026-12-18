@@ -20,7 +20,7 @@ What if Sega and NEC had teamed up to bring *EarthBound* to their own hardware?
 
 Watch the sun come up over Onett. The Genesis draws the town at night. The TurboGrafx-16 brings in the morning light. Halfway through the four-second fade, the Genesis quietly swaps in its daytime palette while its layer is invisible. For a few seconds, it takes two consoles to get Ness out of bed.
 
-**v1.0 · Complete Playable EarthBound Campaign: Onett through All 8 Sanctuaries, Magicant & Giygas Finale · Windows x64**  
+**v1.1 · Complete Playable EarthBound Campaign + Portable BootHush `.bhc` Cartridge · Windows x64**  
 This is a work in progress. You’ll need your own US EarthBound cartridge image to [build the game](BUILD.md). The repository contains the port, board definition and tests (v18 paired video, display presentation and profiling are upstream in [BootHush](https://github.com/segaboy/boothush)). The ROM, extracted media, compiled game and saves stay on your machine.
 
 ## Take the tour
@@ -96,8 +96,10 @@ python -B "$env:BOOTHUSH_SDK/project.py" check .
 For a playable copy, follow the [Windows build guide](BUILD.md). The
 [setup script](tools/prepare.py) fetches the [pinned upstream revisions](project.lock.json)
 of BootHush (`0db87e27d22bd08e5fbec53b0c2e938f9b2da10c`) and LakeSnes with no
-out-of-tree patch required. The v1.0.0 build produces a private Windows game
-folder. Packaging as a prepared `.bhp` or playable `.bhc` is still pending.
+out-of-tree patch required. The v1.1.0 [game CLI](tools/game.py) builds both the
+private Windows game folder (with all 20 chapter/viewer `.cmd` launchers) and a
+verified, self-contained private BootHush Cartridge (`.bhc`, `private_media: true`)
+in `Builds/` outside Git.
 
 ## Credits
 

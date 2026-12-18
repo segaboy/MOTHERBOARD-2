@@ -1,4 +1,4 @@
-# Building MOTHERBOARD 2 v1.0 on BootHush
+# Building MOTHERBOARD 2 v1.1 on BootHush
 
 This source package includes the Genesis and TurboGrafx-16 guest programs, a machine definition pinned to upstream BootHush v18, the offline SNES measurement tools and the tests. To play an assembled copy, see [the controls and scope of the port](port/README.md).
 
@@ -77,6 +77,18 @@ the scanlines. In game\Battle-Viewer.cmd, use Up for a live comparison
 against a moving background. In the field, open the main menu with E and
 press R to switch sprite colors for this session.
 
+### Package as a BootHush Cartridge (`.bhc`)
+
+Use [tools/game.py](tools/game.py) to check pins, build and pack a self-contained
+private `.bhc` cartridge (`private_media: true`) in `Builds/` outside Git, then
+verify and test that closed archive headlessly:
+
+~~~powershell
+python -B tools/game.py doctor
+python -B tools/game.py pack game --build 1 --channel release
+python -B tools/game.py test ..\Builds\org.segaboy.motherboard-2\v1.1.0\dist\motherboard-2-1.1.0-release.1.bhc
+~~~
+
 ## Run the tests
 
 Use new evidence folders for each run. These checks use generated fixtures, scheduled input or offline measurements and leave your normal game saves alone.
@@ -125,6 +137,8 @@ python -B port/test_lumine_raster.py game $rom checks/lumine-raster
 python -B port/test_lumine.py game checks/lumine
 python -B port/test_finale_raster.py game $rom checks/finale-raster
 python -B port/test_finale.py game checks/finale
+python -B port/test_launchers.py game checks/launchers
+python -B port/test_cartridge.py game checks/cartridge
 ~~~
 
 The title test compares decoded art and palettes with the reference before display conversion. The PCM test checks guest DAC writes against the cartridge and verifies their timing across a Z80 bank boundary. The walking test navigates to Mom from the first-night shortcut. The atlas test checks map and door data.

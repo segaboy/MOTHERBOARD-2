@@ -2,11 +2,11 @@
   "schema_version": "boothush.project.v1",
   "game_id": "org.segaboy.motherboard-2",
   "title": "MOTHERBOARD 2",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "requires_original_media": true,
   "machine": {
     "kind": "bhm",
     "path": "machine/Phase-Distorter.bhm"
   },
-  "build": "port/build.py"
+  "build": "tools/game.py"
 }

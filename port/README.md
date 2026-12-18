@@ -1,7 +1,7 @@
 # MOTHERBOARD 2 | Player guide
 
 
-Windows x64 build 1.0 for a BootHush Genesis + TurboGrafx-16 mainboard.
+Windows x64 build 1.1 for a BootHush Genesis + TurboGrafx-16 mainboard (loose folder & `.bhc` cartridge).
 
 **Start with Finale.cmd** to jump straight into **Magicant** with all eight
 Sound Stone melodies recorded: visit Flying Man's House, conquer **Ness's

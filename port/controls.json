@@ -1,0 +1,55 @@
+{
+  "schema_version": "boothush.controls.v1",
+  "title": "MOTHERBOARD 2",
+  "players": {
+    "min": 1,
+    "max": 1
+  },
+  "actions": [
+    {
+      "id": "move",
+      "label": "Move or choose",
+      "keyboard": ["WASD", "Arrow keys"],
+      "gamepad": "D-pad"
+    },
+    {
+      "id": "confirm",
+      "label": "Talk, check, confirm or turn page",
+      "keyboard": ["F", "Left Ctrl"],
+      "gamepad": "A"
+    },
+    {
+      "id": "cancel",
+      "label": "Run while moving, skip speech or cancel",
+      "keyboard": ["Space"],
+      "gamepad": "B"
+    },
+    {
+      "id": "menu",
+      "label": "Open or close menu / Start",
+      "keyboard": ["E"],
+      "gamepad": "Start"
+    },
+    {
+      "id": "shortcut",
+      "label": "Jump to objective, open Town Map, toggle sprite color (menu) or fight",
+      "keyboard": ["R"],
+      "gamepad": "Back"
+    },
+    {
+      "id": "dashboard",
+      "label": "Toggle telemetry panel / switch pages",
+      "keyboard": ["F2", "Page Up", "Page Down"]
+    },
+    {
+      "id": "scanlines",
+      "label": "Cycle scanlines (soft, strong, off)",
+      "keyboard": ["F3"]
+    },
+    {
+      "id": "quit",
+      "label": "Save battery RAM and quit",
+      "keyboard": ["Esc"]
+    }
+  ]
+}

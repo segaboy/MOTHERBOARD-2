@@ -120,7 +120,7 @@ static COLD int finale_talk(int n){
 static COLD void finale_credits(void){
     /* Triumphant EarthBound ending celebration on Genesis + TurboGrafx-16. */
     play_melody_id(0);
-    say("GIYGAS IS DEFEATED!\nPeace returns to Onett, Twoson, Threed, Fourside, Summers, Dalaam & Scaraba!\n\nCHOSEN FOUR:\nNess, Paula, Jeff & Poo.\nAll 8 Sound Stone Melodies Complete.\n\nMOTHERBOARD 2  v1.0.0\nSega Genesis x TurboGrafx-16\n\n      THE END ... ?");
+    say("GIYGAS IS DEFEATED!\nPeace returns to Onett, Twoson, Threed, Fourside, Summers, Dalaam & Scaraba!\n\nCHOSEN FOUR:\nNess, Paula, Jeff & Poo.\nAll 8 Sound Stone Melodies Complete.\n\nMOTHERBOARD 2  v1.1.0\nSega Genesis x TurboGrafx-16\n\n      THE END ... ?");
 }
 
 static COLD void finale_event(int event){
