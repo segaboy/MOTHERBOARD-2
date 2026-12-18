@@ -1,19 +1,21 @@
 # MOTHERBOARD 2 | Player guide
 
 
-Windows x64 build 0.13 for a BootHush Genesis + TurboGrafx-16 mainboard.
+Windows x64 build 0.14 for a BootHush Genesis + TurboGrafx-16 mainboard.
 
-**Start with Fourside.cmd** to jump straight to Dusty Dunes Desert with the
-3-hero party (Ness, Paula and Jeff) and three Sound Stone melodies ready:
-defeat the Guardian Digger in the Gold Mine for George Montague's Diamond,
-pay off Miss Fake at Topolla Theater, face the Department Store blackout and
-Dept. Store Spook after Paula's abduction, shatter Evil Mani-Mani in neon
-Moonside, and storm the Monotoli Building to rescue Paula with the Runaway
-Five's help. **Saturn-Valley.cmd**, **Lilliput-Steps.cmd**, **Happy-Happy.cmd**,
-**Road-to-Twoson.cmd** and **Twoson.cmd** remain available with their own saves;
-completing Milky Well Sanctuary #3 continues seamlessly into Dusty Dunes Desert
-and Fourside. Old saves work in the corresponding launcher. The original opening
-remains available through Play.cmd.
+**Start with Dalaam.cmd** to jump straight to Winters with Ness, Paula and Jeff:
+visit Dr. Andonuts' Lab and the Instant Revitalizing Device, defeat Shrooom! to
+record the fourth Sound Stone melody at Rainy Circle, fly the Sky Runner across
+the sea to Summers for the Magic Cake dream, pass Mu Training in Dalaam to
+recruit **Prince Poo** as the fourth playable hero (complete 4-hero conga line
+and quadruple rolling HP reels with PSI Starstorm & Lifeup!), defeat Plague Rat
+of Doom in Fourside's Sewers, and record the fifth Sound Stone melody at Magnet
+Hill (5/8 glowing Sound Stone icons!). **Fourside.cmd**, **Saturn-Valley.cmd**,
+**Lilliput-Steps.cmd**, **Happy-Happy.cmd**, **Road-to-Twoson.cmd** and
+**Twoson.cmd** remain available with their own saves; rescuing Paula atop the
+Monotoli Building continues seamlessly into Winters and Dalaam. Old saves work
+in the corresponding launcher. The original opening remains available through
+Play.cmd.
 
 **Run Sprite-Viewer.cmd to compare 21 sprites.** Both sides use the
 same enlarged tiles. The left shows the SNES palette and the right shows
@@ -49,8 +51,8 @@ an existing Town Map save.
 
 ## Compare the battle motion
 
-- **Battle-Viewer.cmd** starts with Starman Junior and runs the same background code as combat. **Left / Right** cycle thirty-eight encounters. **F** adds or removes the enemies.
-- **R** switches between alternating and simultaneous distortion updates on Starman Junior, Titanic Ant, Frank, Frankystein Mark II, Cop, Captain Strong, Everdred, Insane Cultist, Mondo Mole, Boogey Tent, Foppy, Slimy Little Pile, Master Belch, Trillionage Sprout and Robo-pump. Watch the interlaced bubbling layers on Master Belch and Slimy Little Pile, Mondo Mole's crossing vertical and horizontal layers, Robo-pump's dual Moonside waves, or the dual vertical waves on Everdred and Boogey Tent. The switch keeps both effects moving at their original speed. Each label disappears after two seconds.
+- **Battle-Viewer.cmd** starts with Starman Junior and runs the same background code as combat. **Left / Right** cycle forty-three encounters. **F** adds or removes the enemies.
+- **R** switches between alternating and simultaneous distortion updates on Starman Junior, Titanic Ant, Frank, Frankystein Mark II, Cop, Captain Strong, Everdred, Insane Cultist, Mondo Mole, Boogey Tent, Foppy, Slimy Little Pile, Master Belch, Trillionage Sprout, Robo-pump, Shrooom! and Plague Rat of Doom. Watch the interlaced bubbling layers on Master Belch and Slimy Little Pile, Mondo Mole's crossing vertical and horizontal layers, Robo-pump's dual Moonside waves, or Shrooom! and Plague Rat of Doom's dual-layer sanctuary boss backdrops. The switch keeps both effects moving at their original speed. Each label disappears after two seconds.
 - **E** shows or hides help in the viewer. In a real fight, **E** hides the command windows until the next button press. **R** also switches cadence in dual-layer fights.
 - The six single-layer scenes already update their distortion every tick. Their palette timing, alternation of odd rows, vertical warp and letterbox windows come from their respective cartridge records.
 - These scenes contain moving stripes, spinning shapes and changing colors. The reduced-flash opening option does not suppress battle motion.
@@ -66,7 +68,7 @@ Open the game folder created by the build. Leave the two lock files, images and 
 * Choose an empty slot, text speed, sound and window flavor. F advances each question. For the default names, press F to bring up the keyboard, Up to highlight Don't Care, F to pick a suggestion, then E to accept. R accepts one suggested name immediately. Let each character walk off before starting the next name. Confirm Yep to begin the Onett flyovers. After the meteor, movement becomes available automatically.
 
 * **First-Night.cmd** starts in Ness's bedroom. Walk left to leave, keep going left through the hall, then release when you get downstairs. Walk a little south and head right to Mom. Press F. Check the objective in the menu at any time. R positions Ness near the current objective. Let him settle for a moment before pressing F.
-* **Onett.cmd** opens daytime exploration. Use E and choose Teleport for 25 destinations, or Battle for thirty-eight opponents. R goes straight into a fight.
+* **Onett.cmd** opens daytime exploration. Use E and choose Teleport for 25 destinations, or Battle for forty-three opponents. R goes straight into a fight.
 * **Homecoming.cmd** starts at the hill with a separate save. To reach the next conversation quickly, press R, wait for Ness to stop, then press F. Use the arrows to choose Yes or No and F to confirm. Space skips ahead to a question and waits for your answer.
 
 | Action | Keyboard | XInput |
@@ -192,11 +194,11 @@ The physical consoles alone do not have this connection. Use the included
 BootHush executable. The .bhm describes the board. The guest images and
 the paired mixer in the emulator implement this release.
 
-The first three Sound Stone melodies use the US cartridge's note, vibrato and pitch data. The Genesis FM
+All eight Sound Stone melodies use the US cartridge's note, vibrato and pitch data. The Genesis FM
 lead is answered by a TurboGrafx wavetable echo, while the 68000 dynamically loads the chosen
 melody's six score pages into HuC6280 and Z80 RAM on demand. The breath sound is an
 approximation. The playback screen uses layers 228 and 229 and the original
-Sanctuary graphics, lighting up all three recorded icons.
+Sanctuary graphics, lighting up every recorded icon as you progress.
 
 ## Inside the panel
 

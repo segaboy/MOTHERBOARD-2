@@ -20,7 +20,8 @@ _GROUPS = (2, 1, 3, 474, 202, 199, 450, 448, 449, 432,
            453, 48, 49, 434, 454,  # Everdred, Territorial Oak, Spinning Robo, Insane Cultist, Mr. Carpainter
            206, 213, 455, 62, 76, 458,  # Mole Playing Rough, Mighty Bear, Mondo Mole, Trick or Trick Kid, Zombie Dog, Boogey Tent
            215, 223, 231, 456, 245, 457,  # Urban Zombie, Foppy, Slimy Little Pile, Master Belch, Tough Mobile Sprout, Trillionage Sprout
-           117, 459, 271, 460, 328, 461, 462)  # Skelpion, Guardian Digger, Scalding Coffee Cup, Dept. Store Spook, Robo-pump, Evil Mani-Mani, Clumsy Robot
+           117, 459, 271, 460, 328, 461, 462,  # Skelpion, Guardian Digger, Scalding Coffee Cup, Dept. Store Spook, Robo-pump, Evil Mani-Mani, Clumsy Robot
+           330, 465, 344, 162, 463)  # Lesser Mook, Shrooom!, Starman, Even Slimier Little Pile, Plague Rat of Doom
 
 
 def _word(rom, pos):
@@ -36,7 +37,7 @@ def _pointer(rom, pos):
 
 def _enemy(rom, group):
     roster = _pointer(rom, 0x10c60d + group*8)
-    if rom[roster] != 1 or (rom[roster+3] != 255 and group not in (450, 215, 245, 456, 457, 460)):
+    if rom[roster] != 1 or (rom[roster+3] != 255 and group not in (450, 215, 245, 456, 457, 460, 162)):
         raise ValueError('Expected a single-opponent battle')
     eid = _word(rom, roster+1)
     record = 0x159589 + 94*eid
@@ -148,20 +149,35 @@ def _split(rgb, md):
 
 
 def _palette(c, pal, md):
-    style,lo,hi,_,_,delay = c[3:9]
-    if style not in (0,1,3) or c[6] or c[7]:
+    import math
+    style,lo,hi,lo2,hi2,delay = c[3:9]
+    if style not in (0,1,2,3) or (style!=2 and (lo2 or hi2)):
         raise ValueError("Unsupported palette animation")
     count = hi-lo+1
-    period = (count if style==1 else 2*count) if (delay and style) else 1
+    count2 = hi2-lo2+1 if style==2 else 1
+    if not (delay and style):
+        period = 1
+    elif style==1:
+        period = count
+    elif style==2:
+        period = math.lcm(count, count2)
+    else:
+        period = 2*count
     n = 1 << c[2]
     data = bytearray()
     for step in range(period):
         colors = list(pal[:n])
         if delay and style:
-            for i in range(count):
-                k = (i-step if style==1 else i+step)%period
-                if k >= count: k=period-1-k
-                colors[lo+i]=pal[lo+k]
+            if style==2:
+                for i in range(count):
+                    colors[lo+i]=pal[lo+(i-step)%count]
+                for i in range(count2):
+                    colors[lo2+i]=pal[lo2+(i-step)%count2]
+            else:
+                for i in range(count):
+                    k = (i-step if style==1 else i+step)%period
+                    if k >= count: k=period-1-k
+                    colors[lo+i]=pal[lo+k]
         vce,cram = zip(*(_split(v,md) for v in colors))
         data += struct.pack('>'+str(n*2)+'H',*vce,*cram)
     return data,period
@@ -193,8 +209,9 @@ def _stones(rom):
         append(rom[0x4ac8b+i] + (128 if i == 0 else 0), 4, 0 if i == 0 else 1)
     for frame in range(4):
         append(320 + 2*frame, 2, 2)
-    append(rom[0x4ac8c] + 128, 4, 3)  # Lit Sanctuary #2 (Lilliput Steps) icon
-    append(rom[0x4ac8d] + 128, 4, 3)  # Lit Sanctuary #3 (Milky Well) icon
+    # Lit Sanctuary icons #2..#8 (tiles 272..383, filling sprite VRAM cleanly before Plane B at 384).
+    for i in range(1, 8):
+        append(rom[0x4ac8b + i] + 128, 4, 3)
     return body, tones, positions, colors
 
 
@@ -270,7 +287,7 @@ def export(rom, output_header_path):
         clip=0 if not style else (37+10*style)<<8 | (186-10*style)
         rec = (
             struct.pack('>II', store(name.encode('ascii') + b'\0', 1), store(drop.encode('ascii') + b'\0', 1))
-            + struct.pack('>8H', *stats)
+            + struct.pack('>8H', *(min(s, 65535) for s in stats))
             + struct.pack('>4H', eid, rate, item, 0)
             + struct.pack('>III', store(art), len(art), store(tones))
             + struct.pack('>4H', w, h, clip, 0)
@@ -284,7 +301,7 @@ def export(rom, output_header_path):
     # The 4bpp playback scene selects the second artwork as main.
     stone=seq([layer_c(229,False),layer_c(228,True)])
     pixels,tones,xy,inks=_stones(rom)
-    if len(pixels)!=176*32 or len(tones)!=176*16:
+    if len(pixels)!=256*32 or len(tones)!=256*16:
         raise ValueError('Invalid Sound Stone sprites')
     positions=seq([seq(a) for a in xy])
     bank=store(pixels)

@@ -1,4 +1,4 @@
-# Building MOTHERBOARD 2 v0.13 on BootHush
+# Building MOTHERBOARD 2 v0.14 on BootHush
 
 This source package includes the Genesis and TurboGrafx-16 guest programs, a machine definition pinned to upstream BootHush v18, the offline SNES measurement tools and the tests. To play an assembled copy, see [the controls and scope of the port](port/README.md).
 
@@ -115,6 +115,10 @@ python -B port/test_threed_raster.py game $rom checks/threed-raster
 python -B port/test_threed.py game checks/threed
 python -B port/test_saturn_raster.py game $rom checks/saturn-raster
 python -B port/test_saturn.py game checks/saturn
+python -B port/test_fourside_raster.py game $rom checks/fourside-raster
+python -B port/test_fourside.py game checks/fourside
+python -B port/test_dalaam_raster.py game $rom checks/dalaam-raster
+python -B port/test_dalaam.py game checks/dalaam
 ~~~
 
 The title test compares decoded art and palettes with the reference before display conversion. The PCM test checks guest DAC writes against the cartridge and verifies their timing across a Z80 bank boundary. The walking test navigates to Mom from the first-night shortcut. The atlas test checks map and door data.
@@ -130,14 +134,17 @@ and mixer implementation to run the game.
 | Cartridge offset | 68000 address | Contents |
 | --- | --- | --- |
 | `0x0b8000` | `0x6d8000` | Jeff, Sky Runner, Saturn Valley, Belch's Base and Milky Well poses & scripts (`saturn.bin`) |
+| `0x0c0000` | `0x6e0000` | Dusty Dunes, Fourside, Moonside and Monotoli Building poses & scripts (`fourside.bin`) |
+| `0x0c8000` | `0x6e8000` | Winters, Summers, Dalaam, Prince Poo and Fourside Sewers poses & scripts (`dalaam.bin`) |
+| `0x0d0000` | `0x6f0000` | 68000 read-only tables and strings split from boot ROM (`rodata.bin`) |
 | `0x140000` | `0x760000` | Day and night field palettes by sector, followed by tone data for the two sets of actor tiles |
 | `0x180000` | `0x7a0000` | Enlarged tiles and corresponding tones for the sprite viewer |
 | `0x1b8000` | `0x7d8000` | Officer and roadside actors with paired tones, plus road/Twoson dialogue strings |
 | `0x1c0000` | `0x7e0000` | Bicycle cels, paired colors, shop text and bell tables |
 | `0x1c4000` | `0x7e4000` | Overlay 5×7 font tiles (`font.bin`) |
 | `0x1c5000` | `0x7e5000` | Giant Step climbing and patrol sprites with paired tones (`giant.bin`) |
-| `0x1c8000` | `0x7e8000` | Lilliput Steps / Chaos Theater / Threed poses, Sound Stone melodies #1–#3 and scripts (`threed.bin`) |
-| `0x620000` | `0xf20000` | Thirty-one encounter battle table, sprites, tones, tile maps, palettes and waveforms (`battle.bin`) |
+| `0x1c8000` | `0x7e8000` | Lilliput Steps / Chaos Theater / Threed poses, all 8 Sound Stone melodies and scripts (`threed.bin`) |
+| `0x620000` | `0xf20000` | Forty-three encounter battle table, sprites, tones, tile maps, palettes and waveforms (`battle.bin`) |
 
 The field importer keeps the original four-bit palette indices. Two
 source rows differ only at transparent index zero, so seven sprite slots
@@ -174,7 +181,7 @@ four samples from the exit fade against the build references. The
 two runs must agree on save data, game state and audio.
 
 `test_sprite_depth.py` compares board output with independently calculated
-colors for Ness by day and night, five NPCs and all thirty-one encounters. It
+colors for Ness by day and night, five NPCs and all forty-three encounters. It
 checks every visible sprite pixel at full brightness, compares uncovered
 battle pixels with a background-only capture, and tests the Up switch
 on Starman Junior. The file `checks/sprites/sprite-depth.json` reports

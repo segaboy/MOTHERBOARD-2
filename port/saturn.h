@@ -28,7 +28,7 @@ static void jeff_heal(void){
     if(jeff_in_party()){jeff_hp=jeff_maxhp();jeff_rockets=jeff_max_rockets();}
 }
 static void party_full_heal(void){
-    hp=maxhp();pp=10;paula_heal();jeff_heal();
+    hp=maxhp();pp=10;paula_heal();jeff_heal();poo_heal();
 }
 
 static void saturn_reset(void){

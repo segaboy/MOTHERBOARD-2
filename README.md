@@ -20,7 +20,7 @@ What if Sega and NEC had teamed up to bring *EarthBound* to their own hardware?
 
 Watch the sun come up over Onett. The Genesis draws the town at night. The TurboGrafx-16 brings in the morning light. Halfway through the four-second fade, the Genesis quietly swaps in its daytime palette while its layer is invisible. For a few seconds, it takes two consoles to get Ness out of bed.
 
-**v0.13 · Playable through Dusty Dunes, Fourside, Moonside & Monotoli Building · Windows x64**  
+**v0.14 · Playable through Winters, Rainy Circle, Summers, Dalaam (Poo!) & Magnet Hill · Windows x64**  
 This is a work in progress. You’ll need your own US EarthBound cartridge image to [build the game](BUILD.md). The repository contains the port, board definition and tests (v18 paired video, display presentation and profiling are upstream in [BootHush](https://github.com/segaboy/boothush)). The ROM, extracted media, compiled game and saves stay on your machine.
 
 ## Take the tour
@@ -30,7 +30,7 @@ After building, open the launchers in `game`. The chapter shortcuts have separat
 | Start here | Try this |
 | --- | --- |
 | **Play.cmd** | Watch the gas station give way to the title. Wait for all eight attract scenes, or press **E** to start. |
-| **Onett.cmd** | Open the menu with **E**. Teleport to any of 25 destinations or pick from 38 fights. |
+| **Onett.cmd** | Open the menu with **E**. Teleport to any of 25 destinations or pick from 43 fights. |
 | **Giant-Step.cmd** | Face Titanic Ant and record the first melody on the Sound Stone. |
 | **Road-to-Twoson.cmd** | Get past Captain Strong and take the highway south. |
 | **Twoson.cmd** | Borrow a bicycle at Punk-Sure, ring the bell with **F**, then help Apple Kid get his project off the ground. |
@@ -38,8 +38,9 @@ After building, open the launchers in `game`. The chapter shortcuts have separat
 | **Lilliput-Steps.cmd** | Challenge Mondo Mole, record the second Sound Stone melody at Lilliput Steps, pay off the Runaway Five's debt at Chaos Theater, ride the tour bus through the Ghost Tunnel to Threed, and confront the Boogey Tent. |
 | **Saturn-Valley.cmd** | Recruit Jeff at the crashed Sky Runner for a 3-hero party with triple rolling HP reels, learn the waterfall password from Mr. Saturn, feed Master Belch the Jar of Fly Honey, defeat Trillionage Sprout, and record the third Sound Stone melody at Milky Well. |
 | **Fourside.cmd** | Clear the Guardian Digger in Dusty Dunes' Gold Mine for the Diamond, free the Runaway Five at Topolla Theater, survive the Fourside Dept. Store blackout with Ness & Jeff, shatter Evil Mani-Mani in neon Moonside, and rescue Paula atop the Monotoli Building. |
+| **Dalaam.cmd** | Visit Dr. Andonuts' Lab in Winters, defeat Shrooom! for Rainy Circle Melody #4, fly the Sky Runner to Summers for the Magic Cake dream, pass Mu Training in Dalaam to recruit **Prince Poo** (4-hero conga line & quadruple rolling HP reels!), defeat Plague Rat of Doom in Fourside's Sewers, and record Magnet Hill Melody #5 (5/8 Sound Stone melodies!). |
 
-Winters, Summers, Dalaam (Poo) and the later sanctuaries are still ahead. The first night follows a fixed route. Combat, collision, shops and NPC behavior are partial. The [player guide](port/README.md) covers progression, saves and known gaps.
+Scaraba, Deep Darkness, Pink Cloud #6, Lumine Hall #7, Fire Spring #8 and the Giygas finale are still ahead. The first night follows a fixed route. Combat, collision, shops and NPC behavior are partial. The [player guide](port/README.md) covers progression, saves and known gaps.
 
 > **Flashing imagery** — Play.cmd reduces flashes in the opening. Lightning, screen shake and moving battle patterns remain. Original-Flashes.cmd restores the intense strobe sequence.
 
@@ -55,7 +56,7 @@ These are [measured counts](port/test_sprite_depth.py) of distinct, fully lit sp
 
 Open **Battle-Viewer.cmd** and find Starman Junior. Watch the red stripes as you tap **R**. The original schedule updates one distortion layer per tick, alternating between them. The enhanced schedule updates both on every 60 Hz tick. The waves, scroll speeds and palette timing stay the same. Press **Up** to compare sprite shading while the pattern keeps moving.
 
-The viewer covers 38 encounters, including dual-layer vertical waves on Everdred and Boogey Tent, dual-layer horizontal waves on Insane Cultist and Foppy, Mondo Mole's dual vertical + horizontal layers, Plane B interlaced horizontal waves on Master Belch and Slimy Little Pile, Trillionage Sprout's dual-layer waves, Robo-pump's dual Moonside waves, Guardian Digger, Dept. Store Spook, Evil Mani-Mani, Clumsy Robot, and Mr. Carpainter's fractional-frequency vertical wave. Try Frankystein Mark II, Mondo Mole, Master Belch or Robo-pump and watch where the bands cross.
+The viewer covers 43 encounters, including dual-layer vertical waves on Everdred and Boogey Tent, dual-layer horizontal waves on Insane Cultist and Foppy, Mondo Mole's dual vertical + horizontal layers, Plane B interlaced horizontal waves on Master Belch and Slimy Little Pile, Trillionage Sprout's dual-layer waves, Robo-pump's dual Moonside waves, Shrooom! and Plague Rat of Doom's dual-layer sanctuary boss backdrops, Guardian Digger, Dept. Store Spook, Evil Mani-Mani, Clumsy Robot, and Mr. Carpainter's fractional-frequency vertical wave. Try Frankystein Mark II, Mondo Mole, Master Belch, Shrooom! or Plague Rat of Doom and watch where the bands cross.
 
 ### Give the picture the whole left side
 

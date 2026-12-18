@@ -64,19 +64,34 @@ def _decode_layer(rom, number):
         extra = ((entry >> 10) & 7) << depth
         ty, tx = divmod(i, 32)
         img[ty * 8 : ty * 8 + 8, tx * 8 : tx * 8 + 8] = np.where(t, t + extra, 0)
-    style, lo, hi, _, _, delay = cfg[3:9]
+    import math
+    style, lo, hi, lo2, hi2, delay = cfg[3:9]
     n = 1 << depth
     cnt = hi - lo + 1
-    period = (cnt if style == 1 else 2 * cnt) if (delay and style in (1, 3)) else 1
+    cnt2 = hi2 - lo2 + 1 if style == 2 else 1
+    if not (delay and style in (1, 2, 3)):
+        period = 1
+    elif style == 1:
+        period = cnt
+    elif style == 2:
+        period = math.lcm(cnt, cnt2)
+    else:
+        period = 2 * cnt
     palettes = []
     for step in range(period):
         colors = list(pal[:n])
-        if delay and style in (1, 3):
-            for i in range(cnt):
-                k = (i - step if style == 1 else i + step) % period
-                if k >= cnt:
-                    k = period - 1 - k
-                colors[lo + i] = pal[lo + k]
+        if delay and style in (1, 2, 3):
+            if style == 2:
+                for i in range(cnt):
+                    colors[lo + i] = pal[lo + (i - step) % cnt]
+                for i in range(cnt2):
+                    colors[lo2 + i] = pal[lo2 + (i - step) % cnt2]
+            else:
+                for i in range(cnt):
+                    k = (i - step if style == 1 else i + step) % period
+                    if k >= cnt:
+                        k = period - 1 - k
+                    colors[lo + i] = pal[lo + k]
         c = np.asarray(colors, dtype=np.uint16)
         rgb5 = np.stack([(c >> s) & 31 for s in (0, 5, 10)], axis=-1).astype(np.uint8)
         palettes.append(rgb5)

@@ -62,22 +62,24 @@ static void raster_begin(void){
 }
 static void stone_sprites(int tick){
     if(!tick){
-        /* Eight 32x32 icons, four 16x16 orb frames, then lit Sanctuary #2 & #3 icons. */
-        vram(128*32);putdata((const u32 *)STONE_ART,176*8);
-        sprite_shade(128,(const u32 *)STONE_TONES,176);
+        /* Upload only the 8 active (unlit or lit) 32x32 icons plus 4 orb frames (144 tiles). */
         for(int i=0;i<4;i++)sprite_palette(i+2,stone_rgb555[i]);
         count=0;
         for(int i=0;i<8;i++){
-            int lit2=(i==1&&(threed_flags&2));
-            int lit3=(i==2&&(saturn_flags&32));
-            int lit=lit2||lit3;
+            int lit=(i==1&&(threed_flags&2))||(i==2&&(saturn_flags&32))||
+                    (i==3&&(dalaam_flags&2))||(i==4&&(dalaam_flags&32));
+            unsigned src=lit?144u+(unsigned)(i-1)*16u:(unsigned)i*16u;
+            vram((128+i*16)*32);putdata((const u32 *)STONE_ART+src*8,16*8);
+            sprite_shade(128+i*16,(const u32 *)STONE_TONES+src*4,16);
             CACHE[i]=0;
             u16 *p=sat[count++];
             p[0]=SPR_Y(112+stone_xy[i][1],i==0?2:lit?5:3);p[1]=0xf00|count;
-            p[2]=(i==0?0x4000:lit?0x2000:0x6000)|(lit3?288:lit2?272:128+i*16);
+            p[2]=(i==0?0x4000:lit?0x2000:0x6000)|(128+i*16);
             p[3]=112+stone_xy[i][0];
         }
-        CACHE[8]=0;CACHE[9]=0;CACHE[10]=0;
+        vram(256*32);putdata((const u32 *)STONE_ART+128*8,16*8);
+        sprite_shade(256,(const u32 *)STONE_TONES+128*4,16);
+        for(int i=8;i<16;i++)CACHE[i]=0;
         u16 *p=sat[count++];
         p[0]=SPR_Y(232,4);p[1]=0x500;p[3]=248;
     }

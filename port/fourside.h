@@ -309,7 +309,7 @@ static COLD int fourside_goal(void){
         if(group==14&&variant==4){dir=0;land(5560,6032);}
         else{dir=6;land(5912,5992);}
     }else{
-        location=LAND_FOURSIDE;dir=4;land(3040,4040);
+        story=WINTERS_LAB;location=LAND_WINTERS;dir=4;land(496,2312);
     }
     return 1;
 }

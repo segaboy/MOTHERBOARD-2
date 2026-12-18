@@ -1,10 +1,10 @@
-/* Mechanical HP reels on Genesis Plane A for up to three party members.
- * Font slots 10..12 draw Ness; 13..15 draw Paula; 16..18 draw Jeff.
+/* Mechanical HP reels on Genesis Plane A for up to four party members.
+ * Font slots 10..12 draw Ness; 13..15 Paula; 16..18 Jeff; 19..21 Poo.
  * init_video() restores these control-code patterns on return to the field. */
 #pragma once
 enum { METER_UNIT=10, METER_STEPS=5 };
-static int meter_position[3],meter_goal[3],meter_dirty[3];
-static u8 meter_pattern[3][3];
+static int meter_position[4],meter_goal[4],meter_dirty[4];
+static u8 meter_pattern[4][3];
 
 static void meter_target_at(int slot,int value){
     if(value<0)value=0;

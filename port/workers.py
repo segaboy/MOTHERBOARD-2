@@ -128,6 +128,31 @@ def sanctuary_melody(rom, index=0):
         v0 = (0x2e, 0x3b, 0x29, 0, 0x1b)
         v6 = (0x108, 0x113, 0x101, 0x106, 0xfb)
         breaths = ((0, 48, 5), (48, 48, 9))
+    elif index == 3:
+        off, expect_dst, tempo_at = 0x2cf9e6, 0x4ea0, 24
+        v0 = (0x2c, 0x35, 0x27, 0, 0x1b)
+        v6 = (0x104, 0x10b, 0xfd, 0x102, 0xf7)
+        breaths = ((0, 48, 5), (48, 48, 9))
+    elif index == 4:
+        off, expect_dst, tempo_at = 0x2cfb0a, 0x5080, 24
+        v0 = (0x2e, 0x38, 0x27, 0, 0x1b)
+        v6 = (0x116, 0x11e, 0x10d, 0x114, 0x109)
+        breaths = ((0, 48, 5), (48, 48, 9))
+    elif index == 5:
+        off, expect_dst, tempo_at = 0x2cfc41, 0x5260, 24
+        v0 = (0x2e, 0x3a, 0x27, 0, 0x1b)
+        v6 = (0xe6, 0xf0, 0xdd, 0xe4, 0xd9)
+        breaths = ((0, 48, 5), (48, 48, 9))
+    elif index == 6:
+        off, expect_dst, tempo_at = 0x2cfd4a, 0x5440, 24
+        v0 = (0x2e, 0x3a, 0x27, 0, 0x1b)
+        v6 = (0x124, 0x12e, 0x11b, 0x122, 0x117)
+        breaths = ((0, 48, 5), (48, 48, 9))
+    elif index == 7:
+        off, expect_dst, tempo_at = 0x2cfe94, 0x5620, 22
+        v0 = (0x2c, 0x32, 0x27, 0, 0x1b)
+        v6 = (0xe1, 0xe5, 0xd8, 0xdf, 0xd4)
+        breaths = ((0, 48, 5), (48, 48, 9))
     else:
         raise ValueError(f'Unsupported Sound Stone melody index {index}')
     size, dest = struct.unpack_from('<HH', rom, off)

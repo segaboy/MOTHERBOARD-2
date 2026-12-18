@@ -42,6 +42,7 @@ static void save(void){
     threed_save();
     saturn_save();
     fourside_save();
+    dalaam_save();
     for(int i=175;i<198;i++){
         u8 v=opened[i];
         __asm__ volatile("" : "+d"(v));
@@ -51,7 +52,7 @@ static void save(void){
 }
 static COLD void reset(void){
     dir=4;hp=30;pp=10;goods=3;xp=victories=0;cash=20;location=0;
-    x=1648;y=1392;style=0;paula_reset();threed_reset();saturn_reset();fourside_reset();
+    x=1648;y=1392;style=0;paula_reset();threed_reset();saturn_reset();fourside_reset();dalaam_reset();
     if(INFO(48)==1){story=MOM;location=LAND_BEDROOM;x=8120;y=1104;style=1;wake=75;}
     if(INFO(48)==3){
         story=TOWN_MAP;x=1448;y=592;dir=0;has_map=1;
@@ -69,6 +70,7 @@ static COLD void reset(void){
     if(INFO(48)==9)threed_start();
     if(INFO(48)==30)saturn_start();
     if(INFO(48)==31)fourside_start();
+    if(INFO(48)==32)dalaam_start();
     if(INFO(48)==2){
         story=RETURN_SONS;x=2552;y=524;dir=0;
         xp=BATTLES[3].exp;cash=50+BATTLES[3].money;victories=1;hp=maxhp();
@@ -80,8 +82,8 @@ static COLD void load(void){
     if(SAVE[0]!=0x5044||!atlas_inside(SAVE[1],SAVE[2])||SAVE[10]>=ATLAS_LANDING_COUNT)return;
     x=SAVE[1];y=SAVE[2];dir=SAVE[3]&7;hp=SAVE[4];pp=SAVE[5];goods=SAVE[6];
     xp=SAVE[7];cash=SAVE[8];victories=SAVE[9];location=SAVE[10];style=SAVE[11]&1;
-    wake=0;story=SAVE[12]<=FOURSIDE_CLEAR?SAVE[12]:0;king=SAVE[13]&1;bat=SAVE[14]&1;
-    paula_load();threed_load();saturn_load();fourside_load();bike_restore(B(0x5f00e6));twoson_load();
+    wake=0;story=SAVE[12]<=DALAAM_CLEAR?SAVE[12]:0;king=SAVE[13]&1;bat=SAVE[14]&1;
+    paula_load();threed_load();saturn_load();fourside_load();dalaam_load();bike_restore(B(0x5f00e6));twoson_load();
     has_map=story>=TOWN_MAP||(story>=MORNING&&SAVE[15]==1);
     for(int i=175;i<198;i++){
         u8 v=B(0x5f0020+i);
@@ -127,6 +129,7 @@ static int enter(int a,int b){
     if(story>=PAULA_HOME&&threed_door(d))return 1;
     if(story>=JEFF_CRASH&&saturn_door(d))return 1;
     if(story>=DESERT_MINE&&fourside_door(d))return 1;
+    if(story>=WINTERS_LAB&&dalaam_door(d))return 1;
     if(!night_time()&&d->y==608&&d->x>=2728&&d->x<=2808)return 0;
     if(d->x==7376&&d->y==872){
         if(story==STONE){daylight_exit();return 1;}
@@ -152,6 +155,7 @@ static int enter(int a,int b){
 #include "threed.h"
 #include "saturn.h"
 #include "fourside.h"
+#include "dalaam.h"
 static void stone_screen(int which);
 static void play_melody_id(int which){
     threed_load_melody(which);song_left=156;music(4);
@@ -219,7 +223,7 @@ static void render_cast(int talk){
         party();
         if(story>=GIANT_SONG)road_cast();
         else if(story>=VISITOR)chapter_cast();
-        if(story>=TWOSON){paula_cast();threed_cast();saturn_cast();fourside_cast();}
+        if(story>=TWOSON){paula_cast();threed_cast();saturn_cast();fourside_cast();dalaam_cast();}
         if(story>=TOWN_MAP)giant_cast();
         if(story&&mob>=0)
             actor(NIGHT_ENEMY(mob,(x<mobx?6:2),frames>>3),128+mobx-x,112+moby-y);
@@ -244,6 +248,7 @@ static void render_cast(int talk){
     if(story>=TWOSON&&threed_check(dx,dy))return;
     if(story>=THREED_TENT_CLEAR&&saturn_check(dx,dy))return;
     if(story>=DESERT_MINE&&fourside_check(dx,dy))return;
+    if(story>=WINTERS_LAB&&dalaam_check(dx,dy))return;
     if(story>=TOWN_MAP&&giant_talk())return;
     for(int k=1;k<=4;k++)if(enter(x+dx*k/4,y+dy*k/4))return;
     if(!nearest){say("No problem here.");return;}
@@ -252,6 +257,7 @@ static void render_cast(int talk){
     if(story>=TWOSON&&threed_talk(n->npc))return;
     if(story>=THREED_TENT_CLEAR&&saturn_talk(n->npc))return;
     if(story>=DESERT_MINE&&fourside_talk(n->npc))return;
+    if(story>=WINTERS_LAB&&dalaam_talk(n->npc))return;
     if(story>=TWOSON&&twoson_talk(n->npc))return;
     if(n->kind==2){
         opened[n->npc>>3]|=1<<(n->npc&7);
@@ -297,10 +303,18 @@ static COLD void draw_menu(void){
     clear();
     if(sub==3){
         box(1,1,30,12);text(3,3,"Sound Stone");
-        text(3,5,(saturn_flags&SF_MELODY3)?"*  *  *  o  o  o  o  o":
+        text(3,5,(dalaam_flags&DF_MELODY5)?"*  *  *  *  *  o  o  o":
+                 (dalaam_flags&DF_MELODY4)?"*  *  *  *  o  o  o  o":
+                 (saturn_flags&SF_MELODY3)?"*  *  *  o  o  o  o  o":
                  (threed_flags&TF_MELODY2)?"*  *  o  o  o  o  o  o":
                  story>=GIANT_SONG?"*  o  o  o  o  o  o  o":"o  o  o  o  o  o  o  o");
-        if(saturn_flags&SF_MELODY3){
+        if(dalaam_flags&DF_MELODY5){
+            text(3,7,"01 Giant    02 Lilliput");text(3,8,"03 Milky    04 Rainy");
+            text(3,9,"05 Magnet Hill");text(3,11,"L1  R2  D3  U4/5");
+        }else if(dalaam_flags&DF_MELODY4){
+            text(3,7,"01 Giant    02 Lilliput");text(3,8,"03 Milky    04 Rainy");
+            text(3,11,"L1   R2   D3   U4");
+        }else if(saturn_flags&SF_MELODY3){
             text(3,7,"01   Giant Step");text(3,8,"02   Lilliput Steps");
             text(3,9,"03   Milky Well");text(3,11,"L 01    R 02    D 03");
         }else if(threed_flags&TF_MELODY2){
@@ -344,7 +358,12 @@ static COLD void draw_menu(void){
     text(24,2,setup_name(0));text(24,4,"LV");number(27,4,level());text(24,6,"HP");number(27,6,hp);
     text(24,8,"PP");number(27,8,pp);
     box(1,20,30,7);text(3,21,"Snacks");number(10,21,goods);text(16,21,"Cash $");number(22,21,cash);
-    if(jeff_in_party()&&paula_in_party()){
+    if(poo_in_party()){
+        text(3,22,"Pa");number(5,22,paula_hp);
+        text(10,22,"Je");number(12,22,jeff_hp);
+        text(17,22,"Po");number(19,22,poo_hp);
+        text(24,22,"L");number(25,22,poo_level());
+    }else if(jeff_in_party()&&paula_in_party()){
         text(3,22,"Pau L");number(8,22,paula_level());text(11,22,"H");number(12,22,paula_hp);
         text(16,22,"Jef L");number(21,22,jeff_level());text(24,22,"H");number(25,22,jeff_hp);
     }else if(jeff_in_party()){
@@ -362,11 +381,33 @@ static COLD void draw_menu(void){
 }
 static COLD void battle_ui(const char *msg,int dealt,int took){
     box(1,1,30,7);
-    text(2,2,battle_name(&BATTLES[foe]));text(24,2,"HP");number(27,2,enemy_hp);
+    int hc=enemy_hp>=1000?23:24;
+    text(2,2,battle_name(&BATTLES[foe]));text(hc,2,"HP");number(hc+3,2,enemy_hp);
     text(3,4,msg);
     if(dealt>=0){text(3,6,"Hit");number(7,6,dealt);text(14,6,"Taken");number(20,6,took);}
     box(1,19,30,8);
     int honey=(foe==28&&(threed_flags&TF_HONEY)&&!belch_honey);
+    if(poo_in_party()){
+        text(2,20,actor_turn==0?">":" ");text(3,20,"Ne");meter_draw_at(0,5,20);
+        text(9,20,actor_turn==1?">":" ");text(10,20,"Pa");meter_draw_at(1,12,20);
+        text(16,20,actor_turn==2?">":" ");text(17,20,"Je");meter_draw_at(2,19,20);
+        text(23,20,actor_turn==3?">":" ");text(24,20,"Po");meter_draw_at(3,26,20);
+        text(3,21,"P");number(4,21,pp);
+        text(10,21,"P");number(11,21,paula_pp);
+        text(17,21,"R");number(18,21,jeff_rockets);
+        text(24,21,"P");number(25,21,poo_pp);
+        if(actor_turn==3){
+            text(4,23,"Bash");text(17,23,"Starstorm");text(4,25,"Lifeup");text(17,25,"Snack");
+        }else if(actor_turn==2){
+            text(4,23,"Shoot");text(17,23,"Rocket");text(4,25,"Spy");text(17,25,"Snack");
+        }else if(actor_turn==1){
+            text(4,23,"Bash");text(17,23,"Freeze");text(4,25,"Pray");text(17,25,"Snack");
+        }else{
+            text(4,23,"Bash");text(17,23,"PSI");text(4,25,honey?"Fly Honey":"Snack");text(17,25,"Run away");
+        }
+        text(3+(action&1)*13,23+(action>>1)*2,">");
+        return;
+    }
     if(jeff_in_party()&&paula_in_party()){
         text(2,20,actor_turn==0?">":" ");text(3,20,"Nes");meter_draw_at(0,6,20);
         text(11,20,actor_turn==1?">":" ");text(12,20,"Pau");meter_draw_at(1,15,20);
@@ -417,7 +458,8 @@ static COLD void fight(int i){
     bike_park();meter_start_at(0,hp);
     if(paula_in_party())meter_start_at(1,paula_hp);
     if(jeff_in_party())meter_start_at(2,jeff_hp);
-    actor_turn=hp?0:(paula_in_party()&&paula_hp)?1:2;
+    if(poo_in_party())meter_start_at(3,poo_hp);
+    actor_turn=hp?0:(paula_in_party()&&paula_hp)?1:(jeff_in_party()&&jeff_hp)?2:3;
     battle_turn_no=0;belch_honey=0;
     mode=FIGHT;foe=i;action=0;enemy_hp=BATTLES[i].hp;
     camx=camy=0;++serial;clear();no_sprites();
@@ -434,21 +476,25 @@ static void meter_update(void){
     meter_tick_at(0,!hide_ui);
     if(paula_in_party())meter_tick_at(1,!hide_ui);
     if(jeff_in_party())meter_tick_at(2,!hide_ui);
+    if(poo_in_party())meter_tick_at(3,!hide_ui);
     /* Reserve these inspection bytes for the HP reels. The target may
        reach zero while the displayed counter can still be rescued. */
     INFO(24)=meter_value_at(0);INFO(25)=hp;
-    if(paula_in_party()||jeff_in_party()){
+    if(paula_in_party()||jeff_in_party()||poo_in_party()){
         int n_up=hp||meter_value_at(0);
         int p_up=paula_in_party()&&(paula_hp||meter_value_at(1));
         int j_up=jeff_in_party()&&(jeff_hp||meter_value_at(2));
+        int o_up=poo_in_party()&&(poo_hp||meter_value_at(3));
         if(paula_in_party()){INFO(26)=meter_value_at(1);INFO(27)=paula_hp;}
         if(jeff_in_party()){INFO(31)=meter_value_at(2);INFO(32)=jeff_hp;}
-        if((actor_turn==0&&!n_up)||(actor_turn==1&&!p_up)||(actor_turn==2&&!j_up)){
+        if(poo_in_party()){INFO(35)=meter_value_at(3);INFO(36)=poo_hp;}
+        if((actor_turn==0&&!n_up)||(actor_turn==1&&!p_up)||(actor_turn==2&&!j_up)||(actor_turn==3&&!o_up)){
             if(n_up){actor_turn=0;action=0;if(!hide_ui)battle_ui("Ness steps up!",-1,0);}
             else if(p_up){actor_turn=1;action=0;if(!hide_ui)battle_ui("Paula steps up!",-1,0);}
             else if(j_up){actor_turn=2;action=0;if(!hide_ui)battle_ui("Jeff steps up!",-1,0);}
+            else if(o_up){actor_turn=3;action=0;if(!hide_ui)battle_ui("Poo steps up!",-1,0);}
         }
-        if(n_up||p_up||j_up)return;
+        if(n_up||p_up||j_up||o_up)return;
     }else if(hp||meter_value_at(0))return;
     mode=RESULT;clear();box(1,1,30,6);
     text(3,3,jeff_in_party()&&paula_in_party()?"The whole party fell.":
@@ -460,7 +506,7 @@ static COLD void battle_win(const Battle *b){
     /* Landing the winning hit stops pending damage at the visible
        counter. A completed heal always carries into the field. */
     if(hp<meter_value_at(0))hp=meter_value_at(0);
-    int before=level(),pbefore=paula_level(),jbefore=jeff_level(),plvl=0,jlvl=0;
+    int before=level(),pbefore=paula_level(),jbefore=jeff_level(),obefore=poo_level(),plvl=0,jlvl=0,olvl=0;
     victories++;xp+=b->exp;if(xp>65000)xp=65000;cash+=b->money;
     if(level()>before){hp=maxhp();pp=10;}
     if(paula_in_party()){
@@ -476,6 +522,12 @@ static COLD void battle_win(const Battle *b){
         if(jeff_level()>jbefore){jeff_hp=jeff_maxhp();jeff_rockets=jeff_max_rockets();jlvl=1;}
         if(!jeff_hp)jeff_hp=1;
     }
+    if(poo_in_party()){
+        if(poo_hp<meter_value_at(3))poo_hp=meter_value_at(3);
+        poo_xp+=b->exp;if(poo_xp>65000)poo_xp=65000;
+        if(poo_level()>obefore){poo_hp=poo_maxhp();poo_pp=poo_maxpp();olvl=1;}
+        if(!poo_hp)poo_hp=1;
+    }
     int drop=b->item&&((random8()&127)<(1u<<b->drop_rate));
     if(drop)goods++;
     if(boss==1)story=RETURN_SONS;
@@ -484,13 +536,43 @@ static COLD void battle_win(const Battle *b){
     mode=RESULT;autosave=1;clear();box(1,1,30,9);text(3,2,"YOU WON!");
     text(3,4,"EXP");number(7,4,b->exp);text(14,4,"Cash $");number(20,4,b->money);
     if(drop){text(3,6,"Found");text(9,6,battle_item(b));}
-    if(level()>before||plvl||jlvl)
-        text(3,8,level()>before?"Level up!":plvl?"Paula leveled up!":"Jeff leveled up!");
+    if(level()>before||plvl||jlvl||olvl)
+        text(3,8,level()>before?"Level up!":plvl?"Paula leveled up!":jlvl?"Jeff leveled up!":"Poo leveled up!");
 }
 static COLD void turn(void){
     const Battle *b=&BATTLES[foe];int dmg=0;
     const char *msg="Ness attacks!";
-    if(jeff_in_party()&&actor_turn==2){
+    if(poo_in_party()&&actor_turn==3){
+        msg="Poo strikes!";
+        if(action==3){
+            if(!goods){battle_ui("No snacks left!",-1,0);return;}
+            goods--;
+            if(poo_hp<meter_value_at(3))poo_hp=meter_value_at(3);
+            poo_hp+=32;if(poo_hp>poo_maxhp())poo_hp=poo_maxhp();meter_target_at(3,poo_hp);
+            msg="Poo shared a snack.";
+        }else if(action==2){
+            if(poo_pp<5){battle_ui("Not enough PP!",-1,0);return;}
+            poo_pp-=5;
+            if(hp<meter_value_at(0))hp=meter_value_at(0);
+            hp+=32;if(hp>maxhp())hp=maxhp();meter_target_at(0,hp);
+            if(paula_in_party()){if(paula_hp<meter_value_at(1))paula_hp=meter_value_at(1);paula_hp+=32;if(paula_hp>paula_maxhp())paula_hp=paula_maxhp();meter_target_at(1,paula_hp);}
+            if(jeff_in_party()){if(jeff_hp<meter_value_at(2))jeff_hp=meter_value_at(2);jeff_hp+=32;if(jeff_hp>jeff_maxhp())jeff_hp=jeff_maxhp();meter_target_at(2,jeff_hp);}
+            if(poo_hp<meter_value_at(3))poo_hp=meter_value_at(3);
+            poo_hp+=32;if(poo_hp>poo_maxhp())poo_hp=poo_maxhp();meter_target_at(3,poo_hp);
+            msg="Poo cast PSI Lifeup!";
+        }else if(action==1){
+            if(poo_pp<8){battle_ui("Not enough PP!",-1,0);return;}
+            poo_pp-=8;dmg=115+poo_level()*5+(random8()&31);
+            msg="PSI Starstorm!";
+        }else{
+            dmg=hit(32+poo_level()*3,b->defense,10+poo_level(),b->speed);
+            if(!dmg)msg="The enemy dodged!";
+        }
+        enemy_hp-=dmg;
+        if(enemy_hp<=0){battle_win(b);return;}
+        actor_turn=(hp||meter_value_at(0))?0:(paula_in_party()&&(paula_hp||meter_value_at(1)))?1:(jeff_in_party()&&(jeff_hp||meter_value_at(2)))?2:3;
+        action=0;
+    }else if(jeff_in_party()&&actor_turn==2){
         msg="Jeff fires pop gun!";
         if(action==3){
             if(!goods){battle_ui("No snacks left!",-1,0);return;}
@@ -509,6 +591,8 @@ static COLD void turn(void){
             else if(foe==34)msg="Spy: Watch out for PSI!";
             else if(foe==36)msg="Spy: Shatter the illusion!";
             else if(foe==37)msg="Spy: Hold out for backup!";
+            else if(foe==39)msg="Spy: Shrooom! Spores!";
+            else if(foe==42)msg="Spy: Beware of poison!";
             else{dmg=18+jeff_level()*2;msg="Jeff spied a weak spot!";}
         }else if(action==1){
             if(!jeff_rockets){battle_ui("No rockets left!",-1,0);return;}
@@ -520,6 +604,9 @@ static COLD void turn(void){
         }
         enemy_hp-=dmg;
         if(enemy_hp<=0){battle_win(b);return;}
+        if(poo_in_party()&&(poo_hp||meter_value_at(3))){
+            actor_turn=3;action=0;battle_ui(msg,dmg,0);return;
+        }
         actor_turn=(hp||meter_value_at(0))?0:(paula_in_party()&&(paula_hp||meter_value_at(1)))?1:2;action=0;
     }else if(paula_in_party()&&actor_turn==1){
         msg="Paula attacks!";
@@ -544,6 +631,10 @@ static COLD void turn(void){
                     if(jeff_hp<meter_value_at(2))jeff_hp=meter_value_at(2);
                     jeff_hp+=18;if(jeff_hp>jeff_maxhp())jeff_hp=jeff_maxhp();meter_target_at(2,jeff_hp);
                 }
+                if(poo_in_party()){
+                    if(poo_hp<meter_value_at(3))poo_hp=meter_value_at(3);
+                    poo_hp+=18;if(poo_hp>poo_maxhp())poo_hp=poo_maxhp();meter_target_at(3,poo_hp);
+                }
                 pp+=3;if(pp>10)pp=10;
                 paula_pp+=4;if(paula_pp>paula_maxpp())paula_pp=paula_maxpp();
                 msg="Paula prayed! Warm light!";
@@ -565,11 +656,14 @@ static COLD void turn(void){
         if(jeff_in_party()&&(jeff_hp||meter_value_at(2))){
             actor_turn=2;action=0;battle_ui(msg,dmg,0);return;
         }
+        if(poo_in_party()&&(poo_hp||meter_value_at(3))){
+            actor_turn=3;action=0;battle_ui(msg,dmg,0);return;
+        }
         actor_turn=(hp||meter_value_at(0))?0:1;action=0;
     }else{
         if(action==3){
             if(boss){battle_ui("There is no escape!",-1,0);return;}
-            if(!hp&&(!paula_in_party()||!paula_hp)&&(!jeff_in_party()||!jeff_hp)){
+            if(!hp&&(!paula_in_party()||!paula_hp)&&(!jeff_in_party()||!jeff_hp)&&(!poo_in_party()||!poo_hp)){
                 battle_ui("Recover before escaping!",-1,0);return;
             }
             land(x,y);return;
@@ -584,7 +678,7 @@ static COLD void turn(void){
             if(pp<4){battle_ui("Not enough PP!",-1,0);return;}
             pp-=4;dmg=28+level()*4+(random8()&7);msg="PSI Rockin!";
         }else{
-            dmg=hit(7+level()*2+bat*4,b->defense,5+level(),b->speed);
+            dmg=hit(7+level()*2+bat*4+(story>=WINTERS_LAB?36:0),b->defense,5+level(),b->speed);
             if(!dmg)msg="The enemy dodged!";
         }
         if(foe==6&&dmg){
@@ -604,6 +698,9 @@ static COLD void turn(void){
         }
         if(jeff_in_party()&&(jeff_hp||meter_value_at(2))){
             actor_turn=2;action=0;battle_ui(msg,dmg,0);return;
+        }
+        if(poo_in_party()&&(poo_hp||meter_value_at(3))){
+            actor_turn=3;action=0;battle_ui(msg,dmg,0);return;
         }
     }
     ++battle_turn_no;
@@ -637,15 +734,20 @@ static COLD void turn(void){
     int n_up=hp||meter_value_at(0);
     int p_up=paula_in_party()&&(paula_hp||meter_value_at(1));
     int j_up=jeff_in_party()&&(jeff_hp||meter_value_at(2));
+    int o_up=poo_in_party()&&(poo_hp||meter_value_at(3));
     int who=0;
-    if(j_up&&((!n_up&&!p_up)||(random8()%3)==2))who=2;
+    if(o_up&&((!n_up&&!p_up&&!j_up)||(random8()&3)==3))who=3;
+    else if(j_up&&((!n_up&&!p_up)||(random8()%3)==2))who=2;
     else if(p_up&&(!n_up||(random8()&1)))who=1;
-    int lv=who==2?jeff_level():who==1?paula_level():level();
+    int lv=who==3?poo_level():who==2?jeff_level():who==1?paula_level():level();
     int loss=hit(b->offense,3+lv,b->speed,5+lv);
     if(boss==1)loss>>=2;
     if(foe==6)loss=(loss+4)/5+ants;
     if(foe>=19)loss=(loss+1)/2;
-    if(who==2){
+    if(who==3){
+        poo_hp-=loss;if(poo_hp<0)poo_hp=0;meter_target_at(3,poo_hp);
+        battle_ui(poo_hp?msg:"Poo took a mortal hit!",dmg,loss);
+    }else if(who==2){
         jeff_hp-=loss;if(jeff_hp<0)jeff_hp=0;meter_target_at(2,jeff_hp);
         battle_ui(jeff_hp?msg:"Jeff took a mortal hit!",dmg,loss);
     }else if(who==1){
@@ -664,6 +766,10 @@ static COLD void control_menu(unsigned pressed){
         if((pressed&LEFT)&&story>=GIANT_SONG)stone_screen(0);
         else if((pressed&RIGHT)&&(threed_flags&TF_MELODY2))stone_screen(1);
         else if((pressed&DOWN)&&(saturn_flags&SF_MELODY3))stone_screen(2);
+        else if((pressed&UP)&&(dalaam_flags&(DF_MELODY4|DF_MELODY5))){
+            int pick=(dalaam_flags&DF_MELODY5)&&(active_melody!=4)?4:3;
+            stone_screen(pick);
+        }
         else if((pressed&OK)&&story>=PICTURE)review_photo();
         else if((pressed&DUEL)&&has_map)open_map();
         else if(pressed&(BACK|MENU_KEY)){sub=0;draw_menu();}
@@ -689,6 +795,7 @@ static COLD void control_menu(unsigned pressed){
             else if(hp<maxhp()){goods--;hp+=24;if(hp>maxhp())hp=maxhp();autosave=1;say("Ness ate a snack.");}
             else if(paula_in_party()&&paula_hp<paula_maxhp()){goods--;paula_hp+=24;if(paula_hp>paula_maxhp())paula_hp=paula_maxhp();autosave=1;say("Paula ate a snack.");}
             else if(jeff_in_party()&&jeff_hp<jeff_maxhp()){goods--;jeff_hp+=24;if(jeff_hp>jeff_maxhp())jeff_hp=jeff_maxhp();autosave=1;say("Jeff ate a snack.");}
+            else if(poo_in_party()&&poo_hp<poo_maxhp()){goods--;poo_hp+=24;if(poo_hp>poo_maxhp())poo_hp=poo_maxhp();autosave=1;say("Poo ate a snack.");}
             else say("Everyone is already healthy.");
             return;
         }else if(menu==3&&bike_rented){bike_toggle();return;}
@@ -725,13 +832,18 @@ static void update(unsigned keys,unsigned edge){
     else if(mode==RESULT){
         if(edge&(OK|BACK|MENU_KEY)){
             if(boss==3)road_result();
+            else if(boss>=16)dalaam_result();
             else if(boss>=12)fourside_result();
             else if(boss>=10)saturn_result();
             else if(boss>=8)threed_result();
             else if(boss>=4)paula_result();
-            else if(!hp&&(!paula_in_party()||!paula_hp)&&(!jeff_in_party()||!jeff_hp)){
+            else if(!hp&&(!paula_in_party()||!paula_hp)&&(!jeff_in_party()||!jeff_hp)&&(!poo_in_party()||!poo_hp)){
                 party_full_heal();
-                if(story>=FOURSIDE_TOPOLLA)land(3040,4040);
+                if(story>=SEWER_RAT){location=LAND_FOURSIDE;land(3040,4040);}
+                else if(story>=DALAAM_MU){location=LAND_DALAAM;land(4560,3592);}
+                else if(story>=SUMMERS_CAKE){location=LAND_SUMMERS;land(4432,2824);}
+                else if(story>=WINTERS_LAB){location=LAND_WINTERS;land(496,2312);}
+                else if(story>=FOURSIDE_TOPOLLA)land(3040,4040);
                 else if(story>=DESERT_MINE)land(1280,10008);
                 else if(story>=SATURN_VISIT)land(272,7776);
                 else if(story>=THREED_TOWN)land(5536,9008);
@@ -754,12 +866,13 @@ static void update(unsigned keys,unsigned edge){
         if(edge&(UP|DOWN|LEFT|RIGHT)){
             if(edge&(UP|DOWN))action^=2;
             if(edge&(LEFT|RIGHT))action^=1;
-            battle_ui(jeff_in_party()&&actor_turn==2?"What will Jeff do?":
+            battle_ui(poo_in_party()&&actor_turn==3?"What will Poo do?":
+                      jeff_in_party()&&actor_turn==2?"What will Jeff do?":
                       paula_in_party()&&actor_turn==1?"What will Paula do?":"What will Ness do?",-1,0);++serial;
         }
         if(edge&OK){++serial;turn();}
         else if(edge&BACK){
-            if((jeff_in_party()&&actor_turn==2)||(paula_in_party()&&actor_turn==1)){
+            if((poo_in_party()&&actor_turn==3)||(jeff_in_party()&&actor_turn==2)||(paula_in_party()&&actor_turn==1)){
                 action=3;battle_ui("Share a snack?",-1,0);
             }else{action=3;battle_ui("Run from the fight?",-1,0);}
         }
@@ -853,6 +966,9 @@ void start(void){
     }else if(story){
         box(5,2,22,3);text(7,3,story==KNOCK?"Someone's knocking":
                                   night_time()?"Onett  /  Night":
+                                  story>=DALAAM_MU?"Dalaam / Magnet Hill":
+                                  story==SUMMERS_CAKE?"Summers":
+                                  story>=WINTERS_LAB?"Winters / Rainy Circle":
                                   story==MOONSIDE_ENTER?"Fourside / Moonside":
                                   story>=FOURSIDE_TOPOLLA?"Fourside":
                                   story>=DESERT_MINE?"Dusty Dunes Desert":
@@ -872,10 +988,12 @@ void start(void){
        are disjoint so expanding the roster never changes an old replay. */
     unsigned key=INFO(48);
     if(key==4||(key>=10&&key<30)||(key>=40&&key<80)||
-            (key>=80&&key<80+BATTLE_COUNT)||(key>=120&&key<120+BATTLE_COUNT)){
+            (key>=80&&key<120)||(key>=120&&key<160)||
+            (key>=160&&key<200)||(key>=200&&key<240)){
         viewer=1;reveal_pending=1;
-        stock=(key>=20&&key<30)||(key>=60&&key<80)||key>=120;
-        int pick=key==4?3:key>=120?key-120:key>=80?key-80:key>=40?(key-40)%20:(key-10)%10;
+        stock=(key>=20&&key<30)||(key>=60&&key<80)||(key>=120&&key<160)||key>=200;
+        int pick=key==4?3:key>=200?40+(key-200):key>=160?40+(key-160):
+                 key>=120?key-120:key>=80?key-80:key>=40?(key-40)%20:(key-10)%10;
         if(pick>=BATTLE_COUNT)pick=0;
         fight(pick);
         if(key==4)viewer_title();
@@ -899,7 +1017,7 @@ void start(void){
         INFO(12)=story;INFO(13)=performance;INFO(14)=pending;
         INFO(15)=question;INFO(16)=answer;INFO(17)=sub;INFO(18)=has_map;
         INFO(28)=threed_flags;INFO(29)=active_melody;
-        INFO(30)=saturn_flags;INFO(33)=belch_honey;INFO(34)=fourside_flags;
+        INFO(30)=saturn_flags;INFO(33)=belch_honey;INFO(34)=fourside_flags;INFO(37)=dalaam_flags;
         cinematic=raster_live;
         if(raster_live&&!(raster_clock&1))music(3);
         publish(mode,x,y);

@@ -46,10 +46,10 @@ static void threed_say(unsigned id,int next){
     pending=next;say(threed_str(id));
 }
 
-/* Load one of the decoded US Sound Stone melodies (0 = Giant Step,
- * 1 = Lilliput Steps, 2 = Milky Well) into the HuC6280 and Z80 pages. */
+/* Load one of the eight decoded US Sound Stone melodies (0..7) into the
+ * HuC6280 and Z80 score pages. */
 static void threed_load_melody(int which){
-    if(which<0||which>2)which=0;
+    if(which<0||which>7)which=0;
     active_melody=which;
     const u8 *src=(const u8 *)(THREED_BASE+THREED_MELODY_OFF+(u32)which*936u);
     for(int i=0;i<156;i++)PCERAM(0x0600+i)=src[i];

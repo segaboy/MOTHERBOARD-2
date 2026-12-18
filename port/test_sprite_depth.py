@@ -23,7 +23,8 @@ from world import US_DIGEST, decompress
 GROUPS = (2, 1, 3, 474, 202, 199, 450, 448, 449, 432, 451, 452, 31, 37,
           453, 48, 49, 434, 454, 206, 213, 455, 62, 76, 458,
           215, 223, 231, 456, 245, 457,
-          117, 459, 271, 460, 328, 461, 462)
+          117, 459, 271, 460, 328, 461, 462,
+          330, 465, 344, 162, 463)
 
 
 def capture(game, root, label, entry, *, source=False, keys=(), ms=950, position=None):
@@ -181,7 +182,7 @@ def run(game, cartridge, root):
             for left in (52, 172):
                 expected[106:138, left:left+32] = ant
                 offsets[106:138, left:left+32] = ant_shading
-        entry = 4 if group == 474 else (80+index if index >= 19 else 40+index)
+        entry = 4 if group == 474 else (120+index if index >= 40 else 80+index if index >= 19 else 40+index)
         ms = 3000 if entry == 4 else 950
         tag = f'group-{group}-'
         bare = capture(game, root, tag+'bare', entry, ms=ms)

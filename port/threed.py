@@ -87,10 +87,10 @@ def export(rom, stage):
         ('FLY_HONEY', line(0xC7DACB)),
     ]
 
-    # Decode the first three Sound Stone melodies (Giant Step #1, Lilliput
-    # Steps #2 and Milky Well #3) into 6 x 156-byte score pages each.
+    # Decode all eight Sound Stone melodies (Giant Step #1 through Fire
+    # Spring #8) into 6 x 156-byte score pages each.
     melody_blob = bytearray()
-    for m_idx in (0, 1, 2):
+    for m_idx in range(8):
         pages = workers.sanctuary_melody(rom, m_idx)
         for p in (6, 7, 14, 15, 29, 30):
             if len(pages[p]) != 156:
