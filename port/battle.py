@@ -22,7 +22,8 @@ _GROUPS = (2, 1, 3, 474, 202, 199, 450, 448, 449, 432,
            215, 223, 231, 456, 245, 457,  # Urban Zombie, Foppy, Slimy Little Pile, Master Belch, Tough Mobile Sprout, Trillionage Sprout
            117, 459, 271, 460, 328, 461, 462,  # Skelpion, Guardian Digger, Scalding Coffee Cup, Dept. Store Spook, Robo-pump, Evil Mani-Mani, Clumsy Robot
            330, 465, 344, 162, 463,  # Lesser Mook, Shrooom!, Starman, Even Slimier Little Pile, Plague Rat of Doom
-           467, 444, 468, 154, 469, 464)  # Kraken, Lethal Asp Hieroglyph, Guardian General, Hostile Elder Oak, Master Barf, Thunder and Storm
+           467, 444, 468, 154, 469, 464,  # Kraken, Lethal Asp Hieroglyph, Guardian General, Hostile Elder Oak, Master Barf, Thunder and Storm
+           178, 470, 171, 471)  # Electro Swoosh, Electro Specter, Chomposaur, Carbon Dog
 
 
 def _word(rom, pos):

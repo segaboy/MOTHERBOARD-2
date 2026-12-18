@@ -15,7 +15,7 @@ def generate(rompath,stage):
     d=dialogue.export(rom,stage/'dialogue.h')
     n=night.export(rom,stage/'night.h')
     t=dialogue.export_night(rom,stage/'night_dialogue.h')
-    import sprites, gallery, road, road_text, bike, paula, threed, saturn, fourside, dalaam, scaraba
+    import sprites, gallery, road, road_text, bike, paula, threed, saturn, fourside, dalaam, scaraba, lumine
     road.export(rom,stage)
     road_text.export(rom,stage)
     bike.export(rom,stage)
@@ -26,6 +26,7 @@ def generate(rompath,stage):
     fourside.export(rom,stage)
     dalaam.export(rom,stage)
     scaraba.export(rom,stage)
+    lumine.export(rom,stage)
     sprites.field(rom,stage,c,n,flags,night.FIRST_FLAGS)
     dark,h2=atlas.build(rom,night.FIRST_FLAGS | {49})
     pal=int(re.search(r'ATLAS_PALETTES_OFF (0x[0-9a-f]+)',h2)[1],16)
@@ -103,7 +104,7 @@ def cartridge(stage):
     parts=[(0,'m68000'),(0x020000,'meteor'),(0x030000,'dawn'),(0x040000,'townmap'),
            (0x060000,'setup'),(0x0b8000,'saturn'),(0x0c0000,'fourside'),(0x0c8000,'dalaam'),(0x0d0000,'rodata'),(0x0e0000,'prelude'),(0x140000,'sprites'),
            (0x180000,'gallery'),(0x1b8000,'road'),(0x1c0000,'bike'),
-           (0x1c4000,'font'),(0x1c5000,'giant'),(0x1c8000,'threed'),(0x1d4000,'scaraba'),
+           (0x1c4000,'font'),(0x1c5000,'giant'),(0x1c8000,'threed'),(0x1d4000,'scaraba'),(0x1d8000,'lumine'),
            (0x200000,'pcm'),(0x400000,'attract'),(0x620000,'battle'),(0x700000,'pcm_attract')]
     for i,(offset,name) in enumerate(parts):
         data=(stage/(name+'.bin')).read_bytes()
@@ -135,7 +136,7 @@ def main():
     shutil.copy2(args.exe,out/args.exe.name)
     for p in ('README.md','LICENSE-Phase-Distorter.txt'):
         shutil.copy2(here/p,out/p)
-    for p in ('Play.cmd','Classic-Fades.cmd','Original-Flashes.cmd','Onett.cmd','First-Night.cmd','Homecoming.cmd','Giant-Step.cmd','Battle-Viewer.cmd','Sprite-Viewer.cmd','Source-Colors.cmd','Road-to-Twoson.cmd','Twoson.cmd','Happy-Happy.cmd','Lilliput-Steps.cmd','Saturn-Valley.cmd','Fourside.cmd','Dalaam.cmd','Scaraba.cmd'):
+    for p in ('Play.cmd','Classic-Fades.cmd','Original-Flashes.cmd','Onett.cmd','First-Night.cmd','Homecoming.cmd','Giant-Step.cmd','Battle-Viewer.cmd','Sprite-Viewer.cmd','Source-Colors.cmd','Road-to-Twoson.cmd','Twoson.cmd','Happy-Happy.cmd','Lilliput-Steps.cmd','Saturn-Valley.cmd','Fourside.cmd','Dalaam.cmd','Scaraba.cmd','Lumine.cmd'):
         (out/p).write_bytes((here/p).read_text().replace('\n','\r\n').encode('ascii'))
     for p in ('moira','agnes','mame-i286'):
         shutil.copy2(args.sdk/'third_party'/p/'LICENSE',out/('LICENSE-'+p+'.txt'))

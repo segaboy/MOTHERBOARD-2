@@ -272,7 +272,7 @@ static COLD int scaraba_goal(void){
         if(group==9&&variant==3){dir=6;land(3608,6192);}
         else{dir=6;land(2080,5512);}
     }else{
-        location=LAND_TENDA_VILLAGE;dir=0;land(4496,7064);
+        story=LUMINE_TALK;location=LAND_TENDA_VILLAGE;dir=0;land(152,416);
     }
     return 1;
 }
