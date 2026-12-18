@@ -15,32 +15,35 @@ static const char *const goals[]={
     "Speak to Captain Strong","Meet the first officer","Meet the second officer",
     "Meet the third officer","Meet the fourth officer","Face Captain Strong",
     "Wait for the radio call","Take the road south","Continue to Twoson","Explore Twoson",
-    "Face Everdred in Burglin Park","Meet Apple Kid in Burglin Park",
-    "Erase the Iron Pencil Statue","Find Paula in Happy-Happy",
-    "Face Carpainter at Cult HQ","Unlock Paula's mountain cabin",
+    "Face Everdred in Twoson","Meet Apple Kid in Twoson",
+    "Erase Iron Pencil Statue","Find Paula in Happy-Happy",
+    "Face Carpainter at Cult HQ","Unlock Paula's cabin",
     "Bring Paula to Polestar","Visit Everdred or explore",
-    "Enter Lilliput Steps cave","Record Lilliput Steps melody",
+    "Enter Lilliput Steps cave","Record Lilliput melody",
     "Pay off Chaos Theater debt","Ride the Runaway Five bus",
-    "Face the Boogey Tent in Threed","Check the tent trash can",
-    "Meet Jeff at the Sky Runner","Ask Mr. Saturn for password",
-    "Wait at Grapefruit Falls","Face Master Belch in his base",
+    "Face Boogey Tent in Threed","Check the tent trash can",
+    "Meet Jeff at Sky Runner","Ask Mr. Saturn password",
+    "Wait at Grapefruit Falls","Face Master Belch",
     "Enter Milky Well cave","Record Milky Well melody",
     "Explore Saturn Valley",
-    "Clear the Dusty Dunes mine","Meet George on the desert road",
+    "Clear the Dusty Dunes mine","Meet George in Dusty Dunes",
     "Pay Topolla Theater debt","Enter Fourside Dept. Store",
-    "Check behind Jackie's Cafe","Enter the Monotoli Building",
-    "Rescue Paula on the 48th floor","Explore Fourside",
+    "Check behind Jackie's Cafe","Enter Monotoli Building",
+    "Rescue Paula on 48th floor","Explore Fourside",
     "Enter Rainy Circle cave","Record Rainy Circle melody",
     "Eat Magic Cake in Summers","Complete Mu and meet Poo",
     "Enter the Fourside Sewers","Record Magnet Hill melody",
-    "Sail from Summers to Scaraba",
-    "Speak to Summers Sailor","Explore the Scaraba Pyramid",
-    "Cross the Deep Darkness","Cure the Tenda tribe's shyness",
+    "Sail Summers to Scaraba",
+    "Speak to Summers Sailor","Explore Scaraba Pyramid",
+    "Cross the Deep Darkness","Cure Tenda tribe shyness",
     "Enter Pink Cloud cave","Record Pink Cloud melody",
     "Descend toward Lumine Hall",
     "Enter Lumine Hall cave","Record Lumine Hall melody",
     "Cross the Lost Underworld","Record Fire Spring melody",
-    "All 8 melodies! Enter Magicant"};
+    "Enter Magicant (8/8!)",
+    "Explore Magicant & Eden","Meet Andonuts at cliff",
+    "Board Phase Distorter","Return home to Mom",
+    "Giygas defeated! THE END!"};
 static void bike_event(int event);
 static void bike_park(void);
 static int twoson_goal(void);
@@ -143,6 +146,14 @@ static int lumine_visible(int n);
 static void lumine_events(void);
 static void lumine_result(void);
 static int lumine_door(const AtlasDoor *d);
+static int finale_goal(void);
+static int finale_asks(int event);
+static void finale_event(int event);
+static void finale_load(void);
+static void finale_save(void);
+static void finale_reset(void);
+static void finale_start(void);
+static void finale_result(void);
 static void road_goal(void);
 static void road_events(void);
 static void road_event(int event);
@@ -173,6 +184,7 @@ static COLD void goal(void){
         {7584,360},{7664,328},{2008,128},{2088,168},{2552,524},
         {7056,868},{7096,872},{7368,872},{2640,392},{7984,472},{1592,1616}};
     if(!story)return;
+    if(story>=MAGICANT_REALM&&finale_goal())return;
     if(story>=LUMINE_TALK&&lumine_goal())return;
     if(story>=SCARABA_SAIL&&scaraba_goal())return;
     if(story>=WINTERS_LAB&&dalaam_goal())return;
@@ -248,6 +260,7 @@ static COLD void next_event(void){
     if(a==22){pending=23;say(night_event(3));return;}
     if(a==23){pending=VISITOR;say(night_event(4));return;}
     if(a==24){boss=1;hp=maxhp();pp=10;fight(3);return;}
+    if(a>=270){finale_event(a);return;}
     if(a>=260){lumine_event(a);return;}
     if(a>=250){scaraba_event(a);return;}
     if(a>=240){dalaam_event(a);return;}

@@ -16,7 +16,7 @@ enum {
 
 static int poo_hp,poo_pp,poo_xp,dalaam_met;
 
-static int poo_in_party(void){return (dalaam_flags&DF_POO)!=0;}
+static int poo_in_party(void){return (dalaam_flags&DF_POO)!=0&&story!=MAGICANT_REALM;}
 static int poo_level(void){
     int v=1;
     while(v<20&&(unsigned)poo_xp>=xp_table[v])++v;

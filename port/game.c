@@ -21,7 +21,7 @@ static unsigned random8(void){
     rng^=rng<<7;rng^=rng>>9;rng^=rng<<8;return rng&255;
 }
 static int level(void){int v=1;while(v<20&&(unsigned)xp>=xp_table[v])++v;return v;}
-static int maxhp(void){return 24+level()*6;}
+static int maxhp(void){return 24+level()*6+((finale_flags&2)?40:0);}
 #include "pcm.h"
 #include "setup.h"
 static int meteor_in_room(void);
@@ -45,6 +45,7 @@ static void save(void){
     dalaam_save();
     scaraba_save();
     lumine_save();
+    finale_save();
     for(int i=175;i<198;i++){
         u8 v=opened[i];
         __asm__ volatile("" : "+d"(v));
@@ -54,7 +55,7 @@ static void save(void){
 }
 static COLD void reset(void){
     dir=4;hp=30;pp=10;goods=3;xp=victories=0;cash=20;location=0;
-    x=1648;y=1392;style=0;paula_reset();threed_reset();saturn_reset();fourside_reset();dalaam_reset();scaraba_reset();lumine_reset();
+    x=1648;y=1392;style=0;paula_reset();threed_reset();saturn_reset();fourside_reset();dalaam_reset();scaraba_reset();lumine_reset();finale_reset();
     if(INFO(48)==1){story=MOM;location=LAND_BEDROOM;x=8120;y=1104;style=1;wake=75;}
     if(INFO(48)==3){
         story=TOWN_MAP;x=1448;y=592;dir=0;has_map=1;
@@ -75,6 +76,7 @@ static COLD void reset(void){
     if(INFO(48)==32)dalaam_start();
     if(INFO(48)==33)scaraba_start();
     if(INFO(48)==34)lumine_start();
+    if(INFO(48)==35)finale_start();
     if(INFO(48)==2){
         story=RETURN_SONS;x=2552;y=524;dir=0;
         xp=BATTLES[3].exp;cash=50+BATTLES[3].money;victories=1;hp=maxhp();
@@ -86,8 +88,8 @@ static COLD void load(void){
     if(SAVE[0]!=0x5044||!atlas_inside(SAVE[1],SAVE[2])||SAVE[10]>=ATLAS_LANDING_COUNT)return;
     x=SAVE[1];y=SAVE[2];dir=SAVE[3]&7;hp=SAVE[4];pp=SAVE[5];goods=SAVE[6];
     xp=SAVE[7];cash=SAVE[8];victories=SAVE[9];location=SAVE[10];style=SAVE[11]&1;
-    wake=0;story=SAVE[12]<=LUMINE_CLEAR?SAVE[12]:0;king=SAVE[13]&1;bat=SAVE[14]&1;
-    paula_load();threed_load();saturn_load();fourside_load();dalaam_load();scaraba_load();lumine_load();bike_restore(B(0x5f00e6));twoson_load();
+    wake=0;story=SAVE[12]<=EARTHBOUND_END?SAVE[12]:0;king=SAVE[13]&1;bat=SAVE[14]&1;
+    paula_load();threed_load();saturn_load();fourside_load();dalaam_load();scaraba_load();lumine_load();finale_load();bike_restore(B(0x5f00e6));twoson_load();
     has_map=story>=TOWN_MAP||(story>=MORNING&&SAVE[15]==1);
     for(int i=175;i<198;i++){
         u8 v=B(0x5f0020+i);
@@ -164,6 +166,8 @@ static int enter(int a,int b){
 #include "dalaam.h"
 #include "scaraba.h"
 #include "lumine.h"
+#include "finale.h"
+static int giygas_prayers;
 static void stone_screen(int which);
 static void play_melody_id(int which){
     threed_load_melody(which);song_left=156;music(4);
@@ -231,7 +235,7 @@ static void render_cast(int talk){
         party();
         if(story>=GIANT_SONG)road_cast();
         else if(story>=VISITOR)chapter_cast();
-        if(story>=TWOSON){paula_cast();threed_cast();saturn_cast();fourside_cast();dalaam_cast();scaraba_cast();lumine_cast();}
+        if(story>=TWOSON){paula_cast();threed_cast();saturn_cast();fourside_cast();dalaam_cast();scaraba_cast();lumine_cast();finale_cast();}
         if(story>=TOWN_MAP)giant_cast();
         if(story&&mob>=0)
             actor(NIGHT_ENEMY(mob,(x<mobx?6:2),frames>>3),128+mobx-x,112+moby-y);
@@ -256,6 +260,7 @@ static void render_cast(int talk){
     if(story>=TWOSON&&threed_check(dx,dy))return;
     if(story>=THREED_TENT_CLEAR&&saturn_check(dx,dy))return;
     if(story>=DESERT_MINE&&fourside_check(dx,dy))return;
+    if(story>=MAGICANT_REALM&&finale_check(dx,dy))return;
     if(story>=LUMINE_TALK&&lumine_check(dx,dy))return;
     if(story>=SCARABA_SAIL&&scaraba_check(dx,dy))return;
     if(story>=WINTERS_LAB&&dalaam_check(dx,dy))return;
@@ -267,6 +272,7 @@ static void render_cast(int talk){
     if(story>=TWOSON&&threed_talk(n->npc))return;
     if(story>=THREED_TENT_CLEAR&&saturn_talk(n->npc))return;
     if(story>=DESERT_MINE&&fourside_talk(n->npc))return;
+    if(story>=MAGICANT_REALM&&finale_talk(n->npc))return;
     if(story>=LUMINE_TALK&&lumine_talk(n->npc))return;
     if(story>=SCARABA_SAIL&&scaraba_talk(n->npc))return;
     if(story>=WINTERS_LAB&&dalaam_talk(n->npc))return;
@@ -354,7 +360,7 @@ static COLD void draw_menu(void){
         }
         box(1,14,30,8);
         if(twoson_phone)text(3,15,"Receiver phone");
-        if(paula_flags&PF_ERASER)text(18,15,"Pencil eraser");
+        if(paula_flags&PF_ERASER)text(18,15,"P. Eraser");
         if(story>=PICTURE)text(3,16,"F   Photograph  01");
         if(paula_flags&PF_BADGE)text(3,17,"Franklin badge");
         if((paula_flags&PF_KEY)&&!paula_in_party())text(18,17,"Cabin key");
@@ -487,7 +493,7 @@ static COLD void fight(int i){
     if(jeff_in_party())meter_start_at(2,jeff_hp);
     if(poo_in_party())meter_start_at(3,poo_hp);
     actor_turn=hp?0:(paula_in_party()&&paula_hp)?1:(jeff_in_party()&&jeff_hp)?2:3;
-    battle_turn_no=0;belch_honey=0;
+    battle_turn_no=0;belch_honey=0;giygas_prayers=0;
     mode=FIGHT;foe=i;action=0;enemy_hp=BATTLES[i].hp;
     camx=camy=0;++serial;clear();no_sprites();
     raster_begin();
@@ -596,6 +602,7 @@ static COLD void turn(void){
             dmg=hit(32+poo_level()*3,b->defense,10+poo_level(),b->speed);
             if(!dmg)msg="The enemy dodged!";
         }
+        if(foe==54&&dmg){dmg=0;msg="You can't grasp its form!";}
         enemy_hp-=dmg;
         if(enemy_hp<=0){battle_win(b);return;}
         actor_turn=(hp||meter_value_at(0))?0:(paula_in_party()&&(paula_hp||meter_value_at(1)))?1:(jeff_in_party()&&(jeff_hp||meter_value_at(2)))?2:3;
@@ -627,6 +634,8 @@ static COLD void turn(void){
             else if(foe==48)msg="Spy: Storm of lightning!";
             else if(foe==50)msg="Spy: Heavy PSI specter!";
             else if(foe==52)msg="Spy: Weak to PSI Freeze!";
+            else if(foe==53)msg="Spy: Flying Man helps!";
+            else if(foe==54)msg="Spy: Paula! Pray for help!";
             else{dmg=18+jeff_level()*2;msg="Jeff spied a weak spot!";}
         }else if(action==1){
             if(!jeff_rockets){battle_ui("No rockets left!",-1,0);return;}
@@ -636,6 +645,7 @@ static COLD void turn(void){
             dmg=hit(12+jeff_level()*2+(story>=DESERT_MINE?48:0),b->defense,8+jeff_level(),b->speed);
             if(!dmg)msg="The enemy dodged!";
         }
+        if(foe==54&&dmg){dmg=0;msg="You can't grasp its form!";}
         enemy_hp-=dmg;
         if(enemy_hp<=0){battle_win(b);return;}
         if(poo_in_party()&&(poo_hp||meter_value_at(3))){
@@ -656,7 +666,23 @@ static COLD void turn(void){
             }
             msg="Paula shared a snack.";
         }else if(action==2){
-            if(random8()&1){
+            if(foe==54){
+                ++giygas_prayers;
+                static const char *const pmsg[4]={
+                    "Mom & Tracy prayed!",
+                    "Runaway Five prayed!",
+                    "Saturn Valley prayed!",
+                    "YOUR PRAYER HIT GIYGAS!"
+                };
+                msg=pmsg[giygas_prayers<=4?giygas_prayers-1:3];
+                dmg=giygas_prayers>=4?enemy_hp:2500;
+                if(hp<meter_value_at(0))hp=meter_value_at(0);
+                hp+=40;if(hp>maxhp())hp=maxhp();meter_target_at(0,hp);
+                if(paula_hp<meter_value_at(1))paula_hp=meter_value_at(1);
+                paula_hp+=40;if(paula_hp>paula_maxhp())paula_hp=paula_maxhp();meter_target_at(1,paula_hp);
+                if(jeff_in_party()){if(jeff_hp<meter_value_at(2))jeff_hp=meter_value_at(2);jeff_hp+=40;if(jeff_hp>jeff_maxhp())jeff_hp=jeff_maxhp();meter_target_at(2,jeff_hp);}
+                if(poo_in_party()){if(poo_hp<meter_value_at(3))poo_hp=meter_value_at(3);poo_hp+=40;if(poo_hp>poo_maxhp())poo_hp=poo_maxhp();meter_target_at(3,poo_hp);}
+            }else if(random8()&1){
                 if(hp<meter_value_at(0))hp=meter_value_at(0);
                 if(paula_hp<meter_value_at(1))paula_hp=meter_value_at(1);
                 hp+=18;if(hp>maxhp())hp=maxhp();meter_target_at(0,hp);
@@ -687,6 +713,7 @@ static COLD void turn(void){
             dmg=hit(6+paula_level()*2,b->defense,6+paula_level(),b->speed);
             if(!dmg)msg="The enemy dodged!";
         }
+        if(foe==54&&action!=2&&dmg){dmg=0;msg="You can't grasp its form!";}
         enemy_hp-=dmg;
         if(enemy_hp<=0){battle_win(b);return;}
         if(jeff_in_party()&&(jeff_hp||meter_value_at(2))){
@@ -713,10 +740,16 @@ static COLD void turn(void){
         }else if(action==1){
             if(pp<4){battle_ui("Not enough PP!",-1,0);return;}
             pp-=4;dmg=28+level()*4+(random8()&7);msg="PSI Rockin!";
+            if(foe==53&&(finale_flags&FN_FLYING)){dmg+=200;msg="Courage! PSI Rockin!";}
         }else{
-            dmg=hit(7+level()*2+bat*4+(story>=WINTERS_LAB?36:0),b->defense,5+level(),b->speed);
-            if(!dmg)msg="The enemy dodged!";
+            if(foe==53&&(finale_flags&FN_FLYING)){
+                dmg=240+(random8()&31);msg="Flying Man lends courage!";
+            }else{
+                dmg=hit(7+level()*2+bat*4+(story>=WINTERS_LAB?36:0),b->defense,5+level(),b->speed);
+                if(!dmg)msg="The enemy dodged!";
+            }
         }
+        if(foe==54&&dmg){dmg=0;msg="You can't grasp its form!";}
         if(foe==6&&dmg){
             if(action==1){
                 if(ants){ants=0;fight_sprites();msg="PSI sweeps the Antoids!";}
@@ -780,6 +813,7 @@ static COLD void turn(void){
     if(boss==1)loss>>=2;
     if(foe==6)loss=(loss+4)/5+ants;
     if(foe>=19)loss=(loss+1)/2;
+    if(foe==53&&(finale_flags&FN_FLYING))loss=(loss+2)/3;
     if(who==3){
         poo_hp-=loss;if(poo_hp<0)poo_hp=0;meter_target_at(3,poo_hp);
         battle_ui(poo_hp?msg:"Poo took a mortal hit!",dmg,loss);
@@ -871,6 +905,7 @@ static void update(unsigned keys,unsigned edge){
     else if(mode==RESULT){
         if(edge&(OK|BACK|MENU_KEY)){
             if(boss==3)road_result();
+            else if(boss>=24)finale_result();
             else if(boss>=22)lumine_result();
             else if(boss>=18)scaraba_result();
             else if(boss>=16)dalaam_result();
@@ -880,7 +915,9 @@ static void update(unsigned keys,unsigned edge){
             else if(boss>=4)paula_result();
             else if(!hp&&(!paula_in_party()||!paula_hp)&&(!jeff_in_party()||!jeff_hp)&&(!poo_in_party()||!poo_hp)){
                 party_full_heal();
-                if(story>=UNDERWORLD_TREK){location=LAND_LOST_UNDERWORLD;land(2600,2808);}
+                if(story>=PAST_PREP){location=LAND_LOST_UNDERWORLD;land(6032,272);}
+                else if(story>=MAGICANT_REALM){location=LAND_ONETT;land(6016,4536);}
+                else if(story>=UNDERWORLD_TREK){location=LAND_LOST_UNDERWORLD;land(2600,2808);}
                 else if(story>=LUMINE_TALK){location=LAND_TENDA_VILLAGE;land(152,416);}
                 else if(story>=PINK_CLOUD){location=LAND_DALAAM;land(4560,3592);}
                 else if(story>=DARKNESS_BARF){location=LAND_DEEP_DARKNESS;land(5632,7168);}
@@ -1012,16 +1049,19 @@ void start(void){
     }else if(story){
         box(5,2,22,3);text(7,3,story==KNOCK?"Someone's knocking":
                                   night_time()?"Onett  /  Night":
-                                  story>=UNDERWORLD_TREK?"Lost Underworld / Fire":
+                                  story>=ENDING_HOME?"Onett / Finale":
+                                  story>=PAST_PREP?"Cave of the Past":
+                                  story==MAGICANT_REALM?"Magicant / Eden":
+                                  story>=UNDERWORLD_TREK?"Lost Underworld":
                                   story>=LUMINE_TALK?"Lumine Hall":
-                                  story>=PINK_CLOUD?"Dalaam / Pink Cloud":
+                                  story>=PINK_CLOUD?"Pink Cloud":
                                   story>=TENDA_SHYNESS?"Tenda Village":
                                   story>=DARKNESS_BARF?"Deep Darkness":
                                   story>=PYRAMID_BOSS?"Scaraba / Pyramid":
                                   story==SCARABA_SAIL?"Summers / Sea":
-                                  story>=DALAAM_MU?"Dalaam / Magnet Hill":
+                                  story>=DALAAM_MU?"Dalaam / Sewers":
                                   story==SUMMERS_CAKE?"Summers":
-                                  story>=WINTERS_LAB?"Winters / Rainy Circle":
+                                  story>=WINTERS_LAB?"Winters":
                                   story==MOONSIDE_ENTER?"Fourside / Moonside":
                                   story>=FOURSIDE_TOPOLLA?"Fourside":
                                   story>=DESERT_MINE?"Dusty Dunes Desert":
@@ -1070,7 +1110,7 @@ void start(void){
         INFO(12)=story;INFO(13)=performance;INFO(14)=pending;
         INFO(15)=question;INFO(16)=answer;INFO(17)=sub;INFO(18)=has_map;
         INFO(28)=threed_flags;INFO(29)=active_melody;
-        INFO(30)=saturn_flags;INFO(33)=belch_honey;INFO(34)=fourside_flags;INFO(37)=dalaam_flags;INFO(38)=scaraba_flags;INFO(39)=lumine_flags;
+        INFO(30)=saturn_flags;INFO(33)=belch_honey;INFO(34)=fourside_flags;INFO(37)=dalaam_flags;INFO(38)=scaraba_flags;INFO(39)=lumine_flags;INFO(40)=finale_flags;INFO(41)=giygas_prayers;
         cinematic=raster_live;
         if(raster_live&&!(raster_clock&1))music(3);
         publish(mode,x,y);

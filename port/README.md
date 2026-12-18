@@ -1,19 +1,20 @@
 # MOTHERBOARD 2 | Player guide
 
 
-Windows x64 build 0.16 for a BootHush Genesis + TurboGrafx-16 mainboard.
+Windows x64 build 1.0 for a BootHush Genesis + TurboGrafx-16 mainboard.
 
-**Start with Lumine.cmd** to jump straight below Tenda Village with the full
-4-hero party (Ness, Paula, Jeff and Prince Poo) and six Sound Stone melodies
-ready: consult the Talking Rock, defeat **Electro Specter** to record **Lumine
-Hall Melody #7**, trek across the dinosaur-filled Lost Underworld, and defeat
-**Carbon Dog** to record **Fire Spring Melody #8** — lighting up **ALL EIGHT
-(8/8) glowing Sound Stone Sanctuary icons & melodies**! **Scaraba.cmd**,
+**Start with Finale.cmd** to jump straight into **Magicant** with all eight
+Sound Stone melodies recorded: visit Flying Man's House, conquer **Ness's
+Nightmare** solo at the Sea of Eden (`+40` Max HP!), reunite all four chosen
+heroes (Ness, Paula, Jeff and Prince Poo) at the **Cliff That Time Forgot**,
+board Dr. Andonuts' **Phase Distorter Mark II**, shatter **Giygas** via
+**Paula's 4-Prayer Climax**, and return home to Mom in Onett for the v1.0.0
+ending & credits! Every chapter shortcut (**Lumine.cmd**, **Scaraba.cmd**,
 **Dalaam.cmd**, **Fourside.cmd**, **Saturn-Valley.cmd**, **Lilliput-Steps.cmd**,
-**Happy-Happy.cmd**, **Road-to-Twoson.cmd** and **Twoson.cmd** remain available
-with their own saves; completing Pink Cloud Sanctuary #6 continues seamlessly
-into Lumine Hall and the Lost Underworld. Old saves work in the corresponding
-launcher. The original opening remains available through Play.cmd.
+**Happy-Happy.cmd**, **Road-to-Twoson.cmd**, **Twoson.cmd**, **Giant-Step.cmd**,
+**Homecoming.cmd**, **First-Night.cmd** and **Play.cmd**) remains available with
+its own save, and completing any chapter upgrades seamlessly into the next all
+the way through Giygas and the credits.
 
 **Run Sprite-Viewer.cmd to compare 21 sprites.** Both sides use the
 same enlarged tiles. The left shows the SNES palette and the right shows
@@ -49,7 +50,7 @@ an existing Town Map save.
 
 ## Compare the battle motion
 
-- **Battle-Viewer.cmd** starts with Starman Junior and runs the same background code as combat. **Left / Right** cycle fifty-three encounters. **F** adds or removes the enemies.
+- **Battle-Viewer.cmd** starts with Starman Junior and runs the same background code as combat. **Left / Right** cycle fifty-five encounters (through Ness's Nightmare and Giygas!). **F** adds or removes the enemies.
 - **R** switches between alternating and simultaneous distortion updates on Starman Junior, Titanic Ant, Frank, Frankystein Mark II, Cop, Captain Strong, Everdred, Insane Cultist, Mondo Mole, Boogey Tent, Foppy, Slimy Little Pile, Master Belch, Trillionage Sprout, Robo-pump, Shrooom!, Plague Rat of Doom, Kraken, Master Barf, Thunder and Storm, Electro Specter and Carbon Dog. Watch the interlaced bubbling layers on Master Belch, Slimy Little Pile and Master Barf, Kraken's ocean surge, or Electro Specter and Carbon Dog's dual-layer sanctuary boss backdrops. The switch keeps both effects moving at their original speed. Each label disappears after two seconds.
 - **E** shows or hides help in the viewer. In a real fight, **E** hides the command windows until the next button press. **R** also switches cadence in dual-layer fights.
 - The six single-layer scenes already update their distortion every tick. Their palette timing, alternation of odd rows, vertical warp and letterbox windows come from their respective cartridge records.
@@ -66,7 +67,7 @@ Open the game folder created by the build. Leave the two lock files, images and 
 * Choose an empty slot, text speed, sound and window flavor. F advances each question. For the default names, press F to bring up the keyboard, Up to highlight Don't Care, F to pick a suggestion, then E to accept. R accepts one suggested name immediately. Let each character walk off before starting the next name. Confirm Yep to begin the Onett flyovers. After the meteor, movement becomes available automatically.
 
 * **First-Night.cmd** starts in Ness's bedroom. Walk left to leave, keep going left through the hall, then release when you get downstairs. Walk a little south and head right to Mom. Press F. Check the objective in the menu at any time. R positions Ness near the current objective. Let him settle for a moment before pressing F.
-* **Onett.cmd** opens daytime exploration. Use E and choose Teleport for 25 destinations, or Battle for fifty-three opponents. R goes straight into a fight.
+* **Onett.cmd** opens daytime exploration. Use E and choose Teleport for 25 destinations, or Battle for fifty-five opponents. R goes straight into a fight.
 * **Homecoming.cmd** starts at the hill with a separate save. To reach the next conversation quickly, press R, wait for Ness to stop, then press F. Use the arrows to choose Yes or No and F to confirm. Space skips ahead to a question and waits for your answer.
 
 | Action | Keyboard | XInput |
@@ -97,7 +98,7 @@ The first night follows a shortened route through Mom, Pokey, the knock at the d
 2. Face north and press F to enter the shack. Exit left, go north into the cave, run west, climb a rope and head east to the second rope. Rowdy Mouse and Black Antoid roam the lower floors. They can be avoided.
 3. Cross the outdoor ledge to the west. Go through the tunnel and climb the last two ropes. Use the arrows or WASD to climb. **E → Go to objective** jumps along the route. R remains the map key.
 4. Approach the star and challenge Titanic Ant. PSI can clear both Antoids. Use Bash to finish the fight. The battle uses the port's simplified damage, companion and reward rules.
-5. Go through the door and approach the giant footprint. The first melody plays and stays in your save. Choose **E → Keepsakes → Left** to hear it again on the Sound Stone screen. Allow about six seconds for playback and the return to Keepsakes. The next seven Sanctuaries are still locked. Return through the shack or use Go to objective to return to town.
+5. Go through the door and approach the giant footprint. The first melody plays and stays in your save. Choose **E → Keepsakes → Left** to hear it again on the Sound Stone screen. Allow about six seconds for playback and the return to Keepsakes. All eight Sanctuaries unlock in sequence through Fire Spring. Return through the shack or use Go to objective to return to town.
 
 ## The road to Twoson
 
@@ -132,15 +133,42 @@ The first night follows a shortened route through Mom, Pokey, the knock at the d
 2. Travel to **Saturn Valley** to visit **Dr. Saturn** (free full 3-party heal and Bottle Rocket refill) and learn the secret password behind Grapefruit Falls (*"Wait three minutes"*) from Mr. Saturn inside the west cave.
 3. Visit the hidden alcove behind **Grapefruit Falls**, wait patiently when asked for the password, and enter **Master Belch's Base**. Foppy and Slimy Little Pile patrol the factory.
 4. Confront **Master Belch** (`128×64` boss sprite over dual-layer interlaced bubbling slime!). Toss the **Jar of Fly Honey** (`Fly Honey` on Ness's turn) to entrance Master Belch so he gobbles it instead of burping slime and healing himself!
-5. Emerge onto Saturn Valley's upper ledge, rest in the free **Hot Springs**, enter **Milky Well Cave**, defeat **Trillionage Sprout** (weak to Paula's **PSI Freeze**!), and step up to the **Milky Well** spring to record the **third Sound Stone melody**. Open **E → Keepsakes** (`Left` = 01 Giant Step, `Right` = 02 Lilliput Steps, `Down` = 03 Milky Well) to view all three glowing Sanctuary icons. Dusty Dunes Desert, Fourside and later chapters are still to come.
+5. Emerge onto Saturn Valley's upper ledge, rest in the free **Hot Springs**, enter **Milky Well Cave**, defeat **Trillionage Sprout** (weak to Paula's **PSI Freeze**!), and step up to the **Milky Well** spring to record the **third Sound Stone melody**. Open **E → Keepsakes** (`Left` = 01 Giant Step, `Right` = 02 Lilliput Steps, `Down` = 03 Milky Well) to view all three glowing Sanctuary icons.
+
+## Dusty Dunes, Fourside and Moonside
+
+1. **Fourside.cmd** starts in **Dusty Dunes Desert** (`Fourside.bhs`). Enter the Gold Mine and defeat **Guardian Digger** for the **Diamond**, then pay off the Runaway Five's debt at **Topolla Theater** in **Fourside**.
+2. Enter the **Fourside Dept. Store** during the blackout — Paula is abducted, leaving Ness and Jeff to fight **Dept. Store Spook** together.
+3. Investigate behind Jackie's Cafe to enter neon **Moonside**, shatter **Evil Mani-Mani**, and storm the **Monotoli Building**'s 48th floor to defeat **Clumsy Robot** and reunite with **Paula**.
+
+## Winters, Summers, Dalaam, Prince Poo and Magnet Hill
+
+1. **Dalaam.cmd** starts at **Dr. Andonuts' Lab** in **Winters** (`Dalaam.bhs`). Defeat **Shrooom!** in **Rainy Circle** for **Melody #4**, fly the Sky Runner to **Summers**, and eat the **Magic Cake**.
+2. Pass **Mu Training** in **Dalaam** to recruit **Prince Poo** as your fourth playable party member (4-hero conga line & quadruple rolling HP reels with **PSI Starstorm**, **PSI Lifeup**, **Bash** and **Snack**!).
+3. Descend into the **Fourside Sewers**, defeat **Plague Rat of Doom**, and record **Magnet Hill Melody #5**.
+
+## Scaraba, Deep Darkness, Tenda Village and Pink Cloud
+
+1. **Scaraba.cmd** starts at the **Summers Harbor** (`Scaraba.bhs`). Sail across the sea past the **Kraken** (`128×64` dual-layer!), raid the **Scaraba Pyramid** past **Guardian General** for the **Hawk Eye**, and cross the **Deep Darkness** past **Master Barf** (`128×64` dual-layer!).
+2. Cure the **Tenda tribe's shyness**, rest in their hot springs, and climb **Dalaam's Pink Cloud** to defeat **Thunder and Storm** for **Melody #6** (6/8 glowing icons!).
+
+## Lumine Hall, Lost Underworld and Fire Spring
+
+1. **Lumine.cmd** starts at the **Talking Rock** below Tenda Village (`Lumine.bhs`). Defeat **Electro Specter** for **Lumine Hall Melody #7**, cross the dinosaur-filled **Lost Underworld**, and defeat **Carbon Dog** for **Fire Spring Melody #8** — lighting up **all eight (8/8) Sound Stone Sanctuary icons & melodies**!
+
+## Magicant, Phase Distorter and Giygas Finale
+
+1. **Finale.cmd** awakens **Ness solo in Magicant** (`Finale.bhs`). Visit **Flying Man's House** for courage, conquer **Ness's Nightmare** at the **Sea of Eden** for the **Eight Sanctuaries Awakening (`+40` Max HP -> `184 HP`!)**, and reunite all four chosen heroes at the **Cliff That Time Forgot**.
+2. Speak with **Dr. Andonuts** beside the silver spire and board the **Phase Distorter Mark II** to confront **Giygas** (`128×128` Devil's Machine, `9,999 HP`!). Ordinary attacks bounce off (`"You can't grasp its form!"`), Jeff's **Spy** hints to call for help, and **Paula's 4-Prayer Climax** rallies Mom & Tracy, the Runaway Five, Saturn Valley, and the player to shatter Giygas!
+3. Return home to Mom in Onett to trigger the **MOTHERBOARD 2 v1.0.0** ending celebration and credits (`"THE END ... ?"`).
 
 ## Saves
 
-The opening launchers share three slots inside the 2 KiB save Opening.bhs. Select a used slot for Continue, Copy, Delete or settings. The nine chapter shortcuts keep separate 256-byte saves named Onett.bhs, First-Night.bhs, Homecoming.bhs, Giant-Step.bhs, Road-to-Twoson.bhs, Twoson.bhs, Happy-Happy.bhs, Lilliput-Steps.bhs and Saturn-Valley.bhs. Use Esc to save before closing the console. A session ends after 55 minutes of guest time or a one-hour host timeout. In-progress battles and dialogue resume in the field. SNES saves are incompatible. Extract this build to its own folder. To resume a 0.5 through 0.11 game, copy the matching .bhs file after closing the old game. Keep the original as a backup.
+The opening launchers share three slots inside the 2 KiB save Opening.bhs. Select a used slot for Continue, Copy, Delete or settings. The fourteen chapter shortcuts keep separate 256-byte saves named Onett.bhs, First-Night.bhs, Homecoming.bhs, Giant-Step.bhs, Road-to-Twoson.bhs, Twoson.bhs, Happy-Happy.bhs, Lilliput-Steps.bhs, Saturn-Valley.bhs, Fourside.bhs, Dalaam.bhs, Scaraba.bhs, Lumine.bhs and Finale.bhs. Use Esc to save before closing the console. A session ends after 55 minutes of guest time or a one-hour host timeout. In-progress battles and dialogue resume in the field. SNES saves are incompatible. Extract this build to its own folder. To resume a 0.5 through 0.16 game, copy the matching .bhs file after closing the old game. Keep the original as a backup.
 
 ## Picture
 
-**Play.cmd**, **Source-Colors.cmd** and all six chapter shortcuts use
+**Play.cmd**, **Source-Colors.cmd** and all chapter shortcuts use
 smooth fades throughout the playable game. Doors, teleports, objective jumps, scripted relocations,
 Continue, battles and returns to the field all use the same transition.
 Each side takes 200 ms. Loading happens at black. Hold a direction to keep

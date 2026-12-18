@@ -19,7 +19,7 @@ enum {
 static int paula_hp,paula_pp,paula_xp,paula_extra,paula_met;
 static int actor_turn,battle_turn_no;
 
-static int paula_in_party(void){return (paula_flags&PF_JOINED)!=0&&(fourside_flags&136)!=8;}
+static int paula_in_party(void){return (paula_flags&PF_JOINED)!=0&&(fourside_flags&136)!=8&&story!=MAGICANT_REALM;}
 static int paula_level(void){
     int v=1;
     while(v<20&&(unsigned)paula_xp>=xp_table[v])++v;

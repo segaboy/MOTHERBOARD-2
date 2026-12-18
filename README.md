@@ -20,7 +20,7 @@ What if Sega and NEC had teamed up to bring *EarthBound* to their own hardware?
 
 Watch the sun come up over Onett. The Genesis draws the town at night. The TurboGrafx-16 brings in the morning light. Halfway through the four-second fade, the Genesis quietly swaps in its daytime palette while its layer is invisible. For a few seconds, it takes two consoles to get Ness out of bed.
 
-**v0.16 · Playable through ALL 8 Sanctuaries: Lumine Hall #7, Lost Underworld & Fire Spring #8 · Windows x64**  
+**v1.0 · Complete Playable EarthBound Campaign: Onett through All 8 Sanctuaries, Magicant & Giygas Finale · Windows x64**  
 This is a work in progress. You’ll need your own US EarthBound cartridge image to [build the game](BUILD.md). The repository contains the port, board definition and tests (v18 paired video, display presentation and profiling are upstream in [BootHush](https://github.com/segaboy/boothush)). The ROM, extracted media, compiled game and saves stay on your machine.
 
 ## Take the tour
@@ -30,7 +30,7 @@ After building, open the launchers in `game`. The chapter shortcuts have separat
 | Start here | Try this |
 | --- | --- |
 | **Play.cmd** | Watch the gas station give way to the title. Wait for all eight attract scenes, or press **E** to start. |
-| **Onett.cmd** | Open the menu with **E**. Teleport to any of 25 destinations or pick from 53 fights. |
+| **Onett.cmd** | Open the menu with **E**. Teleport to any of 25 destinations or pick from 55 fights. |
 | **Giant-Step.cmd** | Face Titanic Ant and record the first melody on the Sound Stone. |
 | **Road-to-Twoson.cmd** | Get past Captain Strong and take the highway south. |
 | **Twoson.cmd** | Borrow a bicycle at Punk-Sure, ring the bell with **F**, then help Apple Kid get his project off the ground. |
@@ -41,8 +41,9 @@ After building, open the launchers in `game`. The chapter shortcuts have separat
 | **Dalaam.cmd** | Visit Dr. Andonuts' Lab in Winters, defeat Shrooom! for Rainy Circle Melody #4, fly the Sky Runner to Summers for the Magic Cake dream, pass Mu Training in Dalaam to recruit **Prince Poo** (4-hero conga line & quadruple rolling HP reels!), defeat Plague Rat of Doom in Fourside's Sewers, and record Magnet Hill Melody #5 (5/8 Sound Stone melodies!). |
 | **Scaraba.cmd** | Sail from Summers through the **Kraken** (`128×64` dual-layer!), raid the Scaraba Pyramid past **Guardian General** for the Hawk Eye, brave the Deep Darkness past **Master Barf** (`128×64` dual-layer!), cure the Tenda tribe's shyness, and defeat **Thunder and Storm** for **Pink Cloud Melody #6** (6/8 glowing Sound Stone icons!). |
 | **Lumine.cmd** | Consult the Talking Rock below Tenda Village, defeat **Electro Specter** for **Lumine Hall Melody #7**, cross the dinosaur-filled Lost Underworld, and defeat **Carbon Dog** for **Fire Spring Melody #8** — lighting up **ALL EIGHT (8/8) Sound Stone Sanctuary icons & melodies**! |
+| **Finale.cmd** | Awaken solo in **Magicant**, receive Flying Man's courage and conquer **Ness's Nightmare** at the Sea of Eden (`+40` Max HP!), reunite all four chosen heroes at the **Cliff That Time Forgot**, board the **Phase Distorter Mark II**, shatter **Giygas** via **Paula's 4-Prayer Climax**, and return home to Mom in Onett for the ending & credits! |
 
-Magicant, Cave of the Past and the Giygas finale are up next for v1.0. The first night follows a fixed route. Combat, collision, shops and NPC behavior are partial. The [player guide](port/README.md) covers progression, saves and known gaps.
+The full story arc from Onett's meteor night through all eight Sanctuaries, Magicant and Giygas is now playable end-to-end on the BootHush Genesis + TurboGrafx-16 mainboard. Combat, collision, shops and optional side quests use the port's streamlined rules; the [player guide](port/README.md) covers progression, saves and scope.
 
 > **Flashing imagery** — Play.cmd reduces flashes in the opening. Lightning, screen shake and moving battle patterns remain. Original-Flashes.cmd restores the intense strobe sequence.
 
@@ -58,7 +59,7 @@ These are [measured counts](port/test_sprite_depth.py) of distinct, fully lit sp
 
 Open **Battle-Viewer.cmd** and find Starman Junior. Watch the red stripes as you tap **R**. The original schedule updates one distortion layer per tick, alternating between them. The enhanced schedule updates both on every 60 Hz tick. The waves, scroll speeds and palette timing stay the same. Press **Up** to compare sprite shading while the pattern keeps moving.
 
-The viewer covers 53 encounters, including dual-layer vertical waves on Everdred and Boogey Tent, dual-layer horizontal waves on Insane Cultist and Foppy, Mondo Mole's dual vertical + horizontal layers, Plane B interlaced horizontal waves on Master Belch and Slimy Little Pile, Trillionage Sprout, Robo-pump, Shrooom!, Plague Rat of Doom, Kraken and Master Barf's 128×64 dual-layer backdrops, Thunder and Storm, Electro Specter and Carbon Dog's dual-layer sanctuary boss backdrops, Guardian General, Dept. Store Spook, Evil Mani-Mani, Clumsy Robot, and Mr. Carpainter's fractional-frequency vertical wave. Try Frankystein Mark II, Mondo Mole, Master Belch, Kraken, Master Barf, Electro Specter or Carbon Dog and watch where the bands cross.
+The viewer covers 55 encounters — from Onett's Starman Junior through all eight Sanctuary Guardians, Ness's Nightmare and the Giygas Devil's Machine finale — including dual-layer vertical waves on Everdred and Boogey Tent, dual-layer horizontal waves on Insane Cultist and Foppy, Mondo Mole's dual vertical + horizontal layers, Plane B interlaced horizontal waves on Master Belch and Slimy Little Pile, Trillionage Sprout, Robo-pump, Shrooom!, Plague Rat of Doom, Kraken and Master Barf's 128×64 dual-layer backdrops, Thunder and Storm, Electro Specter and Carbon Dog's dual-layer sanctuary boss backdrops, Ness's Nightmare and Giygas. Try Frankystein Mark II, Mondo Mole, Master Belch, Kraken, Electro Specter, Carbon Dog or Giygas and watch where the bands cross.
 
 ### Give the picture the whole left side
 
@@ -95,7 +96,7 @@ python -B "$env:BOOTHUSH_SDK/project.py" check .
 For a playable copy, follow the [Windows build guide](BUILD.md). The
 [setup script](tools/prepare.py) fetches the [pinned upstream revisions](project.lock.json)
 of BootHush (`0db87e27d22bd08e5fbec53b0c2e938f9b2da10c`) and LakeSnes with no
-out-of-tree patch required. The v0.12 build produces a private Windows game
+out-of-tree patch required. The v1.0.0 build produces a private Windows game
 folder. Packaging as a prepared `.bhp` or playable `.bhc` is still pending.
 
 ## Credits

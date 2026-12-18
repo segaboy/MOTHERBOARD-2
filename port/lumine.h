@@ -210,7 +210,7 @@ static COLD int lumine_goal(void){
         if(group==26&&variant==3&&y>=9600){dir=6;land(6320,9880);}
         else{dir=0;land(3344,6368);}
     }else{
-        location=LAND_LOST_UNDERWORLD;dir=0;land(1976,2648);
+        story=MAGICANT_REALM;location=LAND_ONETT;dir=0;land(6016,4536);
     }
     return 1;
 }

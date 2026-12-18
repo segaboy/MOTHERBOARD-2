@@ -23,7 +23,8 @@ _GROUPS = (2, 1, 3, 474, 202, 199, 450, 448, 449, 432,
            117, 459, 271, 460, 328, 461, 462,  # Skelpion, Guardian Digger, Scalding Coffee Cup, Dept. Store Spook, Robo-pump, Evil Mani-Mani, Clumsy Robot
            330, 465, 344, 162, 463,  # Lesser Mook, Shrooom!, Starman, Even Slimier Little Pile, Plague Rat of Doom
            467, 444, 468, 154, 469, 464,  # Kraken, Lethal Asp Hieroglyph, Guardian General, Hostile Elder Oak, Master Barf, Thunder and Storm
-           178, 470, 171, 471)  # Electro Swoosh, Electro Specter, Chomposaur, Carbon Dog
+           178, 470, 171, 471,  # Electro Swoosh, Electro Specter, Chomposaur, Carbon Dog
+           472, 475)  # Ness's Nightmare, Giygas
 
 
 def _word(rom, pos):
@@ -39,11 +40,11 @@ def _pointer(rom, pos):
 
 def _enemy(rom, group):
     roster = _pointer(rom, 0x10c60d + group*8)
-    if rom[roster] != 1 or (rom[roster+3] not in (0, 255) and group not in (450, 215, 245, 456, 457, 460, 162)):
+    if rom[roster] != 1 or (rom[roster+3] not in (0, 255) and group not in (450, 215, 245, 456, 457, 460, 162, 475)):
         raise ValueError('Expected a single-opponent battle')
     eid = _word(rom, roster+1)
     record = 0x159589 + 94*eid
-    name = bytes(n-48 for n in rom[record+1:record+26] if n).decode('ascii')
+    name = bytes(n-48 for n in rom[record+1:record+26] if n).decode('ascii').replace('|', 'Ness')
     stats = (*struct.unpack_from('<HHIH', rom, record+33),
              *(rom[record+i] for i in (54, 56, 58, 60)))
     shape_ptr = 0xe62ee + 5*(_word(rom, record+28)-1)

@@ -9,6 +9,7 @@
 #define THREED_BASE 0x7e8000UL
 #define SCARABA_BASE 0x7f4000UL
 #define LUMINE_BASE 0x7f8000UL
+#define FINALE_BASE 0x7fc000UL
 #define BATTLE_BASE 0xf20000UL
 #define NIGHT_BASE 0x9e0000UL
 #define NIGHT_DIALOGUE_BASE 0x9f0000UL
@@ -80,8 +81,9 @@ enum {MOM=1,HILL,HOME,KNOCK,CHANGE,CALL,PICKY,BUZZ,VISITOR,RETURN_SONS,
       MOONSIDE_ENTER,MONOTOLI_TOWER,MONOTOLI_RESCUE,FOURSIDE_CLEAR,
       WINTERS_LAB,RAINY_CLEAR,SUMMERS_CAKE,DALAAM_MU,SEWER_RAT,MAGNET_CLEAR,DALAAM_CLEAR,
       SCARABA_SAIL,PYRAMID_BOSS,DARKNESS_BARF,TENDA_SHYNESS,PINK_CLOUD,PINK_CLEAR,SCARABA_CLEAR,
-      LUMINE_TALK,LUMINE_HALL_CLEAR,UNDERWORLD_TREK,FIRE_CLEAR,LUMINE_CLEAR};
-static int story,paula_flags,threed_flags,saturn_flags,fourside_flags,dalaam_flags,scaraba_flags,lumine_flags;
+      LUMINE_TALK,LUMINE_HALL_CLEAR,UNDERWORLD_TREK,FIRE_CLEAR,LUMINE_CLEAR,
+      MAGICANT_REALM,PAST_PREP,GIYGAS_LAIR,ENDING_HOME,EARTHBOUND_END};
+static int story,paula_flags,threed_flags,saturn_flags,fourside_flags,dalaam_flags,scaraba_flags,lumine_flags,finale_flags;
 static int night_time(void){return story&&story<MORNING;}
 static int group,variant,camx,camy,lasttx,lastty;
 #include "color.h"

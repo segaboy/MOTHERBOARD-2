@@ -1,4 +1,4 @@
-# Building MOTHERBOARD 2 v0.16 on BootHush
+# Building MOTHERBOARD 2 v1.0 on BootHush
 
 This source package includes the Genesis and TurboGrafx-16 guest programs, a machine definition pinned to upstream BootHush v18, the offline SNES measurement tools and the tests. To play an assembled copy, see [the controls and scope of the port](port/README.md).
 
@@ -123,6 +123,8 @@ python -B port/test_scaraba_raster.py game $rom checks/scaraba-raster
 python -B port/test_scaraba.py game checks/scaraba
 python -B port/test_lumine_raster.py game $rom checks/lumine-raster
 python -B port/test_lumine.py game checks/lumine
+python -B port/test_finale_raster.py game $rom checks/finale-raster
+python -B port/test_finale.py game checks/finale
 ~~~
 
 The title test compares decoded art and palettes with the reference before display conversion. The PCM test checks guest DAC writes against the cartridge and verifies their timing across a Z80 bank boundary. The walking test navigates to Mom from the first-night shortcut. The atlas test checks map and door data.
@@ -150,7 +152,8 @@ and mixer implementation to run the game.
 | `0x1c8000` | `0x7e8000` | Lilliput Steps / Chaos Theater / Threed poses, all 8 Sound Stone melodies and scripts (`threed.bin`) |
 | `0x1d4000` | `0x7f4000` | Scaraba, Pyramid, Deep Darkness, Tenda Village and Pink Cloud #6 poses & scripts (`scaraba.bin`) |
 | `0x1d8000` | `0x7f8000` | Lumine Hall #7, Lost Underworld and Fire Spring #8 poses & scripts (`lumine.bin`) |
-| `0x620000` | `0xf20000` | Fifty-three encounter battle table, sprites, tones, tile maps, palettes and waveforms (`battle.bin`) |
+| `0x1dc000` | `0x7fc000` | Magicant, Cave of the Past, Phase Distorter and Giygas finale poses & scripts (`finale.bin`) |
+| `0x620000` | `0xf20000` | Fifty-five encounter battle table, sprites, tones, tile maps, palettes and waveforms (`battle.bin`) |
 
 The field importer keeps the original four-bit palette indices. Two
 source rows differ only at transparent index zero, so seven sprite slots
@@ -187,7 +190,7 @@ four samples from the exit fade against the build references. The
 two runs must agree on save data, game state and audio.
 
 `test_sprite_depth.py` compares board output with independently calculated
-colors for Ness by day and night, five NPCs and all fifty-three encounters. It
+colors for Ness by day and night, five NPCs and all fifty-five encounters. It
 checks every visible sprite pixel at full brightness, compares uncovered
 battle pixels with a background-only capture, and tests the Up switch
 on Starman Junior. The file `checks/sprites/sprite-depth.json` reports

@@ -26,7 +26,8 @@ GROUPS = (2, 1, 3, 474, 202, 199, 450, 448, 449, 432, 451, 452, 31, 37,
           117, 459, 271, 460, 328, 461, 462,
           330, 465, 344, 162, 463,
           467, 444, 468, 154, 469, 464,
-          178, 470, 171, 471)
+          178, 470, 171, 471,
+          472, 475)
 
 
 def capture(game, root, label, entry, *, source=False, keys=(), ms=950, position=None):
@@ -92,10 +93,10 @@ def opponent(rom, group):
     """Decode planar tiles directly, independently of the battle importer."""
     roster = unpack_from('<I', rom, 0x10c60d+group*8)[0]-0xc00000
     record = 0x159589 + 94 * unpack_from('<H', rom, roster+1)[0]
-    name = ''.join(chr(k-48) for k in rom[record+1:record+26] if k)
+    name = ''.join(chr(k-48) for k in rom[record+1:record+26] if k).replace('|', 'Ness')
     index = unpack_from('<H', rom, record+28)[0]
     pointer, shape = unpack_from('<IB', rom, 0xe62ee+5*(index-1))
-    nx, ny = {1: (1, 1), 3: (1, 2), 4: (2, 2), 5: (4, 2)}[shape]
+    nx, ny = {1: (1, 1), 3: (1, 2), 4: (2, 2), 5: (4, 2), 6: (4, 4)}[shape]
     data = decompress(rom, pointer-0xc00000, nx*ny*512)
     bits = np.unpackbits(np.frombuffer(data, np.uint8)).reshape(ny, nx, 4, 4, 2, 8, 2, 8)
     planes = bits.transpose(0, 2, 5, 1, 3, 7, 4, 6).reshape(ny*32, nx*32, 4)
