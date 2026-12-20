@@ -3,18 +3,14 @@
 
 Windows x64 build 1.2 for a BootHush Genesis + TurboGrafx-16 mainboard (loose folder & `.bhc` cartridge).
 
-**Start with Finale.cmd** to jump straight into **Magicant** with all eight
-Sound Stone melodies recorded: visit Flying Man's House, conquer **Ness's
-Nightmare** solo at the Sea of Eden (`+40` Max HP!), reunite all four chosen
-heroes (Ness, Paula, Jeff and Prince Poo) at the **Cliff That Time Forgot**,
-board Dr. Andonuts' **Phase Distorter Mark II**, shatter **Giygas** via
-**Paula's 4-Prayer Climax**, and return home to Mom in Onett for the v1.0.0
-ending & credits! Every chapter shortcut (**Lumine.cmd**, **Scaraba.cmd**,
-**Dalaam.cmd**, **Fourside.cmd**, **Saturn-Valley.cmd**, **Lilliput-Steps.cmd**,
-**Happy-Happy.cmd**, **Road-to-Twoson.cmd**, **Twoson.cmd**, **Giant-Step.cmd**,
-**Homecoming.cmd**, **First-Night.cmd** and **Play.cmd**) remains available with
-its own save, and completing any chapter upgrades seamlessly into the next all
-the way through Giygas and the credits.
+**Start with Play.cmd for the whole campaign.** Choose an empty slot, finish
+naming the party and confirm **Yep**. Use the arrows or WASD to move, hold
+Space to run and press F to talk or use a door. After a scene, release F
+before pressing it again. You can finish without R or **Go to objective**.
+
+The chapter launchers below are optional starting points. Each has its own
+save. If you started with Play.cmd, keep playing in that window and use
+the same launcher to continue a saved game.
 
 **Run Sprite-Viewer.cmd to compare 21 sprites.** Both sides use the
 same enlarged tiles. The left shows the SNES palette and the right shows
@@ -111,9 +107,9 @@ The first night follows a shortened route through Mom, Pokey, the knock at the d
 1. After recording the melody, walk back to the officer outside the cave. Both answers lead to the police station. Captain Strong is on the public side of the counter. Say Yes to follow him into the training room.
 2. Four officers fight. The fifth calls for Strong. In this port each victory is a checkpoint. A defeat gives you another chance at that round. The HP reels move in real time. When they turn amber you can still eat a snack or land a winning blow before the counter reaches zero. Hiding the windows keeps the clock running.
 3. After the radio call, head right through three rooms. Take the road south past the roadblock and follow the highway west into Twoson. The mushroom and Cranky Lady can be avoided. The shortcut in the E menu advances you between these stops.
-4. In Twoson, use R to open the local map. The guide, hotel, cycle shop and Apple Kid are optional visits. The objective menu leads you to them. Staying at the hotel costs $50 and restores HP and PP. The first two nights have different messages from Paula.
+4. In Twoson, use R to open the local map. The guide, hotel and cycle shop are optional. Visit Apple Kid to continue. The objective menu leads you to them. Staying at the hotel costs $50 and restores HP and PP. The first two nights have different messages from Paula.
 5. Accept both rental questions at Punk-Sure. Outside, open E and select Ride bicycle. Press F to ring the bell. Park from the same menu to talk. Entering a building or a fight parks the bike automatically. The loan is free. You can return it to the clerk even when traveling alone.
-6. Give Apple Kid one snack and invest $200. The mouse offers the Receiver phone. A banana or fresh egg from Burglin Park goes into the same snack supply. Check Keepsakes for the phone, bicycle and Broken machine. From Twoson center, **E → Go to objective** (or walking into Burglin Park) continues into Everdred's hideout.
+6. Give Apple Kid one snack and invest $200. The mouse offers the Receiver phone. A banana or fresh egg from Burglin Park goes into the same snack supply. Check Keepsakes for the phone, bicycle and Broken machine. Take a few steps outside with the Receiver, then head to Everdred's hideout in Burglin Park.
 
 ## Peaceful Rest Valley, Happy-Happy Village and Paula
 
@@ -123,7 +119,7 @@ The first night follows a shortened route through Mom, Pokey, the knock at the d
 4. Take the northeast mountain cave past Happy-Happy Village to **Paula's cabin**. Speak to Paula through the bars to receive the **Franklin badge**. Leaving the cabin triggers Pokey's ambush outside.
 5. Enter **Happy-Happy Cult HQ** and confront **Mr. Carpainter**. While wearing the **Franklin badge**, his Crash Boom Bang lightning reflects straight back at him. Defeating him awards the **Key to the cabin** and wakes Happy-Happy Village up.
 6. Unlock Paula's cabin to recruit **Paula**. Paula follows Ness in eight directions on the overworld (you cannot ride the bicycle with two people) and fights alongside Ness in two-character battles with her own rolling HP reel, **PSI Freeze**, **Pray**, **Bash** and **Snack**.
-7. Bring Paula back to her father at **Polestar Preschool** for a free full-party rest, then revisit Everdred in Burglin Park for his $10,000 **Wad of bills**.
+7. Bring Paula back to her father at **Polestar Preschool** for a free full-party rest, then revisit Everdred in Burglin Park for his $10,000 **Wad of bills**. Return to Happy-Happy Village and walk into the eastern tunnel to reach Lilliput Steps.
 
 ## Lilliput Steps, Chaos Theater and Threed
 
@@ -131,7 +127,7 @@ The first night follows a shortened route through Mom, Pokey, the knock at the d
 2. Step into **Lilliput Steps** behind Mondo Mole to record the **second Sound Stone melody**. Open **E → Keepsakes** to see both glowing Sanctuary icons (`Left` replays 01 Giant Step; `Right` replays 02 Lilliput Steps).
 3. Return to Twoson's **Chaos Theater**. Visit **Lucky** and **Gorgeous** backstage, then speak to manager **Mr. Poochyfud** to pay off the Runaway Five's $10,000 debt with Everdred's **Wad of bills**.
 4. Step outside Chaos Theater and talk to **Lucky** beside the **Runaway Five Tour Bus** to ride through the **Ghost Tunnel** into **Threed**.
-5. In **Threed**, rest at the **Threed Sunset Hotel** ($60 for a full party heal), watch out for **Trick or Trick Kid** and **Zombie Dog** patrols, and confront the haunted **Boogey Tent** in southern Threed. After defeating it, check the trash can behind it for the **Jar of Fly Honey**.
+5. In **Threed**, rest at the **Threed Sunset Hotel** ($60 for a full party heal), watch out for **Trick or Trick Kid** and **Zombie Dog** patrols, and confront the haunted **Boogey Tent** in southern Threed. After defeating it, check the trash can behind it for the **Jar of Fly Honey**. Walk to the crashed Sky Runner in the graveyard and talk to Jeff.
 
 ## Jeff, Saturn Valley, Master Belch and Milky Well
 
@@ -139,34 +135,34 @@ The first night follows a shortened route through Mom, Pokey, the knock at the d
 2. Travel to **Saturn Valley** to visit **Dr. Saturn** (free full 3-party heal and Bottle Rocket refill) and learn the secret password behind Grapefruit Falls (*"Wait three minutes"*) from Mr. Saturn inside the west cave.
 3. Visit the hidden alcove behind **Grapefruit Falls**, wait patiently when asked for the password, and enter **Master Belch's Base**. Foppy and Slimy Little Pile patrol the factory.
 4. Confront **Master Belch** (`128×64` boss sprite over dual-layer interlaced bubbling slime!). Toss the **Jar of Fly Honey** (`Fly Honey` on Ness's turn) to entrance Master Belch so he gobbles it instead of burping slime and healing himself!
-5. Emerge onto Saturn Valley's upper ledge, rest in the free **Hot Springs**, enter **Milky Well Cave**, defeat **Trillionage Sprout** (weak to Paula's **PSI Freeze**!), and step up to the **Milky Well** spring to record the **third Sound Stone melody**. Open **E → Keepsakes** (`Left` = 01 Giant Step, `Right` = 02 Lilliput Steps, `Down` = 03 Milky Well) to view all three glowing Sanctuary icons.
+5. Emerge onto Saturn Valley's upper ledge, rest in the free **Hot Springs**, enter **Milky Well Cave**, defeat **Trillionage Sprout** (weak to Paula's **PSI Freeze**!), and step up to the **Milky Well** spring to record the **third Sound Stone melody**. Open **E → Keepsakes** (`Left` = 01 Giant Step, `Right` = 02 Lilliput Steps, `Down` = 03 Milky Well) to view all three glowing Sanctuary icons. Leave the spring through its doorway to reach Dusty Dunes.
 
 ## Dusty Dunes, Fourside and Moonside
 
 1. **Fourside.cmd** starts in **Dusty Dunes Desert** (`Fourside.bhs`). Enter the Gold Mine and defeat **Guardian Digger** for the **Diamond**, then pay off the Runaway Five's debt at **Topolla Theater** in **Fourside**.
-2. Enter the **Fourside Dept. Store** during the blackout — Paula is abducted, leaving Ness and Jeff to fight **Dept. Store Spook** together.
-3. Investigate behind Jackie's Cafe to enter neon **Moonside**, shatter **Evil Mani-Mani**, and storm the **Monotoli Building**'s 48th floor to defeat **Clumsy Robot** and reunite with **Paula**.
+2. Speak to the lift operator on the ground floor of the **Fourside Dept. Store**. Check the upstairs door. After Paula disappears, defeat **Dept. Store Spook** and leave the office to return to the street.
+3. Investigate behind Jackie's Cafe to enter neon **Moonside**, shatter **Evil Mani-Mani**, and take the left lift in the **Monotoli Building** by speaking to its operator. Defeat **Clumsy Robot** on the 48th floor, talk to **Paula**, then leave the office to reach Winters.
 
 ## Winters, Summers, Dalaam, Prince Poo and Magnet Hill
 
 1. **Dalaam.cmd** starts at **Dr. Andonuts' Lab** in **Winters** (`Dalaam.bhs`). Defeat **Shrooom!** in **Rainy Circle** for **Melody #4**, fly the Sky Runner to **Summers**, and eat the **Magic Cake**.
 2. Pass **Mu Training** in **Dalaam** to recruit **Prince Poo** as your fourth playable party member (4-hero conga line & quadruple rolling HP reels with **PSI Starstorm**, **PSI Lifeup**, **Bash** and **Snack**!).
-3. Descend into the **Fourside Sewers**, defeat **Plague Rat of Doom**, and record **Magnet Hill Melody #5**.
+3. Leave the palace through the hall after recruiting Poo. Descend into the **Fourside Sewers**, defeat **Plague Rat of Doom**, and record **Magnet Hill Melody #5**. Return to the manhole to reach Summers Harbor. Speak to the sailor to cross the sea.
 
 ## Scaraba, Deep Darkness, Tenda Village and Pink Cloud
 
 1. **Scaraba.cmd** starts at the **Summers Harbor** (`Scaraba.bhs`). Sail across the sea past the **Kraken** (`128×64` dual-layer!), raid the **Scaraba Pyramid** past **Guardian General** for the **Hawk Eye**, and cross the **Deep Darkness** past **Master Barf** (`128×64` dual-layer!).
-2. Cure the **Tenda tribe's shyness**, rest in their hot springs, and climb **Dalaam's Pink Cloud** to defeat **Thunder and Storm** for **Melody #6** (6/8 glowing icons!).
+2. Cure the **Tenda tribe's shyness**, leave by the east exit and climb **Dalaam's Pink Cloud** to defeat **Thunder and Storm** for **Melody #6** (6/8 glowing icons!). Leave the sanctuary to reach the Talking Rock.
 
 ## Lumine Hall, Lost Underworld and Fire Spring
 
-1. **Lumine.cmd** starts at the **Talking Rock** below Tenda Village (`Lumine.bhs`). Defeat **Electro Specter** for **Lumine Hall Melody #7**, cross the dinosaur-filled **Lost Underworld**, and defeat **Carbon Dog** for **Fire Spring Melody #8** — lighting up **all eight (8/8) Sound Stone Sanctuary icons & melodies**!
+1. **Lumine.cmd** starts at the **Talking Rock** below Tenda Village (`Lumine.bhs`). Defeat **Electro Specter** for **Lumine Hall Melody #7**, leave through the west exit, cross the dinosaur-filled **Lost Underworld**, and defeat **Carbon Dog** for **Fire Spring Melody #8** — lighting up **all eight (8/8) Sound Stone Sanctuary icons & melodies**! Leave Fire Spring to enter Magicant.
 
 ## Magicant, Phase Distorter and Giygas Finale
 
 1. **Finale.cmd** awakens **Ness solo in Magicant** (`Finale.bhs`). Visit **Flying Man's House** for courage, conquer **Ness's Nightmare** at the **Sea of Eden** for the **Eight Sanctuaries Awakening (`+40` Max HP -> `184 HP`!)**, and reunite all four chosen heroes at the **Cliff That Time Forgot**.
 2. Speak with **Dr. Andonuts** beside the silver spire and board the **Phase Distorter Mark II** to confront **Giygas** (`128×128` Devil's Machine, `9,999 HP`!). Ordinary attacks bounce off (`"You can't grasp its form!"`), Jeff's **Spy** hints to call for help, and **Paula's 4-Prayer Climax** rallies Mom & Tracy, the Runaway Five, Saturn Valley, and the player to shatter Giygas!
-3. Return home to Mom in Onett to trigger the **MOTHERBOARD 2 v1.0.0** ending celebration and credits (`"THE END ... ?"`).
+3. Select **Pray** on four of Paula's turns. Back in Onett, talk to Mom and use F to read each page of the credits through **THE END ... ?**.
 
 ## Saves
 

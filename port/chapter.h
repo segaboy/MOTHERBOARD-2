@@ -68,7 +68,8 @@ static COLD void chapter_event(int event){
     case PUT_AWAY:act(PHOTO_OUT);break;
     case LEND_MAP:chapter_say(answer?22:21,answer?LEND_MAP:MAP_RECEIPT);break;
     case MAP_RECEIPT:
-        has_map=1;if(story==PICTURE)story=TOWN_MAP;
+        has_map=1;
+        if(story==PICTURE){story=TOWN_MAP;sharks_activate();}
         autosave=1;chapter_say(24,MAP_GIVEN);break;
     case MAP_GIVEN:break;
     case 50:
@@ -118,6 +119,7 @@ static void chapter_step(void){
         y=360+(return_y-360)*t/32;
         if(t==32){
             act(0);dir=return_dir;story=has_map?TOWN_MAP:PICTURE;
+            sharks_activate();
             autosave=1;cool=8;
         }
         break;

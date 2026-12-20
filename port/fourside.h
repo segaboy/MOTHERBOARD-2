@@ -169,6 +169,9 @@ static COLD int fourside_check(int dx,int dy){
 
 static COLD int fourside_talk(int n){
     if(story<DESERT_MINE)return 0;
+    /* These two lifts have operators but no through door in the atlas. */
+    if(n==931&&story==DEPT_BLACKOUT){dir=6;land(4696,6240);return 1;}
+    if(n==856&&story==MONOTOLI_TOWER){dir=6;land(6080,5992);return 1;}
     if(n==830){say(fourside_str(FT_GERARDO_MINE));return 1;}
     if(n==833&&!(fourside_flags&FF_DIGGER)){
         fourside_say(FT_DIGGER_PRE,FA_DIGGER_FIGHT);return 1;

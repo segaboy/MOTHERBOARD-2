@@ -163,6 +163,8 @@ static void sharks_reset(void);
 static void sharks_start(void);
 static void sharks_result(void);
 static int sharks_door(const AtlasDoor *d);
+static void sharks_activate(void);
+static int campaign_exit(const AtlasDoor *d);
 static int sharks_talk(int n);
 static const char *sharks_goal_text(void);
 static void road_goal(void);

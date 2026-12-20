@@ -1,6 +1,6 @@
 # Building MOTHERBOARD 2 v1.2 on BootHush
 
-This source package includes the Genesis and TurboGrafx-16 guest programs, a machine definition pinned to upstream BootHush v18, the offline SNES measurement tools and the tests. To play an assembled copy, see [the controls and scope of the port](port/README.md).
+This source package includes the Genesis and TurboGrafx-16 guest programs, a machine definition pinned to the BootHush v18 hardware lock, the offline SNES measurement tools and the tests. To play an assembled copy, see [the controls and scope of the port](port/README.md).
 
 ## Rebuild on Windows x64
 
@@ -42,12 +42,22 @@ building. Keep the original ROM outside the checkout and leave it read-only.
 
 ### Build the emulator and verify the board
 
-Run the setup script once. It downloads pinned upstream revisions of BootHush (including v18 paired video, display presentation and idle-loop profiling) and LakeSnes inside the private build folder. Existing checkouts are preserved. See [prepare.py](tools/prepare.py) for mirror options. The extra technical documents referenced below appear in the local boothush/docs folder after setup.
+The development pin `82b2cbac865f1a85136d1fce891f1197457bb4d8` is a local BootHush commit.
+Use the checkout containing it as the Git source. [prepare.py](tools/prepare.py)
+reads both revisions from [project.lock.json](project.lock.json), prepares
+BootHush and LakeSnes inside the private export and leaves existing checkouts
+untouched. Use `--lakesnes-source` for a local LakeSnes mirror if needed.
 
 ~~~powershell
-python -B tools/prepare.py
+$engine = Join-Path $workspace.FullName 'boothush'
+python -B tools/prepare.py --boothush-source $engine
 cmake -S boothush -B native -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release -DBOOTHUSH_GUEST_ONLY=ON -DBUILD_TESTING=ON
-cmake --build native --target boothush
+cmake --build native --target boothush boothush_board_api
+$env:BOOTHUSH_BUILDS = $builds
+$env:BOOTHUSH_EXE = (Resolve-Path native/boothush.exe).Path
+$env:BOOTHUSH_BOARD_LIBRARY = (Resolve-Path native/boothush_board.dll).Path
+$env:BOOTHUSH_SDK = (Resolve-Path boothush/sdk).Path
+python -B "$env:BOOTHUSH_SDK/project.py" check .
 python -B boothush/scripts/generate_idea0002_v18.py --boothush native/boothush.exe --check
 .\native\boothush.exe --board-validate machine/Phase-Distorter.bhm
 ~~~
@@ -85,8 +95,10 @@ verify and test that closed archive headlessly:
 
 ~~~powershell
 python -B tools/game.py doctor
-python -B tools/game.py pack game --build 1 --channel release
-python -B tools/game.py test ..\Builds\org.segaboy.motherboard-2\v1.2.0\dist\motherboard-2-1.2.0-release.1.bhc
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.1.bhc'
+python -B tools/game.py pack game --output $cart --build 1 --channel dev
+python -B tools/game.py verify $cart
+python -B tools/game.py test $cart
 ~~~
 
 ## Run the tests
@@ -144,11 +156,49 @@ python -B port/test_cartridge.py game checks/cartridge
 
 The title test compares decoded art and palettes with the reference before display conversion. The PCM test checks guest DAC writes against the cartridge and verifies their timing across a Z80 bank boundary. The walking test navigates to Mom from the first-night shortcut. The atlas test checks map and door data.
 
+### Verify a continuous New Game
+
+Use the new game folder and the cartridge made from those exact images.
+Keep the board library, executable, SDK and dashboard labels from one build.
+The test uses a fresh private evidence folder outside the source directories.
+Allow about 1 GiB for the opening capture.
+
+~~~powershell
+$evidence = Join-Path (Split-Path $run) "campaign-$([guid]::NewGuid())"
+python -B port/test_playthrough.py game $cart measurements/snes/trace $evidence --jobs 4
+Get-Content (Join-Path $evidence 'summary.json')
+~~~
+
+1. The controller uses the board API to start the same reduced-flash opening
+   as Play.cmd. It reads the atlas and guest state to plan movement. It uses
+   only controller input after selecting the launch mode. The test checks
+   all 83 story stages in order, four prayers, the last page indicator and
+   the actual text tiles in Genesis VRAM. No save, chapter start or R button
+   is used. E is permitted only during the opening and file setup.
+2. The SDK verifies the private archive and resolves its hardware. The
+   separate headless comparison uses original lighting and `--compare-snes`
+   with `--snes-audio` for the first 3,552 frames. It checks the opening,
+   publisher screens, dissolve, station, letters and title against the
+   offline trace. The audio statistic compares frame RMS envelopes. These
+   measurements cover the opening only.
+3. The native `--verify-suite` run replays the entire controller recording
+   from power-on with `--warp-idle --idle-labels ... --skip-media`, alongside
+   14 independent chapter launches. The game must consume all scheduled
+   inputs and reproduce the ending in RAM, the save bank and video memory.
+   The replay has a 600-second host limit. Each chapter check has 30 seconds.
+
+`recording.json` contains controller timings and milestones. `buttons.json`
+contains the replay input. `suite.json` uses paths relative to the mounted
+cartridge. `suite-report.json`, `comparison.json` and `summary.json` retain
+the results. To repeat the replay without planning the walk again, choose a
+new evidence directory and append `--recording PATH_TO_PREVIOUS_RECORDING`.
+The images and board library must match. The controller time in this mode
+comes from the original recording.
+
 ### Verify sprite color depth
 
 The updated BootHush mixer implements paired sprite colors in local `boothush/docs/machine-player.md#paired-sprite-colors`.
-The v18 board definition and donor memory sizes stay the same and are upstream
-in BootHush (`0db87e27d22bd08e5fbec53b0c2e938f9b2da10c`). A standalone machine
+The v18 board definition and donor memory sizes stay the same. A standalone machine
 file describes the wiring and requires the matching inventory lock, guest images
 and mixer implementation to run the game.
 
@@ -344,12 +394,16 @@ python -B port/record_homecoming.py game checks/morning morning.mp4
 
 ### Compare the fade curves
 
-Keep an extracted 0.3 build in a separate folder named old. These commands
-record a cold boot and a separate chapter test at 60 Hz. Allow about
-4 GB of scratch space for the four captures and video export.
+Use an extracted 0.3 build in `old` for the original stepped fades and
+a separate, unmodified 1.2.0 game folder in `released` for the current
+artwork. Each build runs the opening and Onett at 60 Hz. Allow 6 GB for
+captures and video export. The release check compares every captured frame
+and reports the historical plateau differences separately. Omit
+`--render-reference released` for strict comparison of the full-brightness
+frames with 0.3, which differs at Onett frames 1100, 2200 and 3100.
 
 ~~~powershell
-python -B port/test_fades.py old game checks/fades
+python -B port/test_fades.py old game checks/fades --render-reference released
 python -B port/compare_fades.py game/boothush.exe checks/fades comparison.mp4
 ~~~
 
@@ -392,4 +446,4 @@ The custom board player and dashboard screenshot accept --scanlines off, --scanl
 
 The opening uses audio rendered offline from the supplied cartridge. The importer filters the stereo signal, folds it to mono and stores short, indexed 8-bit cues. The Z80 streams those cues to the YM2612 DAC every 228 cycles, about 15.7 kHz. The SNES tools are only needed at build time. See paired video in local `boothush/docs/machine-player.md#paired-video` and CPU profiling in local `boothush/docs/idle-profile.md` for the emulator contracts.
 
-The source adapts [TheRunaway5's Phase Distorter](https://github.com/TheRunaway5/Phase-Distorter/tree/d6b5802b4e6fec5c1f3c6781e31037d299870e24). The setup script fetches the pinned upstream BootHush revision (`0db87e27d22bd08e5fbec53b0c2e938f9b2da10c`) and LakeSnes directly with no patch step required. Keep the bundled license notices with the code.
+The source adapts [TheRunaway5's Phase Distorter](https://github.com/TheRunaway5/Phase-Distorter/tree/d6b5802b4e6fec5c1f3c6781e31037d299870e24). The setup script uses the BootHush and LakeSnes revisions in `project.lock.json`. Keep the bundled license notices with the code.

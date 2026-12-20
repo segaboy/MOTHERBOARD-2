@@ -199,6 +199,9 @@ static COLD int paula_talk(int n){
 
 static void paula_events(void){
     if(story<TWOSON)return;
+    if(story==TWOSON&&twoson_phone&&motion&&group==2&&variant==0){
+        story=PARK_CALL;autosave=1;
+    }
     /* Receiver phone call from Apple Kid upon stepping back into Burglin Park. */
     if(story==PENCIL_KIT&&!(paula_flags&PF_ERASER)&&!(paula_extra&PE_PHONE_RING)&&
        group==2&&variant==0&&x>=1240&&x<=1520&&y>=6880&&y<=7000){

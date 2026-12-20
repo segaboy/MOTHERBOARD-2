@@ -201,6 +201,7 @@ static COLD int dalaam_check(int dx,int dy){
 
 static COLD int dalaam_talk(int n){
     if(story<WINTERS_LAB)return 0;
+    if(n==627&&story==WINTERS_LAB){dir=0;land(320,4896);return 1;}
     if(n==622){
         dalaam_flags|=DF_REVITALIZER;party_full_heal();autosave=1;
         say(dalaam_str(DT_REVITALIZER));return 1;
@@ -289,10 +290,10 @@ static COLD void dalaam_result(void){
     int which=boss;
     if(!hp&&(!paula_in_party()||!paula_hp)&&(!jeff_in_party()||!jeff_hp)&&(!poo_in_party()||!poo_hp)){
         party_full_heal();
-        if(story>=SEWER_RAT){location=LAND_FOURSIDE;land(3040,4040);}
+        if(story>=SEWER_RAT){location=LAND_FOURSIDE;land(3944,4120);}
         else if(story>=DALAAM_MU){location=LAND_DALAAM;land(4560,3592);}
         else if(story>=SUMMERS_CAKE){location=LAND_SUMMERS;land(4432,2824);}
-        else{location=LAND_WINTERS;land(496,2312);}
+        else{location=LAND_WINTERS;land(320,4896);}
         return;
     }
     land(x,y);

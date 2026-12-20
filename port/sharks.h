@@ -13,6 +13,10 @@ enum {
 };
 
 static COLD void sharks_reset(void){sharks_flags=0;}
+/* The dedicated Giant Step launcher starts after the arcade quest. */
+static void sharks_activate(void){
+    if(story==TOWN_MAP&&INFO(48)!=3)sharks_flags|=SH_ACTIVE;
+}
 static COLD void sharks_start(void){
     story=TOWN_MAP;location=LAND_ONETT;
     x=1568;y=1824;dir=0;
@@ -20,7 +24,7 @@ static COLD void sharks_start(void){
     hp=maxhp();pp=10;
     sharks_flags=SH_ACTIVE;
 }
-static COLD void sharks_load(void){sharks_flags=B(0x5f002d);}
+static COLD void sharks_load(void){sharks_flags=B(0x5f002d);sharks_activate();}
 static COLD void sharks_save(void){
     if(sharks_flags)B(0x5f002d)=sharks_flags;
 }
@@ -62,6 +66,9 @@ static COLD int sharks_talk(int n){
         return 1;
     }
     if(n==146){
+        if((sharks_flags&SH_ACTIVE)&&!(sharks_flags&SH_GUARD)){
+            say("Take on the Sharks inside the arcade first.");return 1;
+        }
         if(!(sharks_flags&SH_FRANK)){
             finale_say(FT_FRANK_PRE,SH_EV_FRANK_FIGHT);return 1;
         }

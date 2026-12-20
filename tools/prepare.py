@@ -1,5 +1,6 @@
 """Fetch the pinned build dependencies. Existing checkouts are read-only."""
 import argparse
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -7,8 +8,9 @@ from tempfile import TemporaryDirectory
 
 
 ROOT = Path(__file__).resolve().parents[1]
-BOOTHUSH = "0db87e27d22bd08e5fbec53b0c2e938f9b2da10c"
-LAKESNES = "9db90b86e46a377609305e298dd92d71cd1d4c8a"
+PINS = json.loads((ROOT / "project.lock.json").read_bytes())
+BOOTHUSH = PINS["boothush"]["revision"]
+LAKESNES = PINS["lakesnes_revision"]
 
 
 def git(folder, *args):

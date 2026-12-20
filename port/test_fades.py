@@ -1,11 +1,14 @@
 """Compare two builds at 60 Hz, before the display scaler and MP4 encoder.
 
-python -B port/test_fades.py OLD_GAME NEW_GAME NEW_EVIDENCE
+python -B port/test_fades.py OLD_GAME NEW_GAME NEW_EVIDENCE [--render-reference RELEASE_GAME]
 
 The two cold boots per version need about 3 GiB total. The first sends a
 single Start press at 56.300 s. The second enters the Onett chapter directly.
 No window, saved game or host input participates. Run again with the same
 output root and --candidate NAME to compare another build to the same baseline.
+When the art has changed since OLD_GAME, supply a separate released build with
+the same art. Every captured frame must then match that release byte for byte.
+OLD_GAME still provides the stepped fade curves and historical differences.
 """
 import argparse
 import hashlib
@@ -117,13 +120,24 @@ def curve(folder, hashes, start, end, rising):
                 peak=peak, mean_luma=luma)
 
 
-def compare(old, new, root, candidate):
+def compare(old, new, root, candidate, render_reference=None):
     result = {'sample_rate': 60, 'cases': {}, 'issues': []}
     issues = result['issues']
     for name, (_, _, windows, dark, holds) in CASES.items():
         before, after = root/'before', root/candidate
         a, b = capture(old, before, name), capture(new, after, name)
-        mismatch = [i for i in holds if a[i] != b[i]]
+        historical = [i for i in holds if a[i] != b[i]]
+        reference = a
+        if render_reference is not None:
+            reference = capture(render_reference, root/'release', name)
+            if len(reference) != len(b):
+                issues.append(f'{name}: released and candidate frame counts differ')
+            changed = [i for i, (x, y) in enumerate(zip(reference, b)) if x != y]
+            if changed:
+                issues.append(f'{name}: {len(changed)} frames differ from release, first at {changed[0]}')
+            print(f'{name}: checked {len(reference)} release frames, {len(changed)} changed, '
+                  f'legacy plateau differences {historical}', flush=True)
+        mismatch = [i for i in holds if reference[i] != b[i]]
         flashes = [i for lo, hi in dark for i in range(lo, hi+1) if b[i] != BLACK]
         if mismatch:
             issues.append(f'{name}: changed plateau frames {mismatch}')
@@ -131,6 +145,9 @@ def compare(old, new, root, candidate):
             issues.append(f'{name}: nonblack frames during blanking {flashes}')
         case = dict(full_frame_checks=holds, changed_full_frames=mismatch, lit_during_blank=flashes,
                     captured_frames=[len(a), len(b)], fades={})
+        if render_reference is not None:
+            case.update(legacy_plateau_differences=historical,
+                        release_frames=len(reference), changed_release_frames=changed)
         result['cases'][name] = case
         for key, (start, end) in windows.items():
             rising = key.endswith('_in')
@@ -171,7 +188,16 @@ if __name__ == '__main__':
     for arg in ('old_game', 'new_game', 'evidence'):
         parser.add_argument(arg, type=Path)
     parser.add_argument('--candidate', default='after')
+    parser.add_argument('--render-reference', type=Path,
+                        help='compare every frame against a previous release with matching art')
     args = parser.parse_args()
-    if not args.candidate.replace('-', '').replace('_', '').isalnum() or args.candidate == 'before':
-        parser.error('choose a candidate name distinct from before using letters, digits, - or _')
-    compare(args.old_game.resolve(), args.new_game.resolve(), args.evidence.resolve(), args.candidate)
+    if not args.candidate.replace('-', '').replace('_', '').isalnum() or args.candidate in ('before', 'release'):
+        parser.error('choose a candidate name distinct from before and release using letters, digits, - or _')
+    reference = args.render_reference.resolve() if args.render_reference else None
+    if reference:
+        def images(game):
+            return json.loads((game/'images.json').read_bytes())['images']
+        if images(reference) == images(args.new_game) or images(reference) == images(args.old_game):
+            parser.error('the rendering reference must be an independent release')
+    compare(args.old_game.resolve(), args.new_game.resolve(), args.evidence.resolve(),
+            args.candidate, reference)

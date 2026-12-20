@@ -43,6 +43,8 @@ static void giant_ant(void){
 
 static int giant_enter(const AtlasDoor *d){
     if(story<TOWN_MAP)return 0;
+    /* Walking and checking the approach must enforce the same key. */
+    if(story==TOWN_MAP&&sharks_door(d))return 1;
     for(int i=0;i<GATE_COUNT;i++){
         const AtlasDoor *g=&giant_gates[i];
         if(d->tx!=g->tx||d->ty!=g->ty)continue;

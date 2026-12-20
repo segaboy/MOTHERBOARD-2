@@ -112,7 +112,7 @@ static void warp(int index){
 }
 static void sanctuary(void);
 #include "giant.h"
-static int enter(int a,int b){
+static COLD int enter(int a,int b){
     if(cool)return 0;
     const AtlasDoor *d=atlas_door(a,b);
     if(!d){
@@ -133,10 +133,10 @@ static int enter(int a,int b){
     }
     if(story>=TWOSON&&d->x==7888&&d->y==7912&&twoson_depart())return 1;
     if(story&&road_door(d))return 1;
-    if(story==TOWN_MAP&&sharks_door(d))return 1;
+    if(story>=MILKY_SONG&&campaign_exit(d))return 1;
     if(story>=TOWN_MAP&&giant_enter(d))return 1;
     if(story>=PAULA_HOME&&threed_door(d))return 1;
-    if(story>=JEFF_CRASH&&saturn_door(d))return 1;
+    if(story>=THREED_TENT_CLEAR&&saturn_door(d))return 1;
     if(story>=DESERT_MINE&&fourside_door(d))return 1;
     if(story>=WINTERS_LAB&&dalaam_door(d))return 1;
     if(story>=SCARABA_SAIL&&scaraba_door(d))return 1;
@@ -171,6 +171,7 @@ static int enter(int a,int b){
 #include "lumine.h"
 #include "finale.h"
 #include "sharks.h"
+#include "campaign.h"
 static int giygas_prayers;
 static void stone_screen(int which);
 static void play_melody_id(int which){
@@ -278,6 +279,7 @@ static void render_cast(int talk){
     if(story>=DESERT_MINE&&fourside_talk(n->npc))return;
     if(story>=MAGICANT_REALM&&finale_talk(n->npc))return;
     if(story>=LUMINE_TALK&&lumine_talk(n->npc))return;
+    if(story==DALAAM_CLEAR&&n->npc==1063){story=SCARABA_SAIL;autosave=1;}
     if(story>=SCARABA_SAIL&&scaraba_talk(n->npc))return;
     if(story>=WINTERS_LAB&&dalaam_talk(n->npc))return;
     if(story>=TWOSON&&twoson_talk(n->npc))return;
@@ -929,10 +931,10 @@ static void update(unsigned keys,unsigned edge){
                 else if(story>=PINK_CLOUD){location=LAND_DALAAM;land(4560,3592);}
                 else if(story>=DARKNESS_BARF){location=LAND_DEEP_DARKNESS;land(5632,7168);}
                 else if(story>=PYRAMID_BOSS){location=LAND_SCARABA;land(1216,4208);}
-                else if(story>=SEWER_RAT){location=LAND_FOURSIDE;land(3040,4040);}
+                else if(story>=SEWER_RAT){location=LAND_FOURSIDE;land(3944,4120);}
                 else if(story>=DALAAM_MU){location=LAND_DALAAM;land(4560,3592);}
                 else if(story>=SUMMERS_CAKE){location=LAND_SUMMERS;land(4432,2824);}
-                else if(story>=WINTERS_LAB){location=LAND_WINTERS;land(496,2312);}
+                else if(story>=WINTERS_LAB){location=LAND_WINTERS;land(320,4896);}
                 else if(story>=FOURSIDE_TOPOLLA)land(3040,4040);
                 else if(story>=DESERT_MINE)land(1280,10008);
                 else if(story>=SATURN_VISIT)land(272,7776);
@@ -1119,6 +1121,12 @@ void start(void){
         INFO(15)=question;INFO(16)=answer;INFO(17)=sub;INFO(18)=has_map;
         INFO(28)=threed_flags;INFO(29)=active_melody;
         INFO(30)=saturn_flags;INFO(33)=belch_honey;INFO(34)=fourside_flags;INFO(37)=dalaam_flags;INFO(38)=scaraba_flags;INFO(39)=lumine_flags;INFO(40)=finale_flags;INFO(41)=giygas_prayers;
+        /* Read-only observations for controller-driven campaign checks.
+         * 48..50 are the existing launcher settings. */
+        INFO(42)=actor_turn;INFO(43)=action;INFO(44)=cool;INFO(45)=wake;
+        INFO(46)=pp;INFO(47)=paula_pp;INFO(51)=jeff_rockets;
+        INFO(52)=poo_pp;INFO(53)=goods;
+        INFO(54)=story==EARTHBOUND_END&&mode==TALK&&!pending&&speech&&!*speech;
         cinematic=raster_live;
         if(raster_live&&!(raster_clock&1))music(3);
         publish(mode,x,y);

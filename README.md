@@ -24,7 +24,7 @@
 **MOTHERBOARD 2** boots an entire playable *EarthBound* campaign — from Ness's bedroom on meteor night through Onett's Sharks and Mayor Pirkle, all **eight Sound Stone Sanctuaries**, all **four playable Chosen Heroes**, Magicant, the Phase Distorter Mark II, and **Giygas's 4-Prayer Climax** — on a single virtual motherboard uniting a **Sega Genesis** (Motorola 68000, VDP, Z80A, YM2612) and a **TurboGrafx-16** (HuC6280, HuC6270 VDC, HuC6260 VCE, PSG) with **zero SNES emulation at runtime**.
 
 > **v1.2.0 · Complete Playable Campaign + Portable BootHush `.bhc` Cartridge · Windows x64**  
-> Bring your own US *EarthBound* cartridge image to [build the game](BUILD.md). This repository holds the guest code, board definition, cartridge packager and 45 automated checks. All ROM data, derived builds, saves and `.bhc` cartridges stay private on your machine.
+> Bring your own US *EarthBound* cartridge image to [build the game](BUILD.md). This repository holds the guest code, board definition, cartridge packager, 44 test scripts and two additional verification scripts. All ROM data, derived builds, saves and `.bhc` cartridges stay private on your machine.
 
 ---
 
@@ -35,7 +35,7 @@ Watch the sun rise over Onett. The **Genesis VDP** draws the town at night while
 
 Across the entire playable game, every doorway, teleport, battle transition and escape uses **13-step 60 Hz paired-gain fades (200 ms each way)** instead of coarse stepped palette cuts. Both video chips scale cleanly at 60 Hz with zero mid-transition palette tearing, while **Classic-Fades.cmd** and **Original-Flashes.cmd** remain available for side-by-side historical comparison.
 
-### 2. Same SNES pixels, 8× the color space (**18-bit RGB666 · 262,144 colors**)
+### 2. Sprite shading with 8× the color space (**18-bit RGB666 · 262,144 colors**)
 The SNES hardware palette offers 5 bits per channel (**32,768** colors). BootHush's paired mixer combines two 3-bit channels across the Genesis and TurboGrafx-16 to deliver **6 bits per channel (262,144 RGB colors)** while keeping every original SNES pixel silhouette untouched. A build-time 2-bit tone plane adds directional highlights and shadows to broad fills while keeping dark outlines razor-sharp:
 
 ![Fully lit sprite colors before filtering. Frank goes from 12 to 39, Pogo Punk from 12 to 36, Cranky Lady from 15 to 34, daytime Ness from 10 to 26, Captain Strong from 10 to 22 and Starman Junior from 7 to 20.](docs/assets/palette.svg)
@@ -70,7 +70,9 @@ The original **256 × 224** picture fills a pixel-aspect-corrected **4:3** viewp
 
 ## The complete campaign
 
-Every chapter has its own launcher with an isolated save, and completing any chapter advances seamlessly into the next all the way through Giygas and the credits.
+Start **Play.cmd**, select an empty file and choose **Yep** to begin. The [player guide](port/README.md) explains where to go between chapters. You can reach the last page of the credits by walking, riding lifts and vehicles, talking to people and fighting. The objective shortcut is optional. The chapter launchers keep separate saves.
+
+The [campaign test](port/test_playthrough.py) drives New Game through all 83 story stages, then replays the controller input against the packaged cartridge. It checks all four prayers and the actual **THE END ... ?** tiles in Genesis video memory. The [build guide](BUILD.md#verify-a-continuous-new-game) explains how to repeat it with a private copy of the game.
 
 | Launcher | Chapter / Highlight |
 | --- | --- |
@@ -97,22 +99,18 @@ Every chapter has its own launcher with an isolated save, and completing any cha
 
 ## Build, package (`.bhc`) & verify
 
-BootHush Desktop recognizes this repository via [game.json](game.json) and [project.lock.json](project.lock.json) (pinned to upstream BootHush `0db87e27d22bd08e5fbec53b0c2e938f9b2da10c` with no out-of-tree patches).
+BootHush Desktop recognizes [game.json](game.json) and [project.lock.json](project.lock.json). This development build uses local BootHush commit `82b2cbac865f1a85136d1fce891f1197457bb4d8` for the native comparator, idle warp and parallel tests. Use the matching checkout for the executable, board library and SDK. The v18 machine lock is unchanged.
 
-Check the repository layout and pins without a ROM:
+From the game checkout with the [build environment](BUILD.md) configured, check the pins and build a private cartridge under a fresh output directory.
 
 ```powershell
-git clone https://github.com/segaboy/MOTHERBOARD-2.git
-cd MOTHERBOARD-2
 python -B "$env:BOOTHUSH_SDK/project.py" check .
 python -B tools/game.py doctor
-```
-
-Build the playable Windows folder **and** pack a verified, self-contained private **BootHush Cartridge (`.bhc`, `private_media: true`)** in `Builds/` outside Git (see [BUILD.md](BUILD.md) for prerequisites and all 45 automated verification checks, including [record_hardware_demo.py](port/record_hardware_demo.py) and [record_showcase.py](port/record_showcase.py)):
-
-```powershell
-python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements"
-python -B tools/game.py test "..\Builds\org.segaboy.motherboard-2\v1.2.0\dist\motherboard-2-1.2.0-release.1.bhc"
+$run = Join-Path $env:BOOTHUSH_BUILDS "org.segaboy.motherboard-2/$([guid]::NewGuid())"
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.1.bhc'
+python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements" --out-dir $run --output $cart --channel dev --build 1
+python -B tools/game.py verify $cart
+python -B tools/game.py test $cart
 ```
 
 ---

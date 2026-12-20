@@ -233,6 +233,9 @@ static COLD int threed_talk(int n){
 
 static void threed_events(void){
     if(story<PAULA_HOME)return;
+    if(story==PAULA_HOME&&group==28&&variant==4){
+        story=LILLIPUT_CAVE;autosave=1;
+    }
     if(group==28&&variant==4&&!(threed_flags&TF_MONDO)&&
        mag(x-MONDO_X)<24&&mag(y-MONDO_Y)<24){
         threed_say(TT_MONDO,TH_MONDO_FIGHT);return;

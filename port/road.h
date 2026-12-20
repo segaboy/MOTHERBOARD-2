@@ -49,7 +49,8 @@ static int road_door(const AtlasDoor *d){
     }
     if(d->y==3200&&(d->x==1216||d->x==1232)){
         if(story<ROAD_OPEN){say(ROAD_GATE_EAST_CLOSED);return 1;}
-        location=LAND_TWOSON;story=TWOSON;dir=4;land(d->tx,d->ty);return 1;
+        if(story<TWOSON)story=TWOSON;
+        location=LAND_TWOSON;dir=4;land(d->tx,d->ty);return 1;
     }
     if(d->x==1112&&d->y==5928&&story>=ROAD_OPEN){
         location=LAND_ONETT;dir=0;land(d->tx,d->ty);return 1;
