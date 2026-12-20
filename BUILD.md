@@ -42,7 +42,7 @@ building. Keep the original ROM outside the checkout and leave it read-only.
 
 ### Build the emulator and verify the board
 
-The development pin `23c7f4245fb86cc39b62522322ca47a03afde996` is a local BootHush commit.
+The development pin `a0af9a4154f2217660064530762016d1062c30fe` is a local BootHush commit.
 Use the checkout containing it as the Git source. [prepare.py](tools/prepare.py)
 reads both revisions from [project.lock.json](project.lock.json), prepares
 BootHush and LakeSnes inside the private export and leaves existing checkouts
@@ -95,8 +95,8 @@ verify and test that closed archive headlessly:
 
 ~~~powershell
 python -B tools/game.py doctor
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.3.bhc'
-python -B tools/game.py pack game --output $cart --build 3 --channel dev
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.4.bhc'
+python -B tools/game.py pack game --output $cart --build 4 --channel dev
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ~~~

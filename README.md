@@ -101,7 +101,7 @@ The [campaign test](port/test_playthrough.py) drives New Game through all 83 sto
 
 ## Build, package (`.bhc`) & verify
 
-BootHush Desktop recognizes [game.json](game.json) and [project.lock.json](project.lock.json). This development build uses local BootHush commit `23c7f4245fb86cc39b62522322ca47a03afde996` for the native comparator, idle warp and parallel tests. Use the matching checkout for the executable, board library and SDK. The v18 machine lock is unchanged.
+BootHush Desktop recognizes [game.json](game.json) and [project.lock.json](project.lock.json). This development build uses local BootHush commit `a0af9a4154f2217660064530762016d1062c30fe` for the native comparator, idle warp and parallel tests. Use the matching checkout for the executable, board library and SDK. The v18 machine lock is unchanged.
 
 From the game checkout with the [build environment](BUILD.md) configured, check the pins and build a private cartridge under a fresh output directory.
 
@@ -109,8 +109,8 @@ From the game checkout with the [build environment](BUILD.md) configured, check 
 python -B "$env:BOOTHUSH_SDK/project.py" check .
 python -B tools/game.py doctor
 $run = Join-Path $env:BOOTHUSH_BUILDS "org.segaboy.motherboard-2/$([guid]::NewGuid())"
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.3.bhc'
-python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements" --out-dir $run --output $cart --channel dev --build 3
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.4.bhc'
+python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements" --out-dir $run --output $cart --channel dev --build 4
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ```
