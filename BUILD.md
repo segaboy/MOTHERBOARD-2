@@ -95,8 +95,8 @@ verify and test that closed archive headlessly:
 
 ~~~powershell
 python -B tools/game.py doctor
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.5.bhc'
-python -B tools/game.py pack game --output $cart --build 5 --channel dev
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.6.bhc'
+python -B tools/game.py pack game --output $cart --build 6 --channel dev
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ~~~
@@ -499,9 +499,22 @@ inputs. The menu captures stop sending buttons after the transition.
 `score.py` decodes the original music packs. `arrange.py` writes the map,
 battle and result tables and note sequences into the 256 KiB window at
 cartridge offset `0x6c0000`. The 68000 dispatches rows at 30 Hz. The Z80
-drives three YM2612 channels and SN76489 noise. The HuC6280 supplies five
-wavetable parts and a channel for effects. The arrangements approximate
-sample timbres, bends, echo and scripted changes, including the final battle.
+drives three YM2612 FM channels, the DAC and SN76489 noise. The HuC6280
+supplies five wavetable parts and a channel for effects. Use the BootHush
+revision in `project.lock.json` or newer for HuC6280 waveform uploads.
+
+`timbre.py` decodes the source instruments' BRR data. `patches.py` measures
+the attack and sustained sound separately, fits the FM operator ratios and
+modulation, and generates 32-step waves for the HuC6280. The guest changes
+level, pitch and FM tone as each note plays. Five 32 KiB pages hold short
+samples for percussion and other sounds without a loop. The Z80 mixes two
+variable-rate samples through one DAC at about 8 kHz. When more hits start
+on the same tick, the two loudest take priority and the SN76489 supplies a
+noise accent. The soundtrack stays inside the existing 9 MiB cartridge.
+
+The mix is mono. FM tone, pitch motion, sample tails and volume envelopes
+approximate the source. The board does not reproduce the SNES DSP's stereo
+echo or every scripted change during battle.
 
 `test_score.py` reads all 191 source slots and compares Sound Stone notes
 with the dedicated melody importer. `test_soundtrack.py` reads the current
@@ -511,6 +524,26 @@ timing at YM2612 key-on, and checks victory, defeat, retry and menu timing.
 `test_stone_menu.py` inspects the six score pages on both sound CPUs while
 cycling through complete and partial saves. The campaign replay also checks
 that the staff roll is playing on the credits screen.
+
+### Compare arrangements with the original audio driver
+
+After `test_soundtrack.py`, use the same private captures and the optional
+[isolated music helper](snes/README.md#isolated-music-reference). From the
+private source export, run the following with fresh output directories.
+
+~~~powershell
+python -B snes/build.py --only music --core snes/LakeSnes --out checks/music-driver
+python -B port/test_arrangements.py $rom checks/music-driver/music.dll checks/soundtrack checks/arrangements
+~~~
+
+On Linux use `music.so`. The test aligns the first audible attack once per
+excerpt, without stretching time. It measures 12 seconds from each of eight
+songs in 28 one-third-octave bands using 160 ms windows every 40 ms. It
+compares the overall frequency balance and how it changes over time after
+normalizing total energy. It also checks two guest traces for waveform
+uploads and DAC timing. The isolated reference omits in-game sound effects.
+These measurements catch regressions and leave the WAV files for listening.
+The game uses neither the reference library nor the recordings.
 
 The SNES tools are only needed for building and comparison. See paired video in local `boothush/docs/machine-player.md#paired-video` and CPU profiling in local `boothush/docs/idle-profile.md` for the emulator contracts.
 

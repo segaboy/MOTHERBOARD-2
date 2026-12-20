@@ -10,6 +10,8 @@ from statistics import median
 from pathlib import Path
 
 from battle import _GROUPS
+from patches import Kits, Patches, PAGES
+from timbre import instruments
 from score import battle_id, decode, field_map
 
 BASE = 0xfc0000
@@ -27,7 +29,7 @@ STAGES = (NIGHT, NIGHT+(18,), DAY, DAY+(71,), DAY+(71, 544),
 def allocation(events):
     """Keep a source part on one hardware voice through the whole song."""
     parts = [[e for e in events if e.voice == i] for i in range(8)]
-    notes = [[e for e in part if not e.drum] for part in parts]
+    notes = [[e for e in part if not e.drum and e.velocity] for part in parts]
     sounding = [i for i in range(8) if notes[i]]
     fm = []
     if sounding:
@@ -48,33 +50,31 @@ def allocation(events):
     return tuple(order.index(i) for i in range(8))
 
 
-def arrange(event, channel):
-    # SN76489 noise supplies the snare and hats. A short tonal attack
-    # gives the kick its weight.
+def arrange(event, channel, inst, kits, patches, last):
+    """A gate's high bit announces a change of instrument for this part."""
     level = min(1., max(0., event.velocity))
+    if not level or not inst.tune:
+        return (1, 0, 0)
+    if event.drum or inst.loop is None:
+        return kits.select(inst, event)
     pitch = max(1, min(220, round(2*event.pitch)))
     gate = max(1, round(HZ*event.end)-round(HZ*event.start))
-    if level == 0:
-        return (1, 0, 0)
-    if event.drum:
-        pitch = {'hat': 250, 'snare': 251, 'kick': 252}[event.percussion]
-        gate = min(gate, 1 if pitch == 250 else 2)
+    patch = patches.add(inst, event)
+    update = last[channel] != patch
+    last[channel] = patch
+    # Preserve the relative loudness of the sampled instruments.
+    strength = min(1.3, max(.48, (float(inst.pcm.std())/.26)**.65))
     if channel < 3:
-        # Two operator levels and frequency ratio are chosen on the Z80.
-        # Quantize accent strength in the YM's logarithmic attenuation units.
-        patch = 3 if event.drum else 0 if not channel else 1 if event.pitch > 70 else 2
-        atten = min(60, round(6 - 20*log10(level)/.75))
-        value = (patch << 6) | atten
+        level *= strength
+        value = min(78, round(12 - 20*log10(level)/.75))
     else:
-        value = max(1, round(16*level))
-    # Some ambient notes last over 18 seconds. Escape only those long
-    # gates, keeping the ordinary event at three bytes.
-    if gate >= 255:
-        return 255, gate >> 8, gate & 255, pitch, value
-    return gate, pitch, value
+        value = max(1, min(31, round(36*level*strength)))
+    return ((min(127, gate) | (128 if update else 0),) +
+            ((gate >> 8, gate & 255) if gate >= 127 else ()) +
+            ((patch >> 8, patch & 255) if update else ()) + (pitch, value))
 
 
-def sequence(song):
+def sequence(song, bank, kits, patches):
     length = max(1, round(HZ*song.loop_end))
     repeat = max(0, min(length-1, round(HZ*song.loop_start)))
     voices = allocation(song.events)
@@ -82,21 +82,31 @@ def sequence(song):
     rows[0], rows[repeat] = {}, {}
     for event in song.events:
         tick = min(length-1, round(HZ*event.start))
-        slot = voices[event.voice]
-        rows[tick][slot] = arrange(event, slot)
-    # Split long rests. The loop destination always points to a row header,
-    # including when the first beat of the loop is silent.
+        rows[tick][voices[event.voice]] = event
     start_times = sorted(rows)
     data = bytearray()
+    last = [None]*8
     for tick, end in zip(start_times, start_times[1:] + [length]):
         if tick == repeat:
             loop_offset = len(data)
+            last = [None]*8
         while tick < end:
             notes = rows[tick]
             delay = min(end-tick, 255)
             data.extend((delay, sum(1 << ch for ch in notes)))
-            for ch in sorted(notes):
-                data.extend(notes[ch])
+            # The Z80 has two DAC slots. When several samples coincide,
+            # give the two strongest hits first choice. Only exchange sample
+            # commands, which all clear the gate and leave the patch intact.
+            hits = []
+            for ch, event in sorted(notes.items()):
+                command = arrange(event, ch, bank[event.instrument], kits, patches, last)
+                if command[-2] >= 224:
+                    hits.append((len(data), event.velocity, command))
+                data.extend(command)
+            if len(hits) > 2:
+                ranked = sorted(hits, key=lambda h: h[1], reverse=True)
+                for (pos, _, _), (_, _, command) in zip(hits, ranked):
+                    data[pos:pos+3] = bytes(command)
             tick += delay
     return bytes(data), loop_offset
 
@@ -110,9 +120,17 @@ def export(rom, stage):
     victories = bytes(0xb8 if group >= 448 else 5 for group in _GROUPS)
     data = bytearray(maps + foes + victories)
     songs = {}
+    kits, patches, material = Kits(), Patches(), {}
     for sid in sorted(set(data) | {7, 0x5f}):
         song = decode(rom, sid, seconds=None)
-        stream, loop = sequence(song)
+        bank = instruments(rom, sid, {e.instrument for e in song.events})
+        material[sid] = song, bank
+        for event in song.events:
+            if event.drum or bank[event.instrument].loop is None:
+                kits.register(bank[event.instrument], event)
+    kits.write(stage)
+    for sid, (song, bank) in material.items():
+        stream, loop = sequence(song, bank, kits, patches)
         start = BASE + len(data)
         songs[sid] = (start, start + loop, start + len(stream))
         data.extend(stream)
@@ -128,6 +146,9 @@ def export(rom, stage):
         record = ','.join(f'(const u8 *)0x{p:x}UL' for p in addresses)
         lines.append(f'    [{sid}]={{{record}}},')
     lines.append('};')
+    lines.append('static const u8 drum_page[] = {' + ','.join(map(str, PAGES)) + '};')
+    lines.extend(patches.header())
+    print(f'Patches: {len(patches.entries)}, drum hits: {kits.count}')
     (stage/'soundtrack_data.h').write_text('\n'.join(lines)+'\n', encoding='ascii')
     (stage/'soundtrack.bin').write_bytes(data)
     print(f'Music: {len(songs)} song IDs, {len(set(maps))} map and {len(set(foes))} '

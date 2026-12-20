@@ -29,6 +29,37 @@ The input file contains ascending pairs of decimal integers on separate lines. A
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | 2 | 4 | 8 | 16 | 32 | 64 | 128 | 256 | 512 | 1024 | 2048 |
 
+## Isolated music reference
+
+The optional music helper renders a single US song to a new stereo WAV for
+listening and measurement. The normal build omits it. From the game root,
+use a prepared LakeSnes checkout and a private output folder outside Git.
+
+~~~powershell
+$out = '..\Builds\org.segaboy.motherboard-2\music-reference'
+python -B snes/build.py --only music --core snes/LakeSnes --out $out
+python -B snes/music.py $rom 0x2e "$out\onett.wav" 40 --library "$out\music.dll"
+~~~
+
+Use `music.so` on Linux. The command accepts a ROM, a song ID from 1 to
+191 (decimal or prefixed with `0x`), a fresh WAV path and a duration from
+1 to 600 whole seconds. It verifies the US payload hash before loading the
+helper. An optional 512-byte copier header is ignored. Existing WAVs are
+preserved.
+
+The eight comparison cues are Onett `0x2e`, Twoson `0x80`, Saturn Valley
+`0x30`, Fourside `0x2f`, Frank `0x64`, Runaway Dog `0x65`, Giygas `0x69`
+and the staff roll `0x5f`.
+
+After 130 cold-boot frames the cartridge's resident sound driver is ready.
+The helper uploads the requested instrument and song packs to emulated APU
+RAM, holds the song ID on port 0 and advances the SPC700 and DSP alone.
+The WAV keeps the original lead-in, envelopes and echo at the nominal
+32,000 Hz sample clock and 16-bit depth. The full-console comparison
+instead uses LakeSnes's frame clock of 32,040 samples per second and
+converts to 44,100 Hz. Isolated playback omits later game events such as
+changes of music during a battle. Keep all WAVs private.
+
 ## Live comparison
 
 `live` starts from power-on and sends reference frames directly to another

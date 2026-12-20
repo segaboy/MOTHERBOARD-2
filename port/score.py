@@ -20,6 +20,9 @@ class Event:
     instrument: int
     drum: bool
     percussion: str = ""
+    bend: tuple = ()
+    vibrato: tuple = ()
+    seconds_per_tick: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -29,14 +32,36 @@ class Song:
     loop_end: float
 
 
+@dataclass(frozen=True)
+class _Fade:
+    """Driver controls use 8.8 fixed point and snap to the target at the end."""
+    target: int
+    first: int = 0
+    length: int = 0
+    source: int = 0
+
+    def value(self, tick):
+        elapsed = tick - self.first
+        if elapsed >= self.length:
+            return self.target << 8
+        step = int(((self.target - self.source) << 8) / self.length)
+        return (self.source << 8) + elapsed * step
+
+    def to(self, tick, length, target):
+        return _Fade(target, tick, length, self.value(tick) >> 8)
+
+
 @dataclass
 class _Voice:
     instrument: int = 0
     duration: int = 1
     expression: int = 0x7f
-    volume: int = 128
+    volume: _Fade = _Fade(255)
+    pan: _Fade = _Fade(10)
     transpose: int = 0
     detune: int = 0
+    bend: tuple = ()
+    vibrato: tuple = ()
 
 
 def _payload(rom):
@@ -143,12 +168,35 @@ class _Reader:
         # Argument counts for the US sound driver's E0..FE opcodes.
         self.argc = rom[0x260763:0x260782]
         pack = rom[0x4f70a + 3*(song_id - 1) + 1]
-        self.kit = _SHARED | _KITS.get(pack, {})
+        if pack == 255 and rom[0x4f70a + 3*(song_id-1)] == 0x6c:
+            # The staff roll replaces even the shared instrument slots.
+            self.kit = {3: 'hat', 9: 'hat', 11: 'kick', 12: 'snare'}
+        else:
+            self.kit = _SHARED | _KITS.get(pack, {})
         self.voices = [_Voice() for _ in range(8)]
         self.percussion = 0
         self.transpose = 0
         self.tempos = {0: 0x20}
         self.notes = []
+        self.levels = []
+        self.master = {0: (0, 0xc0)}
+
+    def gain(self, master, accent, volume, pan):
+        # The US driver at $0E61 keeps the high byte after every multiply.
+        # Take a mono average of the two pan magnitudes from $0C99.
+        v = (255 * master) >> 8
+        v = (v * accent) >> 8
+        v = (v * volume) >> 8
+        v = (v * v) >> 8
+
+        def side(position):
+            index, frac = divmod(position, 256)
+            a = self.ram[0xe73 + index]
+            b = self.ram[0xe74 + index]
+            return (v * (a + (((b-a)*frac) >> 8))) >> 8
+
+        # A strong centered attack around DSP level 29 is full board level.
+        return min(1.0, (side(pan) + side((20 << 8) - pan)) / 58)
 
     def voice(self, number, ptr, tick, limit):
         state = self.voices[number]
@@ -193,14 +241,15 @@ class _Reader:
                         state.instrument = self.percussion + op - 0xca
                     pitch = 0xa4 if percussion else op
                     # Use the same APU clock calibration as the Sound Stone
-                    # worker. Preserve written pitches, ignoring pitch slides.
+                    # worker. Keep the written pitch separate from its envelope.
                     pitch += 24.03 - 0x80 + self.transpose + state.transpose + state.detune/256
                     velocity = mem[0x6f88 + (state.expression & 15)]
-                    level = velocity/255 * (state.volume/255)**0.5
+                    self.levels.append((velocity, state.volume.value(tick) >> 8,
+                                        state.pan.value(tick)))
                     role = self.kit.get(state.instrument, 'snare' if percussion else '')
                     last = len(self.notes)
-                    self.notes.append(Event(tick, end, number, pitch, level,
-                                            state.instrument, bool(role), role))
+                    self.notes.append(Event(tick, end, number, pitch, 0.0,
+                                            state.instrument, bool(role), role, state.bend, state.vibrato))
                 tick += duration
             else:
                 if op == 0xff:
@@ -209,6 +258,18 @@ class _Reader:
                 ptr += self.argc[op - 0xe0]
                 if op == 0xe0:
                     state.instrument = self.percussion + arg - 0xca if arg >= 0xca else arg
+                elif op == 0xe1:
+                    state.pan = _Fade(min(20, arg & 31))
+                elif op == 0xe2:
+                    state.pan = state.pan.to(tick, arg, min(20, mem[ptr-1] & 31))
+                elif op == 0xe3:
+                    state.vibrato = tuple(mem[ptr-3:ptr])
+                elif op == 0xe4:
+                    state.vibrato = ()
+                elif op == 0xe5:
+                    self.master[tick] = (0, arg)
+                elif op == 0xe6:
+                    self.master[tick] = (arg, mem[ptr-1])
                 elif op == 0xe7 and arg:
                     self.tempos[tick] = arg
                 elif op == 0xe8:
@@ -219,12 +280,18 @@ class _Reader:
                     self.transpose = _signed(arg)
                 elif op == 0xea:
                     state.transpose = _signed(arg)
-                elif op in (0xed, 0xee):
-                    state.volume = mem[ptr-1]
+                elif op == 0xed:
+                    state.volume = _Fade(arg)
+                elif op == 0xee:
+                    state.volume = state.volume.to(tick, arg, mem[ptr-1])
                 elif op == 0xef:
                     start = _word(mem, ptr - 3)
                     calls.append((start, ptr, mem[ptr-1] or 256))
                     ptr = start
+                elif op in (0xf1, 0xf2):
+                    state.bend = (arg, mem[ptr-2], _signed(mem[ptr-1]), op == 0xf2)
+                elif op == 0xf3:
+                    state.bend = ()
                 elif op == 0xf4:
                     state.detune = arg
                 elif op == 0xfa:
@@ -257,14 +324,24 @@ class _Reader:
         else:
             raise ValueError('Unbounded song sequence')
 
+        # A master fade can be issued by any voice. Apply it only once
+        # all eight parts are known, using the same timeline as the tempo.
         clock = [0.0]
+        master = _Fade(0xc0)
+        gains = []
         for t in range(tick):
+            if t in self.master:
+                master = master.to(t, *self.master[t])
+            gains.append(master.value(t) >> 8)
             if t in self.tempos:
                 period = 256 / (500 * self.tempos[t])
             clock.append(clock[-1] + period)
         stop = clock[-1] if seconds is None else min(seconds, clock[-1])
-        notes = [replace(n, start=clock[n.start], end=min(stop, clock[n.end]))
-                 for n in self.notes if n.start < tick and clock[n.start] < stop]
+        notes = [replace(n, start=clock[n.start], end=min(stop, clock[n.end]),
+                         velocity=self.gain(gains[n.start], *levels),
+                         seconds_per_tick=clock[n.start+1]-clock[n.start])
+                 for n, levels in zip(self.notes, self.levels)
+                 if n.start < tick and clock[n.start] < stop]
         notes.sort(key=lambda n: (n.start, n.voice))
         return Song(tuple(notes), clock[loop] if clock[loop] < stop else 0.0, stop)
 

@@ -276,6 +276,8 @@ class _Program:
         self.code.extend(data)
 
     def label(self, name):
+        if name in self.symbols:
+            raise ValueError(f'Duplicate worker label {name}')
         self.symbols[name] = self.start + len(self.code)
 
     def jump(self, op, name, short=False):
@@ -404,12 +406,28 @@ def pce(score_pages=None):
     p.jump(0xD0, "notes", True)
     put(0xE6, step)
     p.label("notes")
+    # New instrument data lives at $0A00 + 32*channel. Rewriting an
+    # unchanged table would reset phase every tag and buzz on long notes.
+    def upload(base, name):
+        for value in (0x40, 0):
+            put(0xA9, value)
+            sta(0xE804)
+        put(0xA2, 0)
+        p.label(name)
+        put(0xBD, base & 255, base >> 8)
+        sta(0xE806)
+        put(0xE8, 0xE0, 32)
+        p.jump(0xD0, name, True)
+
     for ch in range(5):
         put(0xA9, ch)
         sta(0xE800)
-        put(0xA6, 0x40 + ch)                     # LDX note (half semitones)
-        for reg, page in ((0xE802, 8), (0xE803, 9)):
-            load_table(page)
+        put(0xA5, 0x50, 0x29, 1 << ch)
+        p.jump(0xF0, f"keep{ch}", True)
+        upload(0xa00+32*ch, f"wave{ch}")
+        p.label(f"keep{ch}")
+        for reg, addr in ((0xE802, 0x40), (0xE803, 0x58)):
+            put(0xA5, addr + ch)
             sta(reg)
         put(0xA5, 0x48 + ch)                     # Per-note gate and volume
         sta(0xE804)
@@ -417,7 +435,9 @@ def pce(score_pages=None):
 
     p.label("story")
     put(0xC5, active_score)
-    p.jump(0xF0, "story_row", True)
+    p.jump(0xD0, "story_first", True)
+    p.jump(0x4C, "story_row")
+    p.label("story_first")
     put(0x85, active_score, 0xC9, 2, 0xA2, 0)   # CMP #2 / LDX #0
     p.jump(0x90, "first_row", True)
     if score_pages:
@@ -426,6 +446,10 @@ def pce(score_pages=None):
     put(0xA2, _FAREWELL)
     p.label("first_row")
     put(0x86, position, 0xA9, 0, 0x85, sub)
+    for ch in range(4):
+        put(0xA9, ch)
+        sta(0xE800)
+        upload(0xb00, f"neutral{ch}")
     for ch in (4, 5):
         put(0xA9, ch)
         sta(0xE800)
@@ -519,6 +543,9 @@ def pce(score_pages=None):
             pages[23].append(period)
             pages[24].append(0)
             pages[25].append(0x80|level if level else 0)
+    # Restore the original soft tone for the dedicated story scores.
+    from math import sin, tau
+    pages[11] = bytes(round(16+15*(sin(i*tau/32)+.30*sin(3*i*tau/32))) for i in range(32))
     return p.finish(pages | _pad_tables())
 
 
@@ -642,37 +669,117 @@ def z80(score_pages=None):
     # phase and envelope across every intervening tag.
     for ch in range(3):
         done = "held" + str(ch)
+        # Update pitch and level without retriggering tied notes. The 68000 has already
+        # compensated for the YM's built-in decay in the amplitude table.
+        for reg, addr in ((0x48, 0x1F48), (0x40, 0x1F68)):
+            imm(reg+ch)
+            store(0x4000)
+            ld(addr+ch)
+            store(0x4001)
+        ld(0x1F40 + ch)
+        put(0xB7, 0x6F)
+        p.jump(0x28, f"edge{ch}", True)
+        ym(0xA4+ch, page=8)
+        ym(0xA0+ch, page=9)
+        p.label(f"edge{ch}")
         ld(0x1F50)
         put(0xE6, 1 << ch)
         p.jump(0xCA, done)
         ym(0x28, ch)
-        ld(0x1F40 + ch)
-        put(0xB7, 0x6F)
+        put(0x7D, 0xB7)
         p.jump(0xCA, done)
-        ym(0xA4+ch, page=8)
-        ym(0xA0+ch, page=9)
-        ld(0x1F48 + ch)
-        put(0x6F)
-        ym(0x40+ch, page=10)
-        ym(0x48+ch, page=11)
-        ym(0x30+ch, page=12)
+        for reg, addr in ((0x30, 0x1F60), (0x38, 0x1F64)):
+            imm(reg+ch)
+            store(0x4000)
+            ld(addr+ch)
+            store(0x4001)
         ym(0x28, 0xF0 | ch)
         p.label(done)
-    ld(0x1F51)
+    ld(0x1F56)
     put(0xB7)
     p.jump(0x28, "no_noise", True)
-    put(0xFE, 0xFB)                             # Finer noise on hats
     imm(0xE4)
-    p.jump(0x28, "noise_rate", True)
-    imm(0xE5)
-    p.label("noise_rate")
     store(0x7F11)
-    ld(0x1F51)
+    ld(0x1F56)
     p.jump(0xC3, "noise")
     p.label("no_noise")
     imm(0xFF)
     p.label("noise")
     store(0x7F11)
+    # Assign two independent sample cursors. A zero bank resumes a hit,
+    # one cancels it and larger values start a new ROM page. The silent
+    # cursor points at a reserved zero byte in SRAM.
+    for i in range(2):
+        request_base = 0x1F51 + 8*i
+        active_base = 0x1F71 + 2*i
+        hi, lo = ((0x67, 0x6F), (0x57, 0x5F))[i]  # HL and DE
+        ld(request_base)
+        put(0xB7)
+        p.jump(0xCA, f"resume{i}")
+        put(0xFE, 1)
+        p.jump(0xCA, f"off{i}")
+        store(active_base)
+        ld(request_base+2)
+        store(active_base+1)
+        ld(request_base+6)
+        store(0x1F77+2*i)
+        imm(255)
+        store(0x1F78+2*i)
+        ld(request_base+1)
+        put(hi)
+        imm(0)
+        put(lo)
+        p.jump(0xC3, f"next{i}")
+        p.label(f"resume{i}")
+        ld(request_base+3)
+        put(0xB7)
+        p.jump(0xCA, f"off{i}")
+        put(hi)
+        ld(request_base+4)
+        put(lo)
+        p.jump(0xC3, f"next{i}")
+        p.label(f"off{i}")
+        put(0x11 if i else 0x21, 0x70, 0x1F)
+        imm(10)
+        store(active_base+1)
+        p.label(f"next{i}")
+    put(0x7C, 0xB2, 0xFE, 0x1F)                # Both point at silence?
+    p.jump(0xCA, "hit_end")
+    # Leave the bank selector alone on single-page beats. That reduces
+    # bus traffic (and keeps key-on writes visible in the bounded trace).
+    ym(0x2B, 0x80)
+    imm(0x2A)
+    store(0x4000)
+    ld(0x1F71)
+    store(0x7000)
+    put(0x7E, 0xB7)
+    p.jump(0xC2, "primary")
+    put(0x21, 0x70, 0x1F)                        # HL at rest
+    ld(0x1F73)
+    store(0x7000)
+    p.jump(0xC3, "hit_static")
+    p.label("primary")
+    ld(0x1F73)
+    store(0x7000)
+    put(0x1A, 0xB7)
+    p.jump(0xCA, "secondary_off")
+    ld(0x1F73)
+    put(0x47)
+    ld(0x1F71)
+    put(0xB8)
+    p.jump(0xC2, "hit")
+    p.jump(0xC3, "hit_static")
+    p.label("secondary_off")
+    put(0x11, 0x70, 0x1F)                        # DE at rest
+    ld(0x1F71)
+    store(0x7000)
+    p.jump(0xC3, "hit_static")
+    p.label("hit_end")
+    imm(0)
+    store(0x1F54)
+    store(0x1F5C)
+    ym(0x2A, 0x80)
+    ym(0x2B, 0)
     p.jump(0xC3, "poll")
 
     # The DAC path runs independently of frame rate. C is the current
@@ -693,6 +800,61 @@ def z80(score_pages=None):
                     put(*([0]* (rest//4)))
                     return
         raise ValueError(t)
+
+    # Interleave two source samples on the channel-6 DAC. Each gain
+    # page is centered at 64, so the sum fits an unsigned byte. A stopped
+    # voice holds its zero terminator until the other voice also finishes.
+    from patches import DRUM_T, GAINS
+    for suffix in ("", "_static"):
+        p.label("hit"+suffix)
+        for i in range(2):
+            if suffix:
+                delay(26)
+            else:
+                ld(0x1F71+2*i)
+                store(0x7000)
+            put(0x1A if i else 0x7E, 0x4F, 0xB7)  # Read byte into C
+            p.jump(0x28, f"rest{i}{suffix}", True)
+            ld(0x1F77+2*i)                        # Fractional step
+            p.jump(0xC3, f"phase{i}{suffix}")
+            p.label(f"rest{i}{suffix}")
+            delay(18)                             # Zero holds the terminator
+            p.label(f"phase{i}{suffix}")
+            put(0x47)
+            ld(0x1F78+2*i)
+            put(0x80)                             # ADD A,B
+            store(0x1F78+2*i)
+            p.jump(0x30, f"retain{i}{suffix}", True)
+            put(0x13 if i else 0x23)              # Advance on phase wrap
+            p.label(f"retain{i}{suffix}")           # 118 T (117 on hold)
+            put(0x79)                             # Restore byte
+            if i == 0:
+                store(0x1F76)
+            else:
+                ld(0x1F76)
+                put(0xB1)                            # OR C
+                p.jump(0xCA, "hit_end")
+            ld(0x1F72+2*i)
+            put(0x47, 0x0A)                          # LD B,A / LD A,(BC)
+            if i == 0:
+                store(0x1F75)                        # 172 T
+            else:
+                put(0x47)
+                ld(0x1F75)
+                put(0x80)                            # ADD A,B
+                store(0x4001)                        # 207 T
+        ld(tag)
+        put(0x47)
+        ld(0x6000)
+        put(0xB8)
+        p.jump(0xC2, "hit_pause")                    # 45 T
+        delay(DRUM_T-434)
+        p.jump(0xC3, "hit"+suffix)
+    p.label("hit_pause")
+    for op, addr in ((0x7C, 0x1F54), (0x7D, 0x1F55), (0x7A, 0x1F5C), (0x7B, 0x1F5D)):
+        put(op)
+        store(addr)
+    p.jump(0xC3, "poll")
 
     def load_position(addr):
         ld(addr)
@@ -827,6 +989,12 @@ def z80(score_pages=None):
     for ch in range(3):
         ym(0x28, ch)
         ym(0x30+ch, (2, 3, 1)[ch])
+        ym(0x38+ch, 1)
+    imm(0)
+    store(0x1F54)
+    store(0x1F5C)
+    ym(0x2A, 0x80)
+    ym(0x2B, 0)
     for value in (0x9F, 0xFF):
         imm(value)
         store(0x7F11)
@@ -866,7 +1034,7 @@ def z80(score_pages=None):
     p.label("story_done")
     p.jump(0xC3, "poll")
 
-    pages = {i: bytearray() for i in (*range(8, 13), 16, 17, 18)}
+    pages = {i: bytearray() for i in (*range(8, 14), 16, 17, 18)}
     if score_pages:
         pages.update({i: score_pages[i] for i in (14, 15, 29, 30)})
         p.label("stone")
@@ -884,11 +1052,9 @@ def z80(score_pages=None):
         hi, lo = _fm_pitch(min(110, index / 2))
         pages[8].append(hi)
         pages[9].append(lo)
-        # Top bits select a patch, low bits set the carrier attenuation.
-        mod, ratio = ((17, 2), (29, 1), (21, 3), (12, 1))[index >> 6]
-        pages[10].append(mod)
-        pages[11].append(index & 63)
-        pages[12].append(ratio)
+        for page, gain in enumerate(GAINS, 10):
+            sample = round((index-128)*gain) if index else 0
+            pages[page].append(64+max(-63, min(63, sample)))
     for pitch, vol in _effects():
         period = _period(pitch)
         pages[16].append(0x80 | (period & 15))

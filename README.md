@@ -24,7 +24,7 @@
 **MOTHERBOARD 2** boots an entire playable *EarthBound* campaign — from Ness's bedroom on meteor night through Onett's Sharks and Mayor Pirkle, all **eight Sound Stone Sanctuaries**, all **four playable Chosen Heroes**, Magicant, the Phase Distorter Mark II, and **Giygas's 4-Prayer Climax** — on a single virtual motherboard uniting a **Sega Genesis** (Motorola 68000, VDP, Z80A, YM2612) and a **TurboGrafx-16** (HuC6280, HuC6270 VDC, HuC6260 VCE, PSG) with **zero SNES emulation at runtime**.
 
 > **v1.2.0 · Complete Playable Campaign + Portable BootHush `.bhc` Cartridge · Windows x64**  
-> Bring your own US *EarthBound* cartridge image to [build the game](BUILD.md). This repository holds the guest code, board definition, cartridge packager, 51 test scripts and two additional verification scripts. All ROM data, derived builds, saves and `.bhc` cartridges stay private on your machine.
+> Bring your own US *EarthBound* cartridge image to [build the game](BUILD.md). This repository holds the guest code, board definition, cartridge packager, 52 test scripts and two additional verification scripts. All ROM data, derived builds, saves and `.bhc` cartridges stay private on your machine.
 
 ---
 
@@ -52,9 +52,13 @@ Recruit **Paula** in Happy-Happy Village, **Jeff** at the crashed Sky Runner, an
 
 ### 5. Music that follows the party
 
-Listen to Onett in daylight, cross into Twoson, then challenge Frank. The
-build reads the US cartridge's sequence data and arranges eight voices for
-the Genesis and TurboGrafx-16. Seven sets of story flags select music by
+Listen for the pitched drums in Onett, the softer rolls in Twoson and the
+sliding notes in the Runaway Dog fight. The build reads the US cartridge's
+notes and instruments. It fits each sustained sound to Genesis FM operators
+and a 32-sample TurboGrafx-16 waveform. The Z80 mixes two sampled hits at a
+time, so a drum can ring through the next attack.
+
+Seven sets of story flags select music by
 map sector. The 55 encounters use 12 battle themes. With the result cues,
 silence and staff roll, the score bank holds 83 song IDs. All eight Sound
 Stone melodies have their own playback screen and can be replayed from
@@ -119,8 +123,8 @@ From the game checkout with the [build environment](BUILD.md) configured, check 
 python -B "$env:BOOTHUSH_SDK/project.py" check .
 python -B tools/game.py doctor
 $run = Join-Path $env:BOOTHUSH_BUILDS "org.segaboy.motherboard-2/$([guid]::NewGuid())"
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.5.bhc'
-python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements" --out-dir $run --output $cart --channel dev --build 5
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.6.bhc'
+python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements" --out-dir $run --output $cart --channel dev --build 6
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ```

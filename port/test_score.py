@@ -5,14 +5,35 @@
 from math import log2
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 
+from arrange import allocation, sequence
 from battle import _GROUPS
-from score import battle_id, decode, field_id, field_map
+from score import Event, Song, battle_id, decode, field_id, field_map
 from workers import sanctuary_melody
 from world import LANDINGS
 
 
+def check_priority():
+    # Three simultaneous drum hits compete for two DAC slots. The quiet
+    # first voice must not crowd out a strong accent. Retain the third
+    # command to signal the noise fallback. Ties keep their original order.
+    events = tuple(Event(0, .1, i, 60, v, i, True)
+                   for i, v in enumerate((.1, .8, .8)))
+    bank = [SimpleNamespace(tune=1) for _ in events]
+    kits = SimpleNamespace(select=lambda inst, e: (126, 224, 128 + e.instrument))
+    stream, loop = sequence(Song(events, 0, .1), bank, kits, None)
+    assert loop == 0 and stream[:2] == bytes((3, 7))
+    assert stream[4::3] == bytes((129, 130, 128))
+    # The lowest part can be entirely muted by the original sequence.
+    parts = [Event(0, .1, i, key, v, i, False)
+             for i, (key, v) in enumerate(((24, 0.), (48, .5), (72, 1.)))]
+    assert allocation(parts)[1] == 0
+    print('PASS - two loudest simultaneous hits and audible bass allocation.')
+
+
 def check(rom):
+    check_priority()
     # The scripted sunrise sets the daylight flag and clears the silence
     # override. The meteor and bedroom defaults come from the cold boot.
     for place, flags, song in [

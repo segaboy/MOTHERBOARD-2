@@ -234,9 +234,14 @@ the paired mixer in the emulator implement this release.
 Listen for the change from nighttime to daytime in Onett. The game uses
 the US cartridge's map sectors and your progress to choose the music.
 Try **Onett.cmd** and use **E**, then **Teleport** or **Battle** to sample
-different arrangements. The Genesis plays FM and noise alongside five
-TurboGrafx-16 wavetable parts. The instruments, pitch slides, echo and
-scripted transitions can differ from the SNES.
+different arrangements. The Genesis plays FM parts and mixes two sampled
+hits on its DAC. The TurboGrafx-16 plays five parts using waveforms built
+from the cartridge instruments. Listen for the pitched drums in Onett,
+the softer rolls in Twoson and the sliding notes in the Runaway Dog fight.
+
+Use the included BootHush executable for uploaded waveforms. The board
+plays in mono. Pitch bends, echo and scripted transitions can differ from
+the SNES.
 
 Open **E**, then **Keepsakes**. Left, Right and Down play the first three
 recorded melodies respectively. Press Up again after each replay to work
