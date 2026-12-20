@@ -114,6 +114,27 @@ def test(game, out):
         assert raw == (out / path).read_bytes()[-256:][:32]
         return (mode, x, y), save, st
 
+    # An early visit before rescuing Paula cannot start the Mondo Mole
+    # fight, award a melody or jump seven story stages via the check key.
+    from test_paula import seed_save as paula_save, HAPPY_VILLAGE
+    for name, x, y, facing in [('early_mondo', 3984, 1144, 0),
+                               ('early_sanctuary', 3096, 8168, 4)]:
+        early = paula_save(x, y, facing, story=HAPPY_VILLAGE, pflags=7)
+        pos, sv, st = play(name, 2200, taps(700, F, BACK), initial=early)
+        assert pos[0] == 1 and sv[12] == HAPPY_VILLAGE and not st['tflags'], (pos, sv, st)
+
+    # Collecting the wad before entering the cave must not skip the
+    # sanctuary and silently debit $10,000.
+    early = seed_save(7584, 7648, story=PAULA_HOME, tflags=TF_LUCKY)
+    _, sv, st = play('early_payoff', 3400, taps(700, F, BACK, F, BACK, BACK), initial=early)
+    assert sv[12] == PAULA_HOME and sv[8] == 10450 and st['tflags'] == TF_LUCKY, (sv, st)
+
+    # A return bus trip and an unrelated Twoson door must not trigger
+    # Jeff's arrival in Threed. That event belongs at the Sky Runner.
+    back = seed_save(2224, 6552, story=THREED_TENT_CLEAR, tflags=0x7f)
+    pos, sv, _ = play('unrelated_door', 1900, [(700, UP, 500)], initial=back)
+    assert pos[1] == 7656 and sv[12] == THREED_TENT_CLEAR, (pos, sv)
+
     # 1. Start Lilliput-Steps.cmd (entry=9): walk right into Lilliput Steps Cave,
     #    jump to Mondo Mole, walk UP into Sanctuary door (verifying Mondo Mole
     #    blocks it!), defeat Mondo Mole with Ness PSI Rockin + Paula PSI Freeze,

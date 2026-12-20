@@ -109,7 +109,7 @@ The first night follows a shortened route through Mom, Pokey, the knock at the d
 3. After the radio call, head right through three rooms. Take the road south past the roadblock and follow the highway west into Twoson. The mushroom and Cranky Lady can be avoided. The shortcut in the E menu advances you between these stops.
 4. In Twoson, use R to open the local map. The guide, hotel and cycle shop are optional. Visit Apple Kid to continue. The objective menu leads you to them. Staying at the hotel costs $50 and restores HP and PP. The first two nights have different messages from Paula.
 5. Accept both rental questions at Punk-Sure. Outside, open E and select Ride bicycle. Press F to ring the bell. Park from the same menu to talk. Entering a building or a fight parks the bike automatically. The loan is free. You can return it to the clerk even when traveling alone.
-6. Give Apple Kid one snack and invest $200. The mouse offers the Receiver phone. A banana or fresh egg from Burglin Park goes into the same snack supply. Check Keepsakes for the phone, bicycle and Broken machine. Take a few steps outside with the Receiver, then head to Everdred's hideout in Burglin Park.
+6. Give Apple Kid one snack and invest $200. The mouse offers the Receiver phone. A banana or fresh egg from Burglin Park goes into the same snack supply. Check Keepsakes for the phone, bicycle and Broken machine. Take a few steps outside with the Receiver, then head to Everdred's hideout in Burglin Park. If you already beat Everdred, collect the phone to continue without repeating the fight.
 
 ## Peaceful Rest Valley, Happy-Happy Village and Paula
 
@@ -125,7 +125,7 @@ The first night follows a shortened route through Mom, Pokey, the knock at the d
 
 1. **Lilliput-Steps.cmd** starts outside the eastern cave of Happy-Happy Village with a separate save (`Lilliput-Steps.bhs`). Enter **Lilliput Steps Cave**, weave past Mole Playing Rough and Mighty Bear patrols, and confront **Mondo Mole**. Paula's **PSI Freeze** hits Mondo Mole's weakness for extra damage.
 2. Step into **Lilliput Steps** behind Mondo Mole to record the **second Sound Stone melody**. Open **E → Keepsakes** to see both glowing Sanctuary icons (`Left` replays 01 Giant Step; `Right` replays 02 Lilliput Steps).
-3. Return to Twoson's **Chaos Theater**. Visit **Lucky** and **Gorgeous** backstage, then speak to manager **Mr. Poochyfud** to pay off the Runaway Five's $10,000 debt with Everdred's **Wad of bills**.
+3. Record the second melody before paying the debt at Twoson's **Chaos Theater**. Visit **Lucky** and **Gorgeous** backstage, then speak to manager **Mr. Poochyfud** to pay off the Runaway Five's $10,000 debt with Everdred's **Wad of bills**.
 4. Step outside Chaos Theater and talk to **Lucky** beside the **Runaway Five Tour Bus** to ride through the **Ghost Tunnel** into **Threed**.
 5. In **Threed**, rest at the **Threed Sunset Hotel** ($60 for a full party heal), watch out for **Trick or Trick Kid** and **Zombie Dog** patrols, and confront the haunted **Boogey Tent** in southern Threed. After defeating it, check the trash can behind it for the **Jar of Fly Honey**. Walk to the crashed Sky Runner in the graveyard and talk to Jeff.
 
@@ -165,6 +165,13 @@ The first night follows a shortened route through Mom, Pokey, the knock at the d
 3. Select **Pray** on four of Paula's turns. Back in Onett, talk to Mom and use F to read each page of the credits through **THE END ... ?**.
 
 ## Saves
+
+Continue restores the chosen window color. A victory saved before the
+result screen closes carries its pending story event into the next launch.
+The game applies that event once, including the cabin key after Carpainter.
+This uses two previously reserved bytes in each record. File sizes are
+unchanged. If Jeff finishes the department store fight alone, Ness returns
+to the field with at least 1 HP.
 
 The opening launchers share three slots inside the 2 KiB save Opening.bhs. Select a used slot for Continue, Copy, Delete or settings. The fifteen chapter shortcuts keep separate 256-byte saves named Onett.bhs, First-Night.bhs, Homecoming.bhs, Onett-Arcade.bhs, Giant-Step.bhs, Road-to-Twoson.bhs, Twoson.bhs, Happy-Happy.bhs, Lilliput-Steps.bhs, Saturn-Valley.bhs, Fourside.bhs, Dalaam.bhs, Scaraba.bhs, Lumine.bhs and Finale.bhs. Use Esc to save before closing the console. A session ends after 55 minutes of guest time or a one-hour host timeout. In-progress battles and dialogue resume in the field. SNES saves are incompatible. Extract this build to its own folder. To resume a 0.5 through 0.16 game, copy the matching .bhs file after closing the old game. Keep the original as a backup.
 

@@ -20,8 +20,8 @@ static u8 opened[198];
 static unsigned random8(void){
     rng^=rng<<7;rng^=rng>>9;rng^=rng<<8;return rng&255;
 }
-static int level(void){int v=1;while(v<20&&(unsigned)xp>=xp_table[v])++v;return v;}
-static int maxhp(void){return 24+level()*6+((finale_flags&2)?40:0);}
+static COLD int level(void){int v=1;while(v<20&&(unsigned)xp>=xp_table[v])++v;return v;}
+static COLD int maxhp(void){return 24+level()*6+((finale_flags&2)?40:0);}
 #include "pcm.h"
 #include "setup.h"
 static int meteor_in_room(void);
@@ -30,7 +30,11 @@ static void scene_change(void);
 #include "onett.h"
 #include "bike.h"
 #include "meter.h"
-static void save(void){
+/* SAVE[23] was unused in chapter and opening saves. Store a tagged
+ * result only between awarding a win and applying its field event. */
+enum { RESULT_TAG=0xb000 };
+static int pending_result(void);
+static COLD void save(void){
     /* The battery window is independent of the imported game and PC saves. */
     SAVE[0]=0x5044;SAVE[1]=x;SAVE[2]=y;SAVE[3]=dir;SAVE[4]=hp;SAVE[5]=pp;
     SAVE[6]=goods;SAVE[7]=xp;SAVE[8]=cash;SAVE[9]=victories;SAVE[10]=location;SAVE[11]=style;
@@ -47,6 +51,7 @@ static void save(void){
     lumine_save();
     finale_save();
     sharks_save();
+    SAVE[23]=pending_result();
     for(int i=175;i<198;i++){
         u8 v=opened[i];
         __asm__ volatile("" : "+d"(v));
@@ -92,6 +97,8 @@ static COLD void load(void){
     xp=SAVE[7];cash=SAVE[8];victories=SAVE[9];location=SAVE[10];style=SAVE[11]&1;
     wake=0;story=SAVE[12]<=EARTHBOUND_END?SAVE[12]:0;king=SAVE[13]&1;bat=SAVE[14]&1;
     paula_load();threed_load();saturn_load();fourside_load();dalaam_load();scaraba_load();lumine_load();finale_load();sharks_load();bike_restore(B(0x5f00e6));twoson_load();
+    unsigned checkpoint=SAVE[23]-RESULT_TAG;
+    if(checkpoint>=4&&checkpoint<=28)boss=checkpoint;
     has_map=story>=TOWN_MAP||(story>=MORNING&&SAVE[15]==1);
     for(int i=175;i<198;i++){
         u8 v=B(0x5f0020+i);
@@ -550,11 +557,11 @@ static COLD void battle_win(const Battle *b){
     int before=level(),pbefore=paula_level(),jbefore=jeff_level(),obefore=poo_level(),plvl=0,jlvl=0,olvl=0;
     victories++;xp+=b->exp;if(xp>65000)xp=65000;cash+=b->money;
     if(level()>before){hp=maxhp();pp=10;}
+    if(!hp)hp=1; /* Jeff may win alone during Paula's abduction. */
     if(paula_in_party()){
         if(paula_hp<meter_value_at(1))paula_hp=meter_value_at(1);
         paula_xp+=b->exp;if(paula_xp>65000)paula_xp=65000;
         if(paula_level()>pbefore){paula_hp=paula_maxhp();paula_pp=paula_maxpp();plvl=1;}
-        if(!hp)hp=1;
         if(!paula_hp)paula_hp=1;
     }
     if(jeff_in_party()){
@@ -888,6 +895,22 @@ static COLD void control_menu(unsigned pressed){
     draw_menu();
 }
 #include "viewer.h"
+static int pending_result(void){
+    /* Carpainter awards the key at the end of his victory dialogue. */
+    if(pending==PL_KEY_GET)return RESULT_TAG+5;
+    return mode==RESULT&&boss>=4&&hp?RESULT_TAG+boss:0;
+}
+static COLD void chapter_result(void){
+    if(boss>=26)sharks_result();
+    else if(boss>=24)finale_result();
+    else if(boss>=22)lumine_result();
+    else if(boss>=18)scaraba_result();
+    else if(boss>=16)dalaam_result();
+    else if(boss>=12)fourside_result();
+    else if(boss>=10)saturn_result();
+    else if(boss>=8)threed_result();
+    else paula_result();
+}
 static void update(unsigned keys,unsigned edge){
     if(song_left&&!--song_left)music(0);
     if(viewer){viewer_tick(edge);raster_tick();return;}
@@ -913,15 +936,7 @@ static void update(unsigned keys,unsigned edge){
     else if(mode==RESULT){
         if(edge&(OK|BACK|MENU_KEY)){
             if(boss==3)road_result();
-            else if(boss>=26)sharks_result();
-            else if(boss>=24)finale_result();
-            else if(boss>=22)lumine_result();
-            else if(boss>=18)scaraba_result();
-            else if(boss>=16)dalaam_result();
-            else if(boss>=12)fourside_result();
-            else if(boss>=10)saturn_result();
-            else if(boss>=8)threed_result();
-            else if(boss>=4)paula_result();
+            else if(boss>=4)chapter_result();
             else if(!hp&&(!paula_in_party()||!paula_hp)&&(!jeff_in_party()||!jeff_hp)&&(!poo_in_party()||!poo_hp)){
                 party_full_heal();
                 if(story>=PAST_PREP){location=LAND_LOST_UNDERWORLD;land(6032,272);}
@@ -1046,9 +1061,13 @@ void start(void){
         for(int i=0;i<64;i++)CACHE[i]=0;
         BTN(3)=0;
     }
-    load();init_video();rng=0x1949;restore=1;mode=INTRO;save();trail_reset();
+    load();init_video();rng=0x1949;restore=1;mode=INTRO;if(!boss)save();trail_reset();
     if(INFO(48)==5)sprite_gallery();
-    if(entry==1){
+    if(boss){
+        /* The rewards are already banked. Resume only the field event. */
+        reveal_pending=smooth_fades;
+        chapter_result();boss=0;save();
+    }else if(entry==1){
         meteor_play();
         save();
     }else if(story>=COP_ONE&&story<=RADIO_CALL){

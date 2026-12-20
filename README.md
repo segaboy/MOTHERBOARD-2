@@ -24,7 +24,7 @@
 **MOTHERBOARD 2** boots an entire playable *EarthBound* campaign — from Ness's bedroom on meteor night through Onett's Sharks and Mayor Pirkle, all **eight Sound Stone Sanctuaries**, all **four playable Chosen Heroes**, Magicant, the Phase Distorter Mark II, and **Giygas's 4-Prayer Climax** — on a single virtual motherboard uniting a **Sega Genesis** (Motorola 68000, VDP, Z80A, YM2612) and a **TurboGrafx-16** (HuC6280, HuC6270 VDC, HuC6260 VCE, PSG) with **zero SNES emulation at runtime**.
 
 > **v1.2.0 · Complete Playable Campaign + Portable BootHush `.bhc` Cartridge · Windows x64**  
-> Bring your own US *EarthBound* cartridge image to [build the game](BUILD.md). This repository holds the guest code, board definition, cartridge packager, 44 test scripts and two additional verification scripts. All ROM data, derived builds, saves and `.bhc` cartridges stay private on your machine.
+> Bring your own US *EarthBound* cartridge image to [build the game](BUILD.md). This repository holds the guest code, board definition, cartridge packager, 47 test scripts and two additional verification scripts. All ROM data, derived builds, saves and `.bhc` cartridges stay private on your machine.
 
 ---
 
@@ -72,6 +72,8 @@ The original **256 × 224** picture fills a pixel-aspect-corrected **4:3** viewp
 
 Start **Play.cmd**, select an empty file and choose **Yep** to begin. The [player guide](port/README.md) explains where to go between chapters. You can reach the last page of the credits by walking, riding lifts and vehicles, talking to people and fighting. The objective shortcut is optional. The chapter launchers keep separate saves.
 
+The [dual playthrough](BUILD.md#play-the-source-and-port-together) runs the US cartridge and the port concurrently, using the same controller actions through the first walk in Onett. The comparison records scene-level error and the worst frame without saving raw video.
+
 The [campaign test](port/test_playthrough.py) drives New Game through all 83 story stages, then replays the controller input against the packaged cartridge. It checks all four prayers and the actual **THE END ... ?** tiles in Genesis video memory. The [build guide](BUILD.md#verify-a-continuous-new-game) explains how to repeat it with a private copy of the game.
 
 | Launcher | Chapter / Highlight |
@@ -99,7 +101,7 @@ The [campaign test](port/test_playthrough.py) drives New Game through all 83 sto
 
 ## Build, package (`.bhc`) & verify
 
-BootHush Desktop recognizes [game.json](game.json) and [project.lock.json](project.lock.json). This development build uses local BootHush commit `82b2cbac865f1a85136d1fce891f1197457bb4d8` for the native comparator, idle warp and parallel tests. Use the matching checkout for the executable, board library and SDK. The v18 machine lock is unchanged.
+BootHush Desktop recognizes [game.json](game.json) and [project.lock.json](project.lock.json). This development build uses local BootHush commit `23c7f4245fb86cc39b62522322ca47a03afde996` for the native comparator, idle warp and parallel tests. Use the matching checkout for the executable, board library and SDK. The v18 machine lock is unchanged.
 
 From the game checkout with the [build environment](BUILD.md) configured, check the pins and build a private cartridge under a fresh output directory.
 
@@ -107,8 +109,8 @@ From the game checkout with the [build environment](BUILD.md) configured, check 
 python -B "$env:BOOTHUSH_SDK/project.py" check .
 python -B tools/game.py doctor
 $run = Join-Path $env:BOOTHUSH_BUILDS "org.segaboy.motherboard-2/$([guid]::NewGuid())"
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.1.bhc'
-python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements" --out-dir $run --output $cart --channel dev --build 1
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.3.bhc'
+python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements" --out-dir $run --output $cart --channel dev --build 3
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ```

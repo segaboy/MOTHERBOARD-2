@@ -145,8 +145,14 @@ static void meteor_field(const MeteorFrame *f,int t){
 }
 static void meteor_play(void){
     int shot=-1,light=-1,bedroom=0;
-    cue(4);
+    if(INFO(49)==8)cue(4);
     pre_reset();
+    /* Video initialization and the first save happen in the black gap
+     * after confirmation. Count that time toward the first shot. */
+    if(INFO(49)!=8){
+        unsigned elapsed=(u8)(pre_last-su_confirmed);
+        if(elapsed>SU_ONETT_TICKS)pre_elapsed=elapsed-SU_ONETT_TICKS;
+    }
     while(pre_elapsed<MET_END-MET_START){
         int t=MET_START+pre_elapsed;
         const MeteorFrame *f=MET_TRACK+pre_elapsed;

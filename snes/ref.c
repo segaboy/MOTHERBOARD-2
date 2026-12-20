@@ -1,5 +1,5 @@
 /* Build-time reference only. Always read-only on the cartridge. */
-#include "snes.h"
+#include "reference.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -64,16 +64,7 @@ int main(int argc,char **argv){
   if(argc<4){fprintf(stderr,"ref ROM OUT COUNT [PAD.csv|-] [FIRST] [STRIDE] [DUMP_PERIOD]\n");return 1;}
   int n=atoi(argv[3]), first=argc>5?atoi(argv[5]):0, stride=argc>6?atoi(argv[6]):1, period=argc>7?atoi(argv[7]):0;
   if(n<1 || first<0 || n<=first || stride<1 || period<0)return 1;
-  FILE *fp=fopen(argv[1],"rb");if(!fp){perror(argv[1]);return 1;}
-  fseek(fp,0,SEEK_END);long len=ftell(fp);rewind(fp);
-  if(len!=3145728 && len!=3146240)return 1;
-  unsigned char *data=malloc(len);
-  if(fread(data,1,len,fp)!=(size_t)len)return 1;
-  fclose(fp);
-  Snes *sn=snes_init();
-  if(!snes_loadRom(sn,data,(int)len))return 1;
-  free(data);
-  snes_setPixelFormat(sn,pixelFormatXRGB);
+  Snes *sn=reference_open(argv[1]);if(!sn)return 1;
   FILE *keys=NULL;
   if(argc>4 && strcmp(argv[4],"-")) {
     keys=fopen(argv[4],"r");if(!keys){perror(argv[4]);return 1;}
@@ -86,7 +77,7 @@ int main(int argc,char **argv){
   setvbuf(video,NULL,_IOFBF,1<<20);
   fprintf(log,"frame,buttons,cycles,pc,mode,forcedBlank,brightness,bg1x,bg1y,bg2x,bg2y,bg3x,bg3y,obj1,obj2,objSize,bg1map,bg1chr,bg2map,bg2chr,bg3map,bg3chr,main,sub,math,fixedR,fixedG,fixedB\n");
   int when=0;unsigned state=0;int pending=next(keys,&when,&state);
-  static uint8_t rgb[256*224*3];static int16_t pcm[735*2];
+  static uint8_t rgb[RGB_BYTES];static int16_t pcm[PCM_PAIRS*2];
   for(int t=0;t<n;t++){
     while(pending && when<=t){
       sn->input1->currentState=state;
@@ -100,7 +91,7 @@ int main(int argc,char **argv){
 #ifdef REF_TRACE
     writeTrace(t);
 #endif
-    snes_setSamples(sn,pcm,735);save(audio,pcm,sizeof(pcm));
+    snes_setSamples(sn,pcm,PCM_PAIRS);save(audio,pcm,sizeof(pcm));
     Ppu *p=sn->ppu;BgLayer *b=p->bgLayer;
     unsigned main=0,sub=0,math=0;
     for(int j=0;j<5;j++){
@@ -114,10 +105,7 @@ int main(int argc,char **argv){
       p->objTileAdr1,p->objTileAdr2,p->objSize,b[0].tilemapAdr,b[0].tileAdr,b[1].tilemapAdr,b[1].tileAdr,
       b[2].tilemapAdr,b[2].tileAdr,main,sub,math,p->fixedColorR,p->fixedColorG,p->fixedColorB);
     if((t-first)%stride==0){
-      const uint8_t *ptr=p->pixelBuffer+(p->evenFrame?0:239*2048)+4;
-      for(int i=0;i<224*256;i++,ptr+=8){
-        rgb[3*i]=ptr[2];rgb[3*i+1]=ptr[1];rgb[3*i+2]=ptr[0];
-      }
+      reference_rgb(p,rgb);
       save(video,rgb,sizeof(rgb));
     }
     if(period && (t-first)%period==0){

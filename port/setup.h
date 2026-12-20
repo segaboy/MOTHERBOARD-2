@@ -403,7 +403,7 @@ static void su_accept(void){
     su_delay=su_who==6?42:24;
     su_redraw();
 }
-static void su_edit(int edge,int dx,int dy){
+static COLD void su_edit(int edge,int dx,int dy){
     char *s=su_names[su_who];
     int n=su_len(s);
     if(edge&DUEL){su_suggest();su_accept();return;}
@@ -428,19 +428,31 @@ static void su_edit(int edge,int dx,int dy){
     }
     su_redraw();
 }
-static int setup_step(unsigned keys,unsigned edge){
+/* The source holds Yep for 192 ticks and fades over the next 15.
+ * Use the display clock rather than the number of menu redraws. */
+enum { SU_FADE_START=192, SU_ONETT_TICKS=207 };
+static u8 su_confirmed,su_dismissed;
+static COLD int setup_step(unsigned keys,unsigned edge){
     if(edge&16)edge|=LEFT;
     if(edge&32)edge|=RIGHT;
     if(keys&16)keys|=LEFT;
     if(keys&32)keys|=RIGHT;
     ++su_tick;++su_age;
     if(su_state==SU_HOLD){
-        if(su_tick>=96){
-            int brightness=su_tick<103?103-su_tick:0;
-            if(!smooth_fades){su_paint(brightness);su_obj_palette(su_party_rgb555,brightness);}
-            if(su_tick>=104)return su_launch(0);
+        int elapsed=(u8)(BTN(3)-su_confirmed);
+        if(elapsed>=SU_ONETT_TICKS){
+            cue(4);
+            return su_launch(0);
         }
-        su_preview();return 0;
+        /* The windows and party leave together, one tick before the
+         * checkerboard fades out. Do not redraw them during that fade. */
+        if(elapsed>=SU_FADE_START-3){
+            cinematic=1;
+            if(elapsed>=SU_FADE_START-2&&!su_dismissed){
+                su_clear();su_refresh();no_sprites();su_dismissed=1;
+            }
+        }else su_preview();
+        return 0;
     }
     if(su_delay){
         if(!--su_delay){
@@ -474,7 +486,9 @@ static int setup_step(unsigned keys,unsigned edge){
         if(cancel)return -1;
         if(enter_key){
             if(su_used(su_slot)){su_settings(su_slot);su_enter(SU_OPTIONS);}
-            else{su_speed=1;su_sound=su_flavor=0;su_paint(7);su_enter(SU_PACE);}
+            else{su_speed=1;su_sound=su_flavor=0;su_enter(SU_PACE);}
+            /* Apply the selected file's palette before publishing its windows. */
+            su_paint(7);
             return 0;
         }
     }else if(su_state==SU_OPTIONS){
@@ -518,7 +532,7 @@ static int setup_step(unsigned keys,unsigned edge){
         if(d)su_idx^=1;
         if(cancel||(enter_key&&su_idx)){
             su_who=0;su_enter(SU_QUESTION);
-        }else if(enter_key){cue(7);su_enter(SU_HOLD);}
+        }else if(enter_key){su_confirmed=BTN(3);su_dismissed=0;cue(7);su_enter(SU_HOLD);}
     }
     su_redraw();su_preview();return 0;
 }

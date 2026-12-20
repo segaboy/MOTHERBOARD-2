@@ -42,7 +42,7 @@ building. Keep the original ROM outside the checkout and leave it read-only.
 
 ### Build the emulator and verify the board
 
-The development pin `82b2cbac865f1a85136d1fce891f1197457bb4d8` is a local BootHush commit.
+The development pin `23c7f4245fb86cc39b62522322ca47a03afde996` is a local BootHush commit.
 Use the checkout containing it as the Git source. [prepare.py](tools/prepare.py)
 reads both revisions from [project.lock.json](project.lock.json), prepares
 BootHush and LakeSnes inside the private export and leaves existing checkouts
@@ -95,8 +95,8 @@ verify and test that closed archive headlessly:
 
 ~~~powershell
 python -B tools/game.py doctor
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.1.bhc'
-python -B tools/game.py pack game --output $cart --build 1 --channel dev
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.3.bhc'
+python -B tools/game.py pack game --output $cart --build 3 --channel dev
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ~~~
@@ -152,16 +152,54 @@ python -B port/test_finale.py game checks/finale
 python -B port/test_sharks.py game checks/sharks
 python -B port/test_launchers.py game checks/launchers
 python -B port/test_cartridge.py game checks/cartridge
+python -B port/test_checkpoints.py game checks/checkpoints
+python -B port/test_file_style.py game checks/file-style
 ~~~
 
 The title test compares decoded art and palettes with the reference before display conversion. The PCM test checks guest DAC writes against the cartridge and verifies their timing across a Z80 bank boundary. The walking test navigates to Mom from the first-night shortcut. The atlas test checks map and door data.
+
+### Play the source and port together
+
+Use the same US ROM, development cartridge and host as above. The live
+runner builds with `snes/build.py`. You can also build just the adapter
+using `python -B snes/build.py --only live`. For an existing checkout use
+`--core PATH_TO_LAKESNES --out PRIVATE_DIRECTORY` to keep binaries outside
+Git. The runner never becomes part of the cartridge.
+
+~~~powershell
+$pair = Join-Path (Split-Path $run) "dual-$([guid]::NewGuid())"
+python -B port/test_dual.py $cart $rom snes/live.exe "$pair/opening" --opening
+python -B port/test_dual.py $cart $rom snes/live.exe "$pair/night"
+python -B port/test_dual.py $cart $rom snes/live.exe "$pair/sampled" --stride 6
+python -B snes/test_live.py snes/live.exe $rom "$pair/source-check"
+~~~
+
+The first test compares all 3,552 frames of the no-input opening. The
+second drives both guests from a cold boot through naming, the Onett pans,
+the meteor and the first steps in the bedroom. `source.csv` and `port.json`
+translate the same presses into the two controller formats. The source
+sends video and audio directly to BootHush. Original lighting keeps the
+comparison reproducible. No window opens. `--stride 6` checks every sixth
+picture, executes all intervening instructions and skips audio analysis.
+Each scene has its own error limit. Fixed frame ranges cover the last
+confirmation fade, all three pans and the moment of impact. The runner
+never searches for a better alignment. A failed picture check identifies
+the scene, its mean error and the worst port frame in that scene.
+
+Inspect `summary.json` for speed, digests and agreement. `manifest.json`
+has every segment, worst frame and final position. The RMS metric compares
+audio levels per frame. A correlation near one alone cannot prove that
+two tracks sound the same. The source and the custom board diverge in
+later gameplay. The separate test below covers the complete port campaign.
 
 ### Verify a continuous New Game
 
 Use the new game folder and the cartridge made from those exact images.
 Keep the board library, executable, SDK and dashboard labels from one build.
 The test uses a fresh private evidence folder outside the source directories.
-Allow about 1 GiB for the opening capture.
+The native opening comparison keeps the audio mix in memory and writes
+its measurements without a PPM sequence. The previous capture mode required
+roughly 800 MiB for the same opening.
 
 ~~~powershell
 $evidence = Join-Path (Split-Path $run) "campaign-$([guid]::NewGuid())"

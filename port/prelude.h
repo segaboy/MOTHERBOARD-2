@@ -73,7 +73,7 @@ static void pre_letters(int t){
 }
 static void pre_black(void){
     BTN(3)=63;
-    if(smooth_fades)exposure(255);
+    exposure(255);
     VC=0x8f02;VC=0x8b00;VC=0x857e;VC=0x8230;
     camx=camy=0;no_sprites();clear();pre_key=-1;
 }
@@ -188,8 +188,21 @@ static int pre_boot(void){
             while(!option){
                 unsigned edge=pre_buttons();
                 option=setup_step(prev,edge);
-                int exit_fade=su_state==SU_HOLD&&su_tick>=96;
-                if(smooth_fades&&option&&!exit_fade){
+                if(su_state==SU_HOLD){
+                    int elapsed=(u8)(BTN(3)-su_confirmed);
+                    if(option)break;
+                    if(elapsed>=SU_FADE_START){
+                        /* Sample the confirmation fade at the display rate.
+                         * Keep the older seven-step presentation available. */
+                        int t=elapsed-SU_FADE_START;
+                        cinematic=1;
+                        exposure(255-(INFO(49)==3?rise(t/2,7):rise(t+1,15)));
+                        publish(setup_phase(),0,0);
+                        pre_tick();
+                        continue;
+                    }
+                }
+                if(smooth_fades&&option){
                     /* Continue or return to title, even during file fade-in. */
                     scene_ramp(0,setup_phase(),0,0,rise(pre_elapsed+1,29));
                     prev=read_buttons();
@@ -197,19 +210,18 @@ static int pre_boot(void){
                 }
                 if(smooth_fades){
                     BTN(3)=0;
-                    if(exit_fade)exposure(255-rise(2*(su_tick-96),14));
-                    else exposure(rise(pre_elapsed+1,29));
+                    exposure(rise(pre_elapsed+1,29));
                 }else if(pre_elapsed<28)BTN(3)=63-(1+pre_elapsed/2)*63/15;
                 else BTN(3)=0;
                 publish(setup_phase(),0,0);
                 /* A second video exposure on the intervening 60 Hz tick.
                  * Keep keys, keyboard repeat and character poses at 30 Hz. */
-                if(smooth_fades&&(pre_elapsed<28||exit_fade)){
+                if(smooth_fades&&pre_elapsed<28){
                     int before=pre_elapsed;
                     cinematic=1;
                     pre_tick();
                     if(pre_elapsed==before+1){
-                        exposure(exit_fade?255-rise(2*(su_tick-96)+1,14):rise(pre_elapsed+1,29));
+                        exposure(rise(pre_elapsed+1,29));
                         publish(setup_phase(),0,0);
                         pre_tick();
                     }

@@ -114,7 +114,7 @@ def test_previews(cache, out):
     groups = {key(raw[(i-1200)//4], party, checker) for i in (8184, 8200)}
     counts = [0, 0]
     opaque = 0
-    for n in range(199, 391):
+    for n in range(199, 389):
         old = frame(out, n)
         new = frame(out, n, 'paired')
         if np.array_equal(old, new):
@@ -128,11 +128,16 @@ def test_previews(cache, out):
             opaque += int(mask.sum())
         assert np.array_equal(new, expected), ('RGB666 preview', n)
         counts[int(confirmation)] += 1
-    assert counts == [102, 50] and opaque == 97553, (counts, opaque)
-    # The walking animation advances one pose during the exit fade.
-    for n, pose, gain in [(391, 389, 182), (392, 389, 109), (393, 388, 36), (394, 388, 0)]:
+    assert counts == [102, 48] and opaque == 94579, (counts, opaque)
+    # The source clears the party and dialog on frame 8491. Match the
+    # entire exposed checkerboard, then the 15-tick fade in both modes.
+    clear = reference(cache, 'meteor')[8491-8300]
+    assert ((clear == checker[0]).all(2) | (clear == checker[1]).all(2)).all()
+    backdrop = np.where((clear == checker[0]).all(2)[..., None],
+                        board_checker[0], board_checker[1]).astype(int)
+    for n, gain in [(389, 255), (390, 187), (391, 119), (392, 51), (393, 0)]:
+        expected = (backdrop*gain+127)//255
         for mode in ('source', 'paired'):
-            expected = (frame(out, pose, mode).astype(int)*gain+127)//255
             assert np.array_equal(frame(out, n, mode), expected), ('exit fade', mode, n)
     print(f'Naming and confirmation passed for {sum(counts)} frames and {opaque} opaque pixels.')
     return opaque
@@ -179,9 +184,11 @@ def test_flyovers(rom, cache, out):
 
     opaque = 0
     samples = [0]*4
-    for n in range(395, 1373):
-        # Fixed alignment for the quick controller script at 15 Hz.
-        t = 6928 + 4*n
+    for n in range(395, 1371):
+        # The final Yep is pressed at reference frame 8300. The quick script
+        # sends it at 22720 ms (first whole tick 1364). Each 15 Hz sample
+        # ends a group of four zero-based 60 Hz frames.
+        t = 8300 - 1364 + 4*n - 1
         x, y, shot, level = camera(t, rows[t])
         if shot not in (1, 2, 3, 4) or level != 15:
             continue
@@ -204,7 +211,7 @@ def test_flyovers(rom, cache, out):
         opaque += int(keep.sum())
         assert np.array_equal(raw[t-8300][keep], source[keep]), ('RGB555', n, t)
         assert np.array_equal(frame(out, n, 'paired'), expected), ('RGB666', n, t)
-    assert samples == [25, 74, 69, 223] and opaque == 478075, (samples, opaque)
+    assert samples == [25, 73, 70, 222] and opaque == 476311, (samples, opaque)
     print(f'Onett and bedroom passed for {sum(samples)} frames and {opaque} opaque pixels.')
     return opaque
 
@@ -216,7 +223,7 @@ def run(game, cartridge, cache, out):
     assert sha256(rom).hexdigest() == US_DIGEST
     capture(game, out)
     pixels = test_previews(cache, out) + test_flyovers(rom, cache, out)
-    print(f'PASS - {pixels} opening sprite pixels and four exit fade samples in both modes.')
+    print(f'PASS - {pixels} opening sprite pixels and five exit fade samples in both modes.')
 
 
 if __name__ == '__main__':

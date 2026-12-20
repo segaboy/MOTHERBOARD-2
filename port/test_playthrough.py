@@ -132,8 +132,7 @@ def compare(exe, trace, work, board, images, labels):
             '--strict-full', '--coalesce-polls', '--ticks', '500000000',
             '--timeout-ms', '180000', '--until-us', '59208000', '--overlay', RAM+':49:02',
             '--warp-idle', '--idle-labels', labels, '--compare-snes', trace, '--snes-audio',
-            '--snes-report', work/'comparison.json', '--capture-seconds', '60',
-            '--evidence', work/'opening']
+            '--snes-report', work/'comparison.json', '--capture-seconds', '60']
     for name, (first, count) in ranges.items():
         args.extend(['--snes-range', f'{name}:{first}:{first}:{count}'])
     start = perf_counter()

@@ -1,7 +1,7 @@
 /* Capture PPU state just before LakeSnes renders each visible line.
    Compile this file instead of ppu.c for the diagnostic executable. */
 #define ppu_runLine renderLine
-#include "LakeSnes/snes/ppu.c"
+#include "ppu.c"
 #undef ppu_runLine
 
 uint16_t traceScroll[8][224];

@@ -96,7 +96,8 @@ static void paula_follower(void){
 static int paula_visible(int n){
     if(story<TWOSON)return 1;
     if(n==450&&(paula_flags&PF_STATUE))return 0;
-    if((n==436||n==437)&&paula_in_party())return 0;
+    /* Losing Paula at the Dept. Store does not put her back in the cabin. */
+    if((n==436||n==437)&&(paula_flags&PF_JOINED))return 0;
     if((paula_flags&PF_KEY)&&(n==376||(n>=379&&n<=393)))return 0;
     return 1;
 }
@@ -172,7 +173,7 @@ static COLD int paula_talk(int n){
         else say(paula_str(PT_STATUE_BLOCK));
         return 1;
     }
-    if((n==436||n==437)&&!paula_in_party()){
+    if((n==436||n==437)&&!(paula_flags&PF_JOINED)){
         if(paula_flags&PF_KEY)paula_say(PT_PAULA_KEY_ASK,PL_PAULA_KEY_ASK);
         else if(paula_flags&PF_BADGE)say(paula_str(PT_PAULA_WAIT));
         else paula_say(PT_PAULA_FIRST,PL_BADGE_GET);
@@ -201,6 +202,12 @@ static void paula_events(void){
     if(story<TWOSON)return;
     if(story==TWOSON&&twoson_phone&&motion&&group==2&&variant==0){
         story=PARK_CALL;autosave=1;
+    }
+    /* Everdred can be beaten before the investment. Older saves could
+       reach PENCIL_KIT without ever picking up the Receiver. */
+    if((story==PARK_CALL&&(paula_flags&PF_EVERDRED))||
+       (story==PENCIL_KIT&&!twoson_phone)){
+        story=twoson_phone?PENCIL_KIT:TWOSON;autosave=1;
     }
     /* Receiver phone call from Apple Kid upon stepping back into Burglin Park. */
     if(story==PENCIL_KIT&&!(paula_flags&PF_ERASER)&&!(paula_extra&PE_PHONE_RING)&&
@@ -269,7 +276,7 @@ static COLD void paula_result(void){
     land(x,y);
     if(which==4){
         paula_flags|=PF_EVERDRED;
-        if(story<PENCIL_KIT)story=PENCIL_KIT;
+        if(story<PENCIL_KIT&&twoson_phone)story=PENCIL_KIT;
         autosave=1;say(paula_str(PT_EVERDRED_POST));
     }else if(which==5){
         paula_say(PT_CARPAINTER_WIN,PL_KEY_GET);

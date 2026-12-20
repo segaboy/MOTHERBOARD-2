@@ -157,7 +157,7 @@ static void threed_cast(void){
 static void play_melody_id(int which);
 
 static void sanctuary_lilliput(void){
-    if(threed_flags&TF_MELODY2)return;
+    if(!(threed_flags&TF_MONDO)||(threed_flags&TF_MELODY2))return;
     threed_flags|=TF_MELODY2;
     if(story<CHAOS_DEBT)story=CHAOS_DEBT;
     hp=maxhp();pp=10;paula_heal();
@@ -178,7 +178,7 @@ static int threed_door(const AtlasDoor *d){
 }
 
 static COLD int threed_check(int dx,int dy){
-    if(story<TWOSON)return 0;
+    if(story<PAULA_HOME)return 0;
     int tx=x+dx,ty=y+dy;
     if(group==6&&variant==4&&!(threed_flags&TF_MELODY2)&&
        mag(x-3096)<48&&mag(y-8192)<48){
@@ -210,7 +210,7 @@ static COLD int threed_check(int dx,int dy){
 
 static COLD int threed_talk(int n){
     if(story<TWOSON)return 0;
-    if(n==451&&!(threed_flags&TF_MONDO)){
+    if(n==451&&story>=PAULA_HOME&&!(threed_flags&TF_MONDO)){
         threed_say(TT_MONDO,TH_MONDO_FIGHT);return 1;
     }
     if(n==248){
@@ -222,6 +222,9 @@ static COLD int threed_talk(int n){
     }
     if(n==253){
         if(threed_flags&TF_PAID){say(threed_str(TT_POOCHY_DONE));return 1;}
+        if((paula_flags&PF_WAD)&&!(threed_flags&TF_MELODY2)){
+            say("Visit Lilliput Steps before leaving Twoson.");return 1;
+        }
         if(paula_flags&PF_WAD){threed_say(TT_POOCHY_UNPAID,TH_POOCHY_ASK);return 1;}
         say(threed_str(TT_POOCHY_UNPAID));return 1;
     }

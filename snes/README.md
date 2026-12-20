@@ -1,6 +1,6 @@
-# Offline opening reference
+# SNES reference and live comparison
 
-These programs measure a supplied US EarthBound cartridge against a software SNES model. They are build and test tools. The custom BootHush mainboard does not link or run either program.
+These programs measure a supplied US EarthBound cartridge with a software SNES model. They run separately from the custom BootHush mainboard. Only the test host needs the SNES core.
 
 The unmodified C core in the local LakeSnes folder comes from [angelo-wf/LakeSnes at 9db90b8](https://github.com/angelo-wf/LakeSnes/tree/9db90b86e46a377609305e298dd92d71cd1d4c8a/snes). Its [MIT license](../licenses/LakeSnes.txt) is included. The frontend, SDL and ZIP code are omitted. The trace wrapper observes the PPU just before each visible line is rendered. All 22 selected upstream files were checked against their Git blob IDs.
 
@@ -15,7 +15,7 @@ python -B build.py
 .\trace.exe $rom traced 3600 - 0 1 0
 ~~~
 
-Both executables use the same arguments.
+The `ref` and `trace` executables use the same arguments.
 
 ~~~text
 ref ROM FRESH_DIRECTORY STOP [PAD.csv|-] [FIRST=0] [STRIDE=1] [DUMP_PERIOD=0]
@@ -29,7 +29,62 @@ The input file contains ascending pairs of decimal integers on separate lines. A
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | 2 | 4 | 8 | 16 | 32 | 64 | 128 | 256 | 512 | 1024 | 2048 |
 
-## Files
+## Live comparison
+
+`live` starts from power-on and sends reference frames directly to another
+process at the fastest rate the emulator and reader support. It uses the
+same core, RGB sampling and per-frame audio conversion as `ref` and `trace`.
+It does not save video, audio, RAM dumps or a battery file. In a private
+source export, run the following from the game root to build and check it.
+
+~~~powershell
+python -B snes/build.py --only live --core snes/LakeSnes --out native
+python -B snes/test_live.py native/live.exe $rom checks/live
+~~~
+
+The test checks hashes for 3,600 no-input frames, 1,800 scripted frames,
+and 40 selected packets from a cold run with a nonzero start and a stride
+of 17. It also rejects invalid controller masks, event order and bounds.
+
+~~~text
+live ROM STOP [PAD.csv|-] [FIRST=0] [STRIDE=1]
+~~~
+
+Connect standard output to the comparison reader through a binary pipe.
+Keep standard error separate for LakeSnes messages. Windows PowerShell
+text pipelines can corrupt binary data. The stream has no header, padding
+or trailer. Each packet is exactly 174,972 bytes.
+
+| Offset | Bytes | Contents |
+| ---: | ---: | --- |
+| 0 | 172,032 | 256 by 224 RGB24, top row first |
+| 172,032 | 2,940 | 735 stereo pairs of signed 16-bit little-endian samples |
+
+Every frame is emulated. Packet `k` belongs to frame `FIRST + k * STRIDE`
+while that frame is less than `STOP`. The live stride applies to **both**
+RGB and audio. A skipped frame contributes no samples. Use a stride of one
+for continuous audio. Check the packet count and process exit status.
+
+The source pad uses the SNES bitmask table above. Give one complete mask
+per line in strictly increasing frame order. Here is the scripted comparison
+input for `STOP=1800`. It presses Start twice and A once.
+
+~~~text
+600,8
+610,0
+1000,8
+1010,0
+1700,256
+1710,0
+~~~
+
+For the file-selection and meteor sequence, `write_input` in
+[meteor.py](../port/meteor.py) writes the full reference controller file.
+The source and port have different input layouts and scene timings.
+Align comparisons at matching scenes. A source step is one LakeSnes
+`runFrame` call, including the DMA timing behavior described below.
+
+## Offline files
 
 All streams begin at FIRST. Integer data are little-endian. Only the RGB stream honors STRIDE. Nonzero DUMP_PERIOD produces snapshots at FIRST and each corresponding interval.
 
@@ -85,4 +140,4 @@ For a direct example, run the following in PowerShell.
 
 The Nintendo splash ignored early presses. Single taps during the steady APE and HALKEN displays caused a skip at 328–447 and 508–627 respectively. The Giygas sequence began accepting taps around 802 and stopped after 2494. A pulse shorter than a polling interval can be missed. During title assembly, A, B and Start cut ahead at 2673–3320, then entered file selection at 3321–3489. On the shorter title path entered with Start at 600, the second press worked from 740 through 1445. These are measured reference intervals, not guarantees for a live host controller.
 
-Keep all generated dumps and streams private. Only this guide, the three local source files and the LakeSnes subdirectory belong in the reference source package.
+Keep all generated dumps, streams and test evidence private in `Builds/`. The LakeSnes checkout is a pinned local build dependency.

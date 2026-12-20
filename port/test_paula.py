@@ -122,7 +122,9 @@ def test(game, out):
         *taps(8200, F),                            # Bash / win
         *taps(9100, F),                            # Dismiss victory -> Everdred post speech
         *taps(9900, BACK),                         # Skip Everdred speech
-        (10600, DOWN, 380), (11100, RIGHT, 900),   # Exit hideout door -> Burglin Park (1360,6912)
+        # Walk all the way to the south wall. Turning two pixels short
+        # of the exit makes the rightward leg miss the doorway.
+        (10600, DOWN, 450), (11100, RIGHT, 900),   # Exit hideout door -> Burglin Park (1360,6912)
         *taps(12800, BACK),                        # Dismiss Receiver phone call!
         *taps(13600, E, F),                        # Jump to Apple Kid in Burglin Park
         *taps(15000, F, BACK, BACK),               # Receive Pencil eraser!
@@ -132,6 +134,28 @@ def test(game, out):
     assert ps['flags'] == (PF_EVERDRED | PF_ERASER), ps
     assert ps['extra'] & PE_PHONE_RING, ps
     print('PASS 1/7 - Everdred boss, Receiver Phone call and Pencil Eraser.', flush=True)
+
+    # The park can be reached before funding Apple Kid. Winning the fight
+    # persists even though Ness has no phone to receive the call yet.
+    early = seed_save(7816, 8136, 6, story=TWOSON, twoson=7)
+    fight_only = [event for event in leg1 if 2100 <= event[0] <= 12800]
+    _, before, pf = play('everdred_first', 13300, fight_only, initial=early)
+    assert before[12] == TWOSON and pf['flags'] == PF_EVERDRED, (before, pf)
+    assert not (pf['twoson'] & 128 or pf['extra'] & PE_PHONE_RING), pf
+    legacy = seed_save(1312, 7096, story=PENCIL_KIT, twoson=7, pflags=PF_EVERDRED)
+    _, repaired, pf = play('no_phantom_eraser', 2300, taps(700, F, BACK, BACK), initial=legacy)
+    assert repaired[12] == TWOSON and pf['flags'] == PF_EVERDRED, (repaired, pf)
+    receiver = seed_save(1408, 6560, 4, story=TWOSON, twoson=0xd7, pflags=PF_EVERDRED)
+    _, after, pf = play('receiver_after_everdred', 1750, [(700, RIGHT, 275)], initial=receiver)
+    assert after[12] == PENCIL_KIT and pf['flags'] == PF_EVERDRED, (after, pf)
+
+    # During the Dept. Store abduction, touching the old cabin must not
+    # recruit Paula a second time or roll the campaign back to PAULA_SAVED.
+    from test_fourside import seed_save as fourside_save, MOONSIDE_ENTER
+    kidnapped = fourside_save(7000, 9816, story=MOONSIDE_ENTER, fflags=0x1f)
+    _, after, _ = play('abandoned_cabin', 3600, taps(700, F, BACK, F, BACK, BACK, BACK),
+                       initial=kidnapped)
+    assert after[12] == MOONSIDE_ENTER, after
 
     # 2. Negative check: Iron Pencil Statue blocks movement without Pencil Eraser.
     pos_blk, _, ps_blk = play('statue_blocked', 2200, [(700, UP, 900)],
