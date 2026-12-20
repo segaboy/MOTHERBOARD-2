@@ -51,6 +51,9 @@ static void threed_say(unsigned id,int next){
 static void threed_load_melody(int which){
     if(which<0||which>7)which=0;
     active_melody=which;
+    /* A replay can interrupt a pickup on the same music command.
+     * Invalidate both active scores so each worker starts on row zero. */
+    PCERAM(8)=0;ZRAM(0x1fe6)=0;
     const u8 *src=(const u8 *)(THREED_BASE+THREED_MELODY_OFF+(u32)which*936u);
     for(int i=0;i<156;i++)PCERAM(0x0600+i)=src[i];
     src+=156;

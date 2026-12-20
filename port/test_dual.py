@@ -77,8 +77,8 @@ def validate(result, count, events, ranges, stride, opening):
             assert error < limit, (name, error, segments[name]['worst_port_frame'])
         assert segments['full']['pixel_fraction_after_3bit_quantization'] > .98
         if stride == 1:
-            # The longer run has lower audio agreement than the intro. Guard against further drift.
-            assert report['audio']['envelope_correlation'] > .65
+            # A buffered menu redraw used to delay a cue by up to six frames.
+            assert report['audio']['envelope_correlation'] > .96
         ram = bytes.fromhex(result['inspections'][0]['bytes'])
         x, y = int.from_bytes(ram[6:8], 'big'), int.from_bytes(ram[8:10], 'big')
         assert ram[4] == ram[12] == 1 and 8000 < x < 8120 and 1070 < y < 1140, (x, y, ram.hex())

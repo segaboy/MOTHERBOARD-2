@@ -11,6 +11,8 @@ def generate(rompath,stage):
     (stage/'atlas.h').write_text(h)
     c=cast.export(rom,stage/'cast.h',flags)
     b=battle.export(rom,stage/'battle.h')
+    import arrange
+    arrange.export(rom,stage)
     import dialogue
     d=dialogue.export(rom,stage/'dialogue.h')
     n=night.export(rom,stage/'night.h')
@@ -106,7 +108,7 @@ def cartridge(stage):
            (0x060000,'setup'),(0x0b8000,'saturn'),(0x0c0000,'fourside'),(0x0c8000,'dalaam'),(0x0d0000,'rodata'),(0x0e0000,'prelude'),(0x140000,'sprites'),
            (0x180000,'gallery'),(0x1b8000,'road'),(0x1c0000,'bike'),
            (0x1c4000,'font'),(0x1c5000,'giant'),(0x1c8000,'threed'),(0x1d4000,'scaraba'),(0x1d8000,'lumine'),(0x1dc000,'finale'),
-           (0x200000,'pcm'),(0x400000,'attract'),(0x620000,'battle'),(0x700000,'pcm_attract')]
+           (0x200000,'pcm'),(0x400000,'attract'),(0x620000,'battle'),(0x6c0000,'soundtrack'),(0x700000,'pcm_attract')]
     for i,(offset,name) in enumerate(parts):
         data=(stage/(name+'.bin')).read_bytes()
         limit=parts[i+1][0] if i+1<len(parts) else len(output)

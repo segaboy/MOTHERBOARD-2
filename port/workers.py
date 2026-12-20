@@ -1,61 +1,11 @@
 """Guest programs for the Phase Distorter dual-donor board.
 
-Field sequencers advance once per distinct video tag, including wrap to zero.
-The opening Z80 driver sends one sample to YM2612 register $2A every 228 T
-states, independently of field or cutscene frame rate. The tables below
-contain "Bike Rack Boogie", a short battle loop, two story cues and UI effects.
-The first Sound Stone recording is decoded from the supplied cartridge.
-The register encodings follow BootHush's model of each chip.
+The 68000 dispatches timed note events from the supplied cartridge. The
+HuC6280 plays five wavetable voices and the effect channel. The Z80 plays
+three FM voices, noise and effects, or a cycle-balanced DAC stream during
+cinematics. Scroll-only tags never advance either musical clock.
 """
 import struct
-
-
-# Each measure is a bass root, three upper voicing notes and eight lead notes.
-# 0 is a rest. One sixteenth lasts four 30 Hz frame tags.
-_BARS = (
-    (41, (57, 60, 64), (69, 0, 72, 74, 76, 0, 74, 72)),   # Fmaj7
-    (40, (55, 61, 64), (73, 76, 79, 0, 0, 76, 73, 69)),   # A7/E
-    (38, (53, 60, 64), (65, 0, 69, 72, 76, 74, 0, 72)),   # Dm9
-    (36, (53, 58, 64), (70, 0, 67, 0, 70, 72, 74, 76)),   # C7
-    (34, (53, 57, 62), (77, 0, 74, 72, 69, 0, 65, 0)),    # Bbmaj7
-    (33, (55, 61, 64), (67, 69, 73, 76, 79, 0, 76, 73)),   # A7
-    (38, (53, 57, 60), (74, 0, 72, 69, 65, 0, 64, 65)),   # Dm7
-    (31, (53, 59, 64), (67, 71, 74, 76, 0, 74, 71, 67)),   # G13
-    (43, (53, 58, 62), (70, 0, 74, 77, 81, 0, 77, 74)),   # Gm7
-    (36, (52, 58, 62), (76, 0, 79, 0, 76, 74, 70, 67)),   # C9
-    (41, (57, 60, 64), (69, 0, 72, 74, 76, 0, 79, 81)),   # Fmaj7
-    (36, (52, 58, 62), (79, 76, 74, 70, 67, 0, 64, 67)),  # C9
-    (38, (53, 56, 60), (74, 0, 77, 80, 81, 0, 74, 72)),   # Battle
-    (34, (53, 56, 62), (70, 74, 77, 80, 0, 77, 74, 68)),
-    (31, (53, 58, 62), (67, 70, 74, 77, 79, 0, 77, 74)),
-    (33, (55, 58, 61), (73, 76, 79, 82, 81, 79, 76, 73)),
-)
-
-
-def _pattern():
-    """Emit one row per step. The last 64 rows are the combat loop."""
-    for i, (root, chord, tune) in enumerate(_BARS):
-        fight = i >= 12
-        following = _BARS[{11: 0, 15: 12}.get(i, i + 1)][0]
-        fifth = 45 if i == 1 else root + 7
-        bass = (root, 0, 0, root+12, 0, 0, fifth, 0,
-                root, 0, root+12, 0, 0, fifth, 0, following-1)
-        if fight:
-            bass = (root, 0, root, root+12, fifth, 0, root+12, 0,
-                    root, 0, root+12, root, 0, fifth, root, following-1)
-        for n in range(16):
-            # Anticipate every other downbeat and leave space for the response.
-            lead = tune[n // 2] if (n % 2 == 0) else 0
-            if n % 8 == 6 and i % 2 == 0:
-                lead = 0
-            if n % 8 == 5 and i % 2 == 0:
-                lead = tune[(n + 1) // 2]
-            kick = n in ((0, 3, 6, 8, 10, 15) if fight else (0, 6, 8, 14))
-            snare = n in (4, 12) or (i % 4 == 3 and n in (13, 15))
-            hat = n % 2 == 0 or (fight and n % 4 == 3)
-            stab = (11, 8, 6, 10, 7, 5, 4, 3, 9, 6, 10, 7, 5, 4, 3, 2)[n]
-            arp = chord[(n // 2 + i) % 3] + 12
-            yield bass[n], lead, kick, snare, hat, chord, stab, arp, n
 
 
 def _hz(note):
@@ -121,7 +71,7 @@ def sanctuary_melody(rom, index=0):
     elif index == 1:
         off, expect_dst, tempo_at = 0x2cf795, 0x4ae0, 24
         v0 = (0x2e, 0x3b, 0x29, 0, 0x1b)
-        v6 = (0x104, 0x10c, 0xfc, 0x102, 0x101)
+        v6 = (0x105, 0x10c, 0xfc, 0x103, 0x102)
         breaths = ((0, 48, 5), (48, 48, 9))
     elif index == 2:
         off, expect_dst, tempo_at = 0x2cf8ba, 0x4cc0, 24
@@ -130,28 +80,28 @@ def sanctuary_melody(rom, index=0):
         breaths = ((0, 48, 5), (48, 48, 9))
     elif index == 3:
         off, expect_dst, tempo_at = 0x2cf9e6, 0x4ea0, 24
-        v0 = (0x2c, 0x35, 0x27, 0, 0x1b)
-        v6 = (0x104, 0x10b, 0xfd, 0x102, 0xf7)
+        v0 = (0x2c, 0x35, 0x27, 0, None)
+        v6 = (0x104, 0x10b, 0xfd, 0x102, 0xf9)
         breaths = ((0, 48, 5), (48, 48, 9))
     elif index == 4:
         off, expect_dst, tempo_at = 0x2cfb0a, 0x5080, 24
-        v0 = (0x2e, 0x38, 0x27, 0, 0x1b)
-        v6 = (0x116, 0x11e, 0x10d, 0x114, 0x109)
+        v0 = (0x2e, 0x38, 0x27, 0, 0x2d)
+        v6 = (0x116, 0x11e, 0x10d, 0x114, 0x113)
         breaths = ((0, 48, 5), (48, 48, 9))
     elif index == 5:
         off, expect_dst, tempo_at = 0x2cfc41, 0x5260, 24
-        v0 = (0x2e, 0x3a, 0x27, 0, 0x1b)
-        v6 = (0xe6, 0xf0, 0xdd, 0xe4, 0xd9)
+        v0 = (0x2e, 0x3a, 0x27, 0, 0x2d)
+        v6 = (0xe6, 0xf0, 0xdd, 0xe4, 0xe3)
         breaths = ((0, 48, 5), (48, 48, 9))
     elif index == 6:
         off, expect_dst, tempo_at = 0x2cfd4a, 0x5440, 24
-        v0 = (0x2e, 0x3a, 0x27, 0, 0x1b)
-        v6 = (0x124, 0x12e, 0x11b, 0x122, 0x117)
+        v0 = (0x2e, 0x3a, 0x27, 0, 0x2d)
+        v6 = (0x124, 0x12e, 0x11b, 0x122, 0x121)
         breaths = ((0, 48, 5), (48, 48, 9))
     elif index == 7:
         off, expect_dst, tempo_at = 0x2cfe94, 0x5620, 22
-        v0 = (0x2c, 0x32, 0x27, 0, 0x1b)
-        v6 = (0xe1, 0xe5, 0xd8, 0xdf, 0xd4)
+        v0 = (0x2c, 0x32, 0x27, 0, None)
+        v6 = (0xe1, 0xe5, 0xd8, 0xdf, 0xde)
         breaths = ((0, 48, 5), (48, 48, 9))
     else:
         raise ValueError(f'Unsupported Sound Stone melody index {index}')
@@ -192,7 +142,8 @@ def sanctuary_melody(rom, index=0):
         assert pitches[-1] is None
         return pitches
 
-    lead = voice(v0[0], v0[1], v0[2], v0[3], song[v0[4]])
+    # Voices without an F4 command retain the default detune of zero.
+    lead = voice(v0[0], v0[1], v0[2], v0[3], song[v0[4]] if v0[4] is not None else 0)
     echo = voice(v6[0], v6[1], v6[2], song[v6[3]], song[v6[4]])
     pages = {p: bytearray() for p in (6, 7, 14, 15, 29, 30)}
     high, low = _fm_pitch(60)
@@ -414,7 +365,9 @@ def pce(score_pages=None):
     put(0x8A, 0x29, 15, 0xC9, 4)
     p.jump(0x90, "click", True)
     p.label("finish_click")
-    put(0xA2, 15)
+    # Play a silent row and let INX park at 15. Row 16 would retrigger
+    # the walk chime on the first field tag without any new button.
+    put(0xA2, 14)
     p.label("click")
     voice(5, 23)
     put(0xE8, 0x86, effect)
@@ -446,24 +399,20 @@ def pce(score_pages=None):
     p.jump(0xF0, "clock", True)
     put(0xE6, effect)
     p.label("clock")
-    put(0xA5, sub, 0xAA, 0x18, 0x69, 1, 0x29, 3, 0x85, sub, 0x8A)
-    p.jump(0xF0, "play", True)
-    p.jump(0x4C, "poll")
-    p.label("play")
-    put(0xA6, step, 0xA5, mode, 0xC9, 4)
-    p.jump(0xD0, "field", True)
-    put(0xE0, 192)
-    p.jump(0xB0, "selected", True)
-    put(0xA2, 192)
-    p.jump(0x4C, "selected")
-    p.label("field")
-    put(0xE0, 192)
-    p.jump(0x90, "selected", True)
-    put(0xA2, 0)
-    p.label("selected")
+    # Both workers keep the same field clock, including a counter wrap.
+    put(0xE6, sub, 0xA5, sub, 0x29, 3, 0x85, sub)
+    p.jump(0xD0, "notes", True)
+    put(0xE6, step)
+    p.label("notes")
     for ch in range(5):
-        voice(ch, 8 + ch * 3)
-    put(0xE8, 0x86, step)
+        put(0xA9, ch)
+        sta(0xE800)
+        put(0xA6, 0x40 + ch)                     # LDX note (half semitones)
+        for reg, page in ((0xE802, 8), (0xE803, 9)):
+            load_table(page)
+            sta(reg)
+        put(0xA5, 0x48 + ch)                     # Per-note gate and volume
+        sta(0xE804)
     p.jump(0x4C, "poll")
 
     p.label("story")
@@ -517,7 +466,7 @@ def pce(score_pages=None):
     p.label("story_done")
     p.jump(0x4C, "poll")
 
-    pages = {i: bytearray() for i in range(8, 26)}
+    pages = {i: bytearray() for i in (8, 9, 23, 24, 25)}
     if score_pages:
         # Delayed second voice with its own vibrato. The low four bits
         # of page 7 carry the echo level, the upper four carry the air.
@@ -555,14 +504,10 @@ def pce(score_pages=None):
         pages[page+1].append(period >> 8)
         pages[page+2].append(0x80 | volume if pitch and volume else 0)
 
-    rows = list(_pattern())
-    for i, (_, _, _, _, _, chord, level, arp, n) in enumerate(rows):
-        for ch, pitch in enumerate(chord):
-            note(ch, pitch, level)
-        note(3, arp, (2, 5, 9, 4)[n % 4])
-        anchor, length = (0, 192) if i < 192 else (192, 64)
-        echo = rows[anchor + (i - anchor - 3) % length][1]
-        note(4, echo, 7)
+    for index in range(256):
+        period = max(17, min(4095, _period(index / 2)))
+        pages[8].append(period & 255)
+        pages[9].append(period >> 8)
     for pitch, volume in _effects():
         note(5, pitch, volume)
     # The US file menu blip is about 1.57 kHz, 4 reference frames after
@@ -614,8 +559,7 @@ def z80(score_pages=None):
     put(0xF3)                                    # DI
     imm(15)
     store(effect)
-    # Bass, electric keys and a short pitch-dropping kick. Operator levels
-    # and multipliers use the model's modulator and carrier slots.
+    # Default operators for sunrise, the Sound Stone and field voices.
     for ch, (mod, mod_tl, car_tl) in enumerate(((2, 16, 4), (3, 18, 7), (1, 32, 5))):
         for reg, val in ((0x30, mod), (0x38, 1), (0x40, mod_tl), (0x48, car_tl)):
             ym(reg + ch, val)
@@ -687,54 +631,53 @@ def z80(score_pages=None):
     store(effect)
     p.label("clock")
     ld(sub)
-    put(0x47, 0x3C, 0xE6, 3)
+    put(0x3C, 0xE6, 3)
     store(sub)
-    put(0x78, 0xB7)                              # LD A,B / OR A
-    p.jump(0xCA, "play")
-    put(0xFE, 1)
-    p.jump(0xC2, "poll")
-    # Taper noise and kick after one frame.
-    imm(0xFF)
-    store(0x7F11)
-    hi, lo = _fm_pitch(32)
-    ym(0xA6, hi)
-    ym(0xA2, lo)
-    ym(0x28, 2)
-    p.jump(0xC3, "poll")
-    p.label("play")
+    p.jump(0x20, "notes", True)
     ld(step)
-    put(0x6F)
-    ld(state)
-    put(0xFE, 4)
-    p.jump(0xC2, "field")
-    put(0x7D, 0xFE, 192)
-    p.jump(0x30, "selected", True)              # JR NC
-    put(0x2E, 192)
-    p.jump(0xC3, "selected")
-    p.label("field")
-    put(0x7D, 0xFE, 192)
-    p.jump(0x38, "selected", True)              # JR C
-    put(0x2E, 0)
-    p.label("selected")
-    for ch in range(2):
-        base = 5 + 3 * ch
-        ym(0x28, ch)
-        ym(0xA4 + ch, page=base)
-        ym(0xA0 + ch, page=base + 1)
-        ym(0x28, page=base + 2)
-    hi, lo = _fm_pitch(43)
-    ym(0xA6, hi)
-    ym(0xA2, lo)
-    ym(0x28, page=11)
-    sn(12)
-    sn(13)
-    put(0x7D, 0x3C)
+    put(0x3C)
     store(step)
+    p.label("notes")
+    # A changed note retriggers the operators. Tied notes carry their
+    # phase and envelope across every intervening tag.
+    for ch in range(3):
+        done = "held" + str(ch)
+        ld(0x1F50)
+        put(0xE6, 1 << ch)
+        p.jump(0xCA, done)
+        ym(0x28, ch)
+        ld(0x1F40 + ch)
+        put(0xB7, 0x6F)
+        p.jump(0xCA, done)
+        ym(0xA4+ch, page=8)
+        ym(0xA0+ch, page=9)
+        ld(0x1F48 + ch)
+        put(0x6F)
+        ym(0x40+ch, page=10)
+        ym(0x48+ch, page=11)
+        ym(0x30+ch, page=12)
+        ym(0x28, 0xF0 | ch)
+        p.label(done)
+    ld(0x1F51)
+    put(0xB7)
+    p.jump(0x28, "no_noise", True)
+    put(0xFE, 0xFB)                             # Finer noise on hats
+    imm(0xE4)
+    p.jump(0x28, "noise_rate", True)
+    imm(0xE5)
+    p.label("noise_rate")
+    store(0x7F11)
+    ld(0x1F51)
+    p.jump(0xC3, "noise")
+    p.label("no_noise")
+    imm(0xFF)
+    p.label("noise")
+    store(0x7F11)
     p.jump(0xC3, "poll")
 
     # The DAC path runs independently of frame rate. C is the current
     # tag, DE holds (page, request serial), HL points inside the 32K ROM
-    # aperture. Only a new cue or leaving playback breaks the 228 T-state
+    # aperture. Only a new cue or leaving playback breaks the 228 or 360 T-state
     # period. Both mailbox accesses charge one extra wait state.
     def delay(t):
         # A DJNZ delay costs 13*n+2 T-states including LD B,n. Pad with
@@ -783,28 +726,11 @@ def z80(score_pages=None):
         store(active+i)
     load_position(command)
 
-    p.label("sample")
-    put(0x7E)                                     # LD A,(HL)     7
-    store(0x4001)                                 # DAC data     13
-    put(0x23, 0x7D, 0xB7)                        # INC HL, low byte test 14
-    p.jump(0xCA, "dac_boundary")                  # 44 elapsed
-    ld(0x6000)                                    # 14 including wait
-    put(0xB9)                                     # CP C
-    p.jump(0xC2, "dac_ack")                       # 72 elapsed
-    delay(146)
-    p.jump(0xC3, "sample")
-
-    p.label("dac_ack")
-    put(0x4F)
-    store(tag)
-    store(0x6000)
-    ld(mode)
-    put(0xFE, 6)
-    p.jump(0x38, "dac_exit", True)
-    ld(command+8)
-    put(0xBB)                                     # CP E
-    p.jump(0xC2, "dac_new")                       # 157 elapsed
-    delay(61)
+    # Bank B always carries the two full menu songs and the attract reel.
+    # Dispatch once per cue. There is no per-sample rate test.
+    put(0x7A, 0xFE, 160)                         # LD A,D / CP first B page
+    put(0x38, 3)                                # JR C over the long-cue jump
+    p.jump(0xC3, "sample_long")
     p.jump(0xC3, "sample")
 
     p.label("dac_exit")
@@ -816,28 +742,68 @@ def z80(score_pages=None):
     store(sub)
     p.jump(0xC3, "poll")
 
-    p.label("dac_boundary")
-    put(0x7C, 0xB7)
-    p.jump(0xC2, "dac_nomap")                     # 62 elapsed
-    put(0x26, 0x80, 0x14, 0x7A)                  # LD H,$80 / INC D / LD A,D
-    store(0x7000)
-    p.jump(0xC3, "dac_endcheck")
-    p.label("dac_nomap")
-    delay(38)
-    p.label("dac_endcheck")                       # 100 elapsed
-    ld(active+6)
-    put(0xBA)
-    p.jump(0xC2, "dac_otherbank")                 # 127 elapsed
-    ld(active+7)
-    put(0xBC)
-    p.jump(0xC2, "dac_notend")                    # 154 elapsed
-    load_position(active+3)                       # 64
-    p.jump(0xC3, "sample")
-    p.label("dac_otherbank")
-    delay(27)
-    p.label("dac_notend")
-    delay(64)
-    p.jump(0xC3, "sample")
+    from pcm import CUE_SLOW_T, SAMPLE_T
+    for suffix, extra in (("", 0), ("_long", CUE_SLOW_T - SAMPLE_T)):
+        p.label("sample" + suffix)
+        put(0x7E)                                     # LD A,(HL)     7
+        store(0x4001)                                 # DAC data     13
+        put(0x23, 0x7D, 0xB7)                        # INC HL, low byte test 14
+        p.jump(0xCA, "dac_boundary" + suffix)                  # 44 elapsed
+        ld(0x6000)                                    # 14 including wait
+        put(0xB9)                                     # CP C
+        p.jump(0xC2, "dac_ack" + suffix)                       # 72 elapsed
+        # A confirmation redraw can take several display ticks. Pick up a
+        # committed cue immediately, without waiting for the next frame tag.
+        ld(command+8)
+        put(0xBB)                               # CP E
+        p.jump(0xC2, "dac_new")
+        delay(119 + extra)
+        p.jump(0xC3, "sample" + suffix)
+
+        p.label("dac_ack" + suffix)
+        # Leave a field request pending. After muting the DAC, poll will
+        # process this same tag as the HuC6280's first accompaniment row.
+        put(0x4F)                                     # LD C,A
+        ld(mode)
+        put(0xFE, 6)
+        put(0x30, 3)                            # JR NC over the field exit
+        p.jump(0xC3, "dac_exit")
+        # The PSG handles menu clicks. Consume their sequence numbers so
+        # the first normal request cannot replay the last one as a field FX.
+        ld(request)
+        store(serial)
+        put(0x79)                                     # LD A,C
+        store(tag)
+        store(0x6000)
+        ld(command+8)
+        put(0xBB)                                     # CP E
+        p.jump(0xC2, "dac_new")                       # 192 elapsed
+        delay(26 + extra)
+        p.jump(0xC3, "sample" + suffix)
+
+        p.label("dac_boundary" + suffix)
+        put(0x7C, 0xB7)
+        p.jump(0xC2, "dac_nomap" + suffix)                     # 62 elapsed
+        put(0x26, 0x80, 0x14, 0x7A)                  # LD H,$80 / INC D / LD A,D
+        store(0x7000)
+        p.jump(0xC3, "dac_endcheck" + suffix)
+        p.label("dac_nomap" + suffix)
+        delay(38)
+        p.label("dac_endcheck" + suffix)                       # 100 elapsed
+        ld(active+6)
+        put(0xBA)
+        p.jump(0xC2, "dac_otherbank" + suffix)                 # 127 elapsed
+        ld(active+7)
+        put(0xBC)
+        p.jump(0xC2, "dac_notend" + suffix)                    # 154 elapsed
+        load_position(active+3)                       # 64
+        delay(extra)
+        p.jump(0xC3, "sample" + suffix)
+        p.label("dac_otherbank" + suffix)
+        delay(27)
+        p.label("dac_notend" + suffix)
+        delay(64 + extra)
+        p.jump(0xC3, "sample" + suffix)
 
     p.label("story")
     put(0x47)                                    # LD B,A
@@ -860,6 +826,7 @@ def z80(score_pages=None):
     store(sub)
     for ch in range(3):
         ym(0x28, ch)
+        ym(0x30+ch, (2, 3, 1)[ch])
     for value in (0x9F, 0xFF):
         imm(value)
         store(0x7F11)
@@ -899,7 +866,7 @@ def z80(score_pages=None):
     p.label("story_done")
     p.jump(0xC3, "poll")
 
-    pages = {i: bytearray() for i in (*range(5, 14), 16, 17, 18)}
+    pages = {i: bytearray() for i in (*range(8, 13), 16, 17, 18)}
     if score_pages:
         pages.update({i: score_pages[i] for i in (14, 15, 29, 30)})
         p.label("stone")
@@ -913,16 +880,15 @@ def z80(score_pages=None):
         p.jump(0x30, "story_done", True)
         put(0x3C)
         p.jump(0xC3, "story_store")
-    for bass, lead, kick, snare, hat, *_ in _pattern():
-        for ch, pitch in enumerate((bass, lead)):
-            base = 5 + ch * 3
-            hi, lo = _fm_pitch(pitch)
-            pages[base].append(hi)
-            pages[base+1].append(lo)
-            pages[base+2].append(ch | (0xF0 if pitch else 0))
-        pages[11].append(0xF2 if kick else 2)
-        pages[12].append(0xE6 if snare else 0xE4)
-        pages[13].append(0xF5 if snare else (0xFA if hat else 0xFF))
+    for index in range(256):
+        hi, lo = _fm_pitch(min(110, index / 2))
+        pages[8].append(hi)
+        pages[9].append(lo)
+        # Top bits select a patch, low bits set the carrier attenuation.
+        mod, ratio = ((17, 2), (29, 1), (21, 3), (12, 1))[index >> 6]
+        pages[10].append(mod)
+        pages[11].append(index & 63)
+        pages[12].append(ratio)
     for pitch, vol in _effects():
         period = _period(pitch)
         pages[16].append(0x80 | (period & 15))

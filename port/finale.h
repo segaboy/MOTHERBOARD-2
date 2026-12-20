@@ -118,8 +118,8 @@ static COLD int finale_talk(int n){
 }
 
 static COLD void finale_credits(void){
-    /* Triumphant EarthBound ending celebration on Genesis + TurboGrafx-16. */
-    play_melody_id(0);
+    /* The US staff roll command at $C756ED starts song $5F. */
+    staff_roll=1;
     say("GIYGAS IS DEFEATED!\nPeace returns to Onett, Twoson, Threed, Fourside, Summers, Dalaam & Scaraba!\n\nCHOSEN FOUR:\nNess, Paula, Jeff & Poo.\nAll 8 Sound Stone Melodies Complete.\n\nMOTHERBOARD 2  v1.2.0\nSega Genesis x TurboGrafx-16\n\n      THE END ... ?");
 }
 

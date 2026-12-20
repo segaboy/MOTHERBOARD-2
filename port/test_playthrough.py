@@ -89,9 +89,9 @@ def run_suite(bh, work, board, images, labels, recording, jobs):
     common = ['--board', str(board), '--images', str(images), '--strict-full',
               '--coalesce-polls', '--warp-idle', '--idle-labels', str(labels), '--skip-media']
     end = recording['guest_time_us']
-    # Require actual credit text on screen, not just a completed save.
+    # Require credit text on screen with the staff roll score ($5F) active.
     observations = [(RAM, 4, '02'), (RAM, 12, '53'), (RAM, 40, '1f04'),
-                    (RAM, 54, '01'), (SAVE, 24, '0053'), (SAVE, 45, '3f')]
+                    (RAM, 54, '015f'), (SAVE, 24, '0053'), (SAVE, 45, '3f')]
     observations.append(('genesis.vram_64k', recording['ending_offset'],
                          ''.join(f'60{c:02x}' for c in b'THE END ... ?')))
     checks = [arg for bank, offset, value in observations

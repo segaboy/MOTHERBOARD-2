@@ -23,6 +23,7 @@ static unsigned random8(void){
 static COLD int level(void){int v=1;while(v<20&&(unsigned)xp>=xp_table[v])++v;return v;}
 static COLD int maxhp(void){return 24+level()*6+((finale_flags&2)?40:0);}
 #include "pcm.h"
+#include "soundtrack.h"
 #include "setup.h"
 static int meteor_in_room(void);
 static void meteor_end_room(void);
@@ -544,6 +545,7 @@ static void meter_update(void){
         }
         if(n_up||p_up||j_up||o_up)return;
     }else if(hp||meter_value_at(0))return;
+    result_song=7;
     mode=RESULT;clear();box(1,1,30,6);
     text(3,3,jeff_in_party()&&paula_in_party()?"The whole party fell.":
              jeff_in_party()?"Ness and Jeff fell.":
@@ -581,6 +583,7 @@ static COLD void battle_win(const Battle *b){
     if(boss==1)story=RETURN_SONS;
     if(boss==2)story=GIANT_CLEAR;
     if(boss==3)++story;
+    result_song=MUSIC_WON[foe];
     mode=RESULT;autosave=1;clear();box(1,1,30,9);text(3,2,"YOU WON!");
     text(3,4,"EXP");number(7,4,b->exp);text(14,4,"Cash $");number(20,4,b->money);
     if(drop){text(3,6,"Found");text(9,6,battle_item(b));}
@@ -851,12 +854,18 @@ static COLD void control_menu(unsigned pressed){
         if((pressed&LEFT)&&story>=GIANT_SONG)stone_screen(0);
         else if((pressed&RIGHT)&&(threed_flags&TF_MELODY2))stone_screen(1);
         else if((pressed&DOWN)&&(saturn_flags&SF_MELODY3))stone_screen(2);
-        else if((pressed&UP)&&((lumine_flags&(LF_MELODY7|LF_MELODY8))||(scaraba_flags&SCF_MELODY6)||(dalaam_flags&(DF_MELODY4|DF_MELODY5)))){
-            int pick=(lumine_flags&LF_MELODY8)&&active_melody!=7?7:
-                     (lumine_flags&LF_MELODY7)&&active_melody!=6?6:
-                     (scaraba_flags&SCF_MELODY6)&&active_melody!=5?5:
-                     (dalaam_flags&DF_MELODY5)&&active_melody!=4?4:3;
-            stone_screen(pick);
+        else if(pressed&UP){
+            /* Cycle backwards through recorded melodies 4..8, skipping
+             * gaps in older saves. After a direct selection start at 8. */
+            const u8 recorded[]={dalaam_flags&DF_MELODY4,dalaam_flags&DF_MELODY5,
+                scaraba_flags&SCF_MELODY6,lumine_flags&LF_MELODY7,lumine_flags&LF_MELODY8};
+            int pick=active_melody;
+            for(int i=0;i<5;i++){
+                pick=pick<=3?7:pick-1;
+                /* Keep the three-bit range visible to m68k GCC so the
+                 * score loader avoids a postincrement/index alias. */
+                if(recorded[pick-3]){stone_screen(pick&7);break;}
+            }
         }
         else if((pressed&OK)&&story>=PICTURE)review_photo();
         else if((pressed&DUEL)&&has_map)open_map();

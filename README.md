@@ -24,7 +24,7 @@
 **MOTHERBOARD 2** boots an entire playable *EarthBound* campaign — from Ness's bedroom on meteor night through Onett's Sharks and Mayor Pirkle, all **eight Sound Stone Sanctuaries**, all **four playable Chosen Heroes**, Magicant, the Phase Distorter Mark II, and **Giygas's 4-Prayer Climax** — on a single virtual motherboard uniting a **Sega Genesis** (Motorola 68000, VDP, Z80A, YM2612) and a **TurboGrafx-16** (HuC6280, HuC6270 VDC, HuC6260 VCE, PSG) with **zero SNES emulation at runtime**.
 
 > **v1.2.0 · Complete Playable Campaign + Portable BootHush `.bhc` Cartridge · Windows x64**  
-> Bring your own US *EarthBound* cartridge image to [build the game](BUILD.md). This repository holds the guest code, board definition, cartridge packager, 47 test scripts and two additional verification scripts. All ROM data, derived builds, saves and `.bhc` cartridges stay private on your machine.
+> Bring your own US *EarthBound* cartridge image to [build the game](BUILD.md). This repository holds the guest code, board definition, cartridge packager, 51 test scripts and two additional verification scripts. All ROM data, derived builds, saves and `.bhc` cartridges stay private on your machine.
 
 ---
 
@@ -50,7 +50,17 @@ Press **R** inside any dual-layer fight — **Starman Junior**, **Frankystein Ma
 ### 4. Four playable heroes, 8-direction conga line & quadruple real-time rolling HP reels
 Recruit **Paula** in Happy-Happy Village, **Jeff** at the crashed Sky Runner, and **Prince Poo** after Mu Training in Dalaam. All four march in an 8-direction overworld conga line and fight together with **four simultaneous real-time rolling HP odometers** — turning amber on mortal damage so you can eat a snack, cast **PSI Lifeup**, or land a winning **PSI Starstorm** or **Pray** before the counter hits zero.
 
-### 5. Three real processors working in lockstep + live hardware telemetry
+### 5. Music that follows the party
+
+Listen to Onett in daylight, cross into Twoson, then challenge Frank. The
+build reads the US cartridge's sequence data and arranges eight voices for
+the Genesis and TurboGrafx-16. Seven sets of story flags select music by
+map sector. The 55 encounters use 12 battle themes. With the result cues,
+silence and staff roll, the score bank holds 83 song IDs. All eight Sound
+Stone melodies have their own playback screen and can be replayed from
+**Keepsakes**.
+
+### 6. Three real processors working in lockstep + live hardware telemetry
 The original **256 × 224** picture fills a pixel-aspect-corrected **4:3** viewport on the left; the right quarter of the **16:9** frame renders a live **BootHush telemetry dashboard** charting non-idle cycle load on all three CPUs and unique bytes read/written across all 11 memory banks in real time (`F2` toggles the panel, `Page Up / Page Down` cycles pages, `F3` cycles soft / strong / off scanlines).
 
 ---
@@ -59,11 +69,11 @@ The original **256 × 224** picture fills a pixel-aspect-corrected **4:3** viewp
 
 | Subsystem | Sega Genesis (`68000` / `VDP` / `Z80A` / `YM2612`) | TurboGrafx-16 (`HuC6280` / `VDC` / `VCE` / `PSG`) |
 | --- | --- | --- |
-| **CPUs** | **Motorola 68000 (7.67 MHz)**: Game engine, quests, 4-hero combat, rolling HP reels, per-scanline distortion tables<br>**Z80A (3.58 MHz)**: YM2612 FM music, SFX & 15.7 kHz banked DAC PCM | **HuC6280 (7.16 MHz)**: Field scroll updates, palette sync & 6-channel wavetable PSG accompaniment |
+| **CPUs** | **Motorola 68000 (7.67 MHz)**: Game engine, quests, 4-hero combat, rolling HP reels, per-scanline distortion tables<br>**Z80A (3.58 MHz)**: YM2612 FM music, SFX & banked DAC PCM | **HuC6280 (7.16 MHz)**: Field scroll updates, palette sync & 6-channel wavetable PSG accompaniment |
 | **Overworld & Fades** | All field sprites (heroes, 4-hero conga, NPCs, patrols), dialogue/menu windows, independent VDP gain ramp | Full 256×224 tiled world (`2 MiB` Arcade RAM), 18-bit sprite tone plane, independent VCE gain ramp |
 | **Onett Sunrise** | Renders night Onett tiles → silently swaps daytime palette while invisible at the 2 s midpoint | Fades warm morning light layer in & out across the 4-second camera pan |
 | **Battle Video** | Secondary distortion backdrop (Plane B), 18-bit enemy sprites (up to `128×128`), rolling HP UI & battle windows | Primary distortion backdrop (224 scanlines @ 60 Hz), paired RGB555 half-add precision & 2-bit sprite tone maps |
-| **Audio** | **YM2612 FM** (all 8 US Sound Stone melody leads, battle/field themes) + **YM2612 DAC** (15.7 kHz streamed opening & attract PCM) | **HuC6280 PSG** (all 8 US Sound Stone wavetable echoes, sunrise harmony, SFX & chiptune bass) |
+| **Audio** | **YM2612** plays three FM parts, Sound Stone leads and banked opening audio at 15.7 or 9.94 kHz. **SN76489** adds percussion. | **HuC6280 PSG** plays five wavetable parts, Sound Stone replies, sunrise harmony and effects. |
 | **Storage & Saves** | **9 MiB virtual cartridge ROM** (`128 KiB` `.text` + `64 KiB` `.rodata` + chapter banks + `55`-encounter `battle.bin` + banked PCM) | **2 MiB World RAM**, **192 KiB Battle RAM**, **64 KiB battery-backed Save RAM** (`256 B` chapter saves / `2 KiB` 3-slot `Opening.bhs`) |
 
 ---
@@ -109,8 +119,8 @@ From the game checkout with the [build environment](BUILD.md) configured, check 
 python -B "$env:BOOTHUSH_SDK/project.py" check .
 python -B tools/game.py doctor
 $run = Join-Path $env:BOOTHUSH_BUILDS "org.segaboy.motherboard-2/$([guid]::NewGuid())"
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.4.bhc'
-python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements" --out-dir $run --output $cart --channel dev --build 4
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.5.bhc'
+python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements" --out-dir $run --output $cart --channel dev --build 5
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ```

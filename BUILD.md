@@ -95,8 +95,8 @@ verify and test that closed archive headlessly:
 
 ~~~powershell
 python -B tools/game.py doctor
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.4.bhc'
-python -B tools/game.py pack game --output $cart --build 4 --channel dev
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.5.bhc'
+python -B tools/game.py pack game --output $cart --build 5 --channel dev
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ~~~
@@ -110,6 +110,10 @@ cmake --build native --target boothush_board_api boothush_board_api_test boothus
 ctest --test-dir native -R '^(board_present|board_public_api|board_activity|board_scheduler|board_look.*|machine_.*|pce_video)$' --output-on-failure
 python -B port/verify_title.py $rom measurements/snes/trace
 python -B port/test_pcm.py game checks/pcm
+python -B port/test_score.py $rom
+python -B port/test_soundtrack.py game $rom checks/soundtrack
+python -B port/test_audio_handoff.py game checks/audio-handoff
+python -B port/test_stone_menu.py game checks/stone-menu
 python -B port/test_display.py game --hidden-test native/boothush_board_window_test.exe
 python -B port/test_walk.py game checks/walk
 python -B port/test_field_fades.py game checks/field
@@ -482,6 +486,32 @@ The custom board player and dashboard screenshot accept --scanlines off, --scanl
 | HuC6270, HuC6260 and VRAM | Scrolling background, battle tiles, paired palettes and sprite tones |
 | Arcade RAM, Super System RAM and CD work RAM | Field, actors, dialogue, encounters, nighttime colors and saves |
 
-The opening uses audio rendered offline from the supplied cartridge. The importer filters the stereo signal, folds it to mono and stores short, indexed 8-bit cues. The Z80 streams those cues to the YM2612 DAC every 228 cycles, about 15.7 kHz. The SNES tools are only needed at build time. See paired video in local `boothush/docs/machine-player.md#paired-video` and CPU profiling in local `boothush/docs/idle-profile.md` for the emulator contracts.
+## Music and audio checks
+
+The opening importer filters the original audio and folds it to 8-bit
+mono. The Z80 writes a sample to the YM2612 DAC every 228 cycles for most
+cues (15.7 kHz), or every 360 cycles for file selection, naming and the
+attract reel (9.94 kHz). This fits a 23.45-second file menu introduction
+and 20.31-second repeat, plus a 90.72-second naming loop. Build with a
+fresh measurement cache if an earlier run has incomplete audio or different
+inputs. The menu captures stop sending buttons after the transition.
+
+`score.py` decodes the original music packs. `arrange.py` writes the map,
+battle and result tables and note sequences into the 256 KiB window at
+cartridge offset `0x6c0000`. The 68000 dispatches rows at 30 Hz. The Z80
+drives three YM2612 channels and SN76489 noise. The HuC6280 supplies five
+wavetable parts and a channel for effects. The arrangements approximate
+sample timbres, bends, echo and scripted changes, including the final battle.
+
+`test_score.py` reads all 191 source slots and compares Sound Stone notes
+with the dedicated melody importer. `test_soundtrack.py` reads the current
+song from work RAM byte 55, checks both chips' stems, measures pitch and
+timing at YM2612 key-on, and checks victory, defeat, retry and menu timing.
+`test_audio_handoff.py` checks the return from PCM to sequenced music.
+`test_stone_menu.py` inspects the six score pages on both sound CPUs while
+cycling through complete and partial saves. The campaign replay also checks
+that the staff roll is playing on the credits screen.
+
+The SNES tools are only needed for building and comparison. See paired video in local `boothush/docs/machine-player.md#paired-video` and CPU profiling in local `boothush/docs/idle-profile.md` for the emulator contracts.
 
 The source adapts [TheRunaway5's Phase Distorter](https://github.com/TheRunaway5/Phase-Distorter/tree/d6b5802b4e6fec5c1f3c6781e31037d299870e24). The setup script uses the BootHush and LakeSnes revisions in `project.lock.json`. Keep the bundled license notices with the code.

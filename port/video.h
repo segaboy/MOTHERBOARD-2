@@ -232,6 +232,7 @@ static void point(int dir,int distance,int *x,int *y){
 static u32 frames;
 static u8 tag,serial;
 static int pcm_publication(int state);
+static void score_tick(int state);
 static void publish(int state,int x,int y){
     ++frames;++tag;
     INFO(0)=frames;INFO(1)=frames>>8;INFO(2)=frames>>16;INFO(3)=frames>>24;
@@ -240,6 +241,7 @@ static void publish(int state,int x,int y){
     PCERAM(0x20)=camx;PCERAM(0x21)=(camx>>8)&1;
     PCERAM(0x22)=camy;PCERAM(0x23)=(camy>>8)&1;
     state=pcm_publication(state);
+    if(state<6)score_tick(state);
     PCERAM(0x24)=state;PCERAM(0x25)=serial;
     ZRAM(0x1ff9)=state;ZRAM(0x1ffa)=serial;
     B(0x400065)=tag;B(0x400025)=tag;

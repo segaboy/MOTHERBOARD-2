@@ -229,6 +229,19 @@ The physical consoles alone do not have this connection. Use the included
 BootHush executable. The .bhm describes the board. The guest images and
 the paired mixer in the emulator implement this release.
 
+## Music
+
+Listen for the change from nighttime to daytime in Onett. The game uses
+the US cartridge's map sectors and your progress to choose the music.
+Try **Onett.cmd** and use **E**, then **Teleport** or **Battle** to sample
+different arrangements. The Genesis plays FM and noise alongside five
+TurboGrafx-16 wavetable parts. The instruments, pitch slides, echo and
+scripted transitions can differ from the SNES.
+
+Open **E**, then **Keepsakes**. Left, Right and Down play the first three
+recorded melodies respectively. Press Up again after each replay to work
+backward through unlocked melodies 8 to 4.
+
 All eight Sound Stone melodies use the US cartridge's note, vibrato and pitch data. The Genesis FM
 lead is answered by a TurboGrafx wavetable echo, while the 68000 dynamically loads the chosen
 melody's six score pages into HuC6280 and Z80 RAM on demand. The breath sound is an
@@ -243,7 +256,7 @@ The left three quarters show the 4:3 game. The remaining quarter shows the 16:9 
 
 This is a playable partial adaptation of [Phase Distorter](https://github.com/TheRunaway5/Phase-Distorter/tree/d6b5802b4e6fec5c1f3c6781e31037d299870e24) using the supplied US cartridge data. The field atlas includes 20 tilesets and 1,072 normal door cells. Scripted exits, object priority, collision, NPC schedules, shops and later quests remain incomplete. Daytime is an exploration mode. Some paths may block or overlap. Use the teleport or objective command if stuck.
 
-The opening uses original cartridge art, a measured camera track and a soundtrack converted to approximately 15.7 kHz, 8-bit mono. The Z80 streams samples through the Genesis YM2612 DAC. Menu loops are shorter and the HuC6280 recreates button sounds. Text speed and sound choices persist, but stereo output and text pacing throughout the RPG remain incomplete. The opening settings use the selected window flavor. The overworld and battles retain the port's own window style and Bike Rack Boogie soundtrack.
+The opening uses original cartridge art, a measured camera track and 8-bit mono audio. The Z80 streams the opening through the Genesis YM2612 DAC at about 15.7 kHz. The attract reel, file screen and naming use 9.94 kHz to fit longer musical phrases. The HuC6280 recreates button sounds. Text speed and sound choices persist, but stereo output and text pacing throughout the RPG remain incomplete. The opening settings use the selected window flavor. The overworld and battles retain the port's own window style.
 
 The first night follows a fixed path. The homecoming includes choices during the farewell and map loan. Some lines are shortened, battles use simplified actions and stats, and presents and drops usually count as snacks. The paired-board palettes, scene staging, display timing and menu animation can differ from a physical SNES.
 
