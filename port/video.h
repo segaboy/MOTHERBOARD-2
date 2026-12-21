@@ -146,10 +146,53 @@ static unsigned field_collision(int wx,int wy){
     unsigned i=(atlas_tileset(atlas_group(wx,wy))<<10)+field_block(wx,wy);
     return ATLAS_COLLISIONS[ATLAS_COLLISION_OFFSETS[i]+atlas_cell(wx,wy)];
 }
-static u16 load_tile(int wx,int wy){
+static unsigned field_tile(int wx,int wy){
     unsigned b=field_block(wx,wy);
-    unsigned t=blocks[(b<<4)+atlas_cell(wx,wy)];
-    return (flips[(t&511)|((t>>5)&1536)]+256)|((t&0x1c00)<<2);
+    return blocks[(b<<4)+atlas_cell(wx,wy)];
+}
+
+/* One quartet per phase in the VDC bank: two adjacent cells, then the
+ * same fan reflected. The initial copy of a bank carries the calm pose.
+ * Only touch the patterns as wind passes, never rewrite the scrolling BAT. */
+static unsigned grass_left,grass_right,wind_phase;
+static const u32 *grass_poses;
+static int wind_delay;
+static COLD void breeze(void){
+    if(!grass_left)return;
+    if(--wind_delay>0)return;
+    wind_delay=3;
+    /* A broad push, a short rebound and a smaller trailing ripple.
+     * Each entry is the age in tenths of a second and the tip offset. */
+    static const int8_t gust[][2]={
+        {0,1},{1,2},{3,3},{6,2},{7,1},{9,0},{10,-1},{12,-2},
+        {13,-1},{15,0},{18,1},{20,2},{22,1},{24,0},{26,-1},{28,0}
+    };
+    for(unsigned i=0;i<sizeof gust/sizeof gust[0];i++){
+        if(wind_phase<(unsigned)gust[i][0])break;
+        unsigned lane=(wind_phase-gust[i][0])&(ATLAS_GRASS_PHASES-1);
+        copy32((volatile u32 *)(0x222000+ATLAS_GRASS_SLOT*32+lane*128),
+               grass_poses+32*(3+gust[i][1]),32);
+    }
+    if(++wind_phase==2*ATLAS_GRASS_PHASES)wind_phase=ATLAS_GRASS_PHASES;
+}
+static unsigned grass_tile(unsigned t,int wx,int wy,unsigned baked){
+    unsigned flip=(t>>14)&1, right=(t&511)==grass_right;
+    unsigned half=right^flip;
+    int next=wx+(half?-8:8);
+    /* A fence or tree can truncate a fan. Keep that fragment intact. */
+    if(atlas_group(next,wy)!=(unsigned)group ||
+       field_tile(next,wy)!=((t&~511u)|(right?grass_left:grass_right)))return baked;
+    unsigned x=(wx>>3)-half,y=wy>>3;
+    unsigned scatter=((x>>2)^y^(y>>3))&1;
+    unsigned lane=(x+(y>>1)+scatter)&(ATLAS_GRASS_PHASES-1);
+    return ATLAS_GRASS_SLOT+lane*4+flip*2+half;
+}
+static u16 load_tile(int wx,int wy){
+    unsigned t=field_tile(wx,wy);
+    unsigned baked=flips[(t&511)|((t>>5)&1536)];
+    if(grass_left && !(t&0xa000) && ((t&511)==grass_left || (t&511)==grass_right))
+        baked=grass_tile(t,wx,wy,baked);
+    return (baked+256)|((t&0x1c00)<<2);
 }
 /* World-aligned 64 by 64 name table used as a circular cache. */
 static void draw_area(int x,int y,int w,int h){
@@ -170,6 +213,10 @@ static void field(int x,int y,int force){
         group=g;
         const unsigned t=atlas_tileset(g);
         flips=ATLAS_FLIPS+(t<<11); blocks=ATLAS_BLOCKS+(t<<14);
+        const u16 *tuft=ATLAS_TUFTS+t*3;
+        grass_left=tuft[0];grass_right=tuft[1];
+        grass_poses=(const u32 *)(ATLAS_GRASS+tuft[2]);
+        wind_delay=30;wind_phase=0;
         copy32((volatile u32 *)0x222000,(const u32 *)atlas_art(g,0),8192);
         for(int j=0;j<8;j++)L(0x22a000+j*4)=0;
         force=1;

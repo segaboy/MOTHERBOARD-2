@@ -1019,6 +1019,7 @@ static void update(unsigned keys,unsigned edge){
         raster_tick();
     }else{
         field(x,y,restore);restore=0;
+        if(mode==WALK&&!performance&&!take_pan)breeze();
         render_cast(mode==WALK&&check&&!cool&&!performance);
         if(restore){field(x,y,1);restore=0;render_cast(0);}
     }

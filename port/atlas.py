@@ -15,6 +15,13 @@ _REVERSE = bytes(int(f'{i:08b}'[::-1], 2) for i in range(256))
 _MASK_IDS = 0x7400
 _MASK_ROWS = 0x7800
 
+# Each little fan of blades occupies two 8px cells. Identify it by
+# tileset and graphic, never by the color of the ground underneath it.
+_TUFTS = {1: (420, 421), 2: (291, 307), 3: (9, 10),
+          5: (488, 489), 6: (429, 430)}
+_GRASS_SLOT = 800
+_PHASES = 32
+
 
 def _words(vals):
     vals = list(vals)
@@ -27,6 +34,40 @@ def _mirror(tile, flags):
     if flags & 0x8000:
         tile = b''.join(tile[p:p+2] for p in (14,12,10,8,6,4,2,0,30,28,26,24,22,20,18,16))
     return tile
+
+
+def _bend(pair, lean):
+    """Move one 16px-wide fan in its own four bitplanes, rooted on row 7."""
+    # The shortest blades only flex at their tips. Even the strongest
+    # gust stays within the original footprint. Fill edges with pen 8.
+    offsets = ((0, 0, 0), (1, 0, 0), (2, 1, 0), (3, 2, 1))[abs(lean)]
+    out = bytearray(pair)
+    for y, shift in enumerate(offsets, 3):
+        for plane in (0, 1, 16, 17):
+            i = 2*y + plane
+            row = (pair[i] << 8) | pair[i+32]
+            bg = 0xffff if plane == 17 else 0
+            ink = row ^ bg
+            moved = ink >> shift if lean > 0 else ink << shift
+            if moved > 0xffff or moved.bit_count() != ink.bit_count():
+                raise ValueError('Grass blade extends past tile pair')
+            out[i], out[i+32] = divmod(moved ^ bg, 256)
+    return bytes(out)
+
+
+def _grass(bank, last, pair):
+    start = _GRASS_SLOT * 32
+    end = start + _PHASES * 128
+    if last > _GRASS_SLOT or end > _MASK_IDS:
+        raise ValueError('Grass overlaps reflected tiles or foreground masks')
+    if any(bank[_MASK_IDS+i] for i in pair):
+        raise ValueError('Cannot animate a foreground silhouette as grass')
+    normal = b''.join(bank[i*32:i*32+32] for i in pair)
+    flipped = _mirror(normal[32:], 0x4000) + _mirror(normal[:32], 0x4000)
+    # Mirror before bending so reflected clumps feel the same wind.
+    poses = [_bend(normal, n) + _bend(flipped, n) for n in range(-3, 4)]
+    bank[start:end] = poses[3] * _PHASES
+    return b''.join(poses)
 
 
 def _pce(rgb):
@@ -74,6 +115,8 @@ def build(rom, flags=(19, 304, 375, 422, 469, 530, 531)):
     descriptors = bytearray(20 * 32768)
     selector = bytearray(20 * 2048)
     flips = bytearray(20 * 4096)
+    grass = bytearray()
+    tufts = [0] * (20 * 3)
     pattern_off = {}
     for sid in range(20):
         group = mapping.index(sid)
@@ -102,7 +145,11 @@ def build(rom, flags=(19, 304, 375, 422, 469, 530, 531)):
                 at = bank + last*32
                 art[at:at+32] = _mirror(raw[src:src+32], tile)
                 last += 1
-        _foreground(raw, variants, memoryview(art)[bank:bank+32768])
+        tileset = memoryview(art)[bank:bank+32768]
+        _foreground(raw, variants, tileset)
+        if sid in _TUFTS:
+            tufts[sid*3:sid*3+3] = (*_TUFTS[sid], len(grass))
+            grass.extend(_grass(tileset, last, _TUFTS[sid]))
         flips[sid*4096:(sid+1)*4096] = _words(variants)
     put('ART', art)
     put('BLOCKS', descriptors, 'uint16_t')
@@ -139,11 +186,15 @@ def build(rom, flags=(19, 304, 375, 422, 469, 530, 531)):
     header.append(f'#define ATLAS_LANDING_COUNT {len(LANDINGS)}u')
     for i, key in enumerate(LANDINGS):
         header.append(f'#define LAND_{key.upper().replace(" ", "_")} {i}u')
+    header.append(f'#define ATLAS_GRASS_SLOT {_GRASS_SLOT}u')
+    header.append(f'#define ATLAS_GRASS_PHASES {_PHASES}u')
+    put('TUFTS', _words(tufts), 'uint16_t')
+    put('GRASS', grass)
     blob.extend(bytes((-len(blob)) & 15))
     header.append(f'#define ATLAS_BYTES 0x{len(blob):06x}UL')
     header.append(_FUNCTIONS)
-    if len(blob) > 1_730_150:
-        raise ValueError('Atlas exceeds the allotted 1.65 MiB')
+    if len(blob) > 0x1a0000:
+        raise ValueError('Atlas overlaps field cast data')
     return bytes(blob), '\n'.join(header)
 
 

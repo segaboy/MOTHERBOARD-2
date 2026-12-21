@@ -24,7 +24,7 @@
 **MOTHERBOARD 2** boots an entire playable *EarthBound* campaign — from Ness's bedroom on meteor night through Onett's Sharks and Mayor Pirkle, all **eight Sound Stone Sanctuaries**, all **four playable Chosen Heroes**, Magicant, the Phase Distorter Mark II, and **Giygas's 4-Prayer Climax** — on a single virtual motherboard uniting a **Sega Genesis** (Motorola 68000, VDP, Z80A, YM2612) and a **TurboGrafx-16** (HuC6280, HuC6270 VDC, HuC6260 VCE, PSG) with **zero SNES emulation at runtime**.
 
 > **v1.2.0 · Complete Playable Campaign + Portable BootHush `.bhc` Cartridge · Windows x64**  
-> Bring your own US *EarthBound* cartridge image to [build the game](BUILD.md). This repository holds the guest code, board definition, cartridge packager, 55 test scripts and two additional verification scripts. All ROM data, derived builds, saves and `.bhc` cartridges stay private on your machine.
+> Bring your own US *EarthBound* cartridge image to [build the game](BUILD.md). This repository holds the guest code, board definition, cartridge packager, 56 test scripts and two additional verification scripts. All ROM data, derived builds, saves and `.bhc` cartridges stay private on your machine.
 
 ---
 
@@ -55,6 +55,11 @@ feet determine who stands in front. A car or a sign keeps all its pieces
 together, and the TurboGrafx-16 map supplies the silhouettes that hide
 characters behind trees and other foreground details. In Onett and Twoson,
 the tops of tall signs come into view before their bases reach the screen.
+
+Stand still on an Onett lawn and watch a breeze cross the grass. The tips
+bend, spring back and settle as a smaller ripple follows. Each tuft keeps
+its place in the wave as you walk. Look for it in Twoson, Happy Happy
+Village, Threed, Saturn Valley and Magicant, too.
 
 ### 5. Music that follows the party
 
@@ -133,8 +138,8 @@ From the game checkout with the [build environment](BUILD.md) configured, check 
 python -B "$env:BOOTHUSH_SDK/project.py" check .
 python -B tools/game.py doctor
 $run = Join-Path $env:BOOTHUSH_BUILDS "org.segaboy.motherboard-2/$([guid]::NewGuid())"
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.8.bhc'
-python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements" --out-dir $run --output $cart --channel dev --build 8
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.9.bhc'
+python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements" --out-dir $run --output $cart --channel dev --build 9
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ```

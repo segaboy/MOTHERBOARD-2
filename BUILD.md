@@ -95,8 +95,8 @@ verify and test that closed archive headlessly:
 
 ~~~powershell
 python -B tools/game.py doctor
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.8.bhc'
-python -B tools/game.py pack game --output $cart --build 8 --channel dev
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.9.bhc'
+python -B tools/game.py pack game --output $cart --build 9 --channel dev
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ~~~
@@ -126,6 +126,7 @@ python -B port/test_homecoming.py game checks/homecoming
 python -B port/test_choices.py game checks/choices
 python -B port/test_sunrise.py game $rom checks/sunrise
 python -B port/test_atlas.py $rom --cc clang
+python -B port/test_grass.py game checks/grass
 python -B port/test_sprite_order.py game checks/sprite-order
 python -B port/test_foreground.py game $rom checks/foreground
 python -B port/test_sprite_depth.py game $rom checks/sprites
@@ -266,6 +267,20 @@ It also identifies the winning sprite at each distinguishable overlap.
 `test_foreground.py` verifies
 the mask table and compares actual pixels with the field and pose from
 the supplied image. Both tests exercise RGB555 and RGB666.
+
+### Check the grass animation
+
+`atlas.py` builds the poses from pairs of 8-pixel tiles in five outdoor
+tilesets. The tips move up to three pixels and the roots stay on the
+original row. Slots 800 through 927 hold 32 phases, each with a normal
+and a reflected pair. The builder checks for overlap with reflected
+art and the foreground masks. The 68000 chooses a phase by world
+position and updates only the VDC patterns that change every tenth
+of a second. A tree or fence that cuts a tuft in half leaves it still.
+
+`test_grass.py` checks the name table, pattern bytes and rendered pixels
+in six outdoor scenes and a bedroom. It also opens and closes the menu
+in Onett to confirm the wind pauses and resumes.
 
 ### Verify sprite color depth
 
