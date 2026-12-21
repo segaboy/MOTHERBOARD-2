@@ -5,9 +5,34 @@ The game gets FM and wavetable register tables, with no SPC700 at runtime.
 """
 from dataclasses import dataclass, replace
 from hashlib import sha256
+from math import log2
 from struct import unpack_from
 
 from world import US_DIGEST
+
+PITCH_BASE = 24.03
+
+
+def playback_pitch(pitch, tune, steps):
+    """Translate a steady written pitch when the source DSP rate wraps."""
+    # Reproduce the driver's fixed-point interpolation before masking.
+    # Rounding to a MIDI semitone first can cross the 14-bit boundary.
+    key = round((pitch-PITCH_BASE)*256)
+    note = key >> 8
+    if not 1 <= note < 84 or not tune:
+        return pitch
+    key += max(0, note-52) + 2*min(0, note-19)
+    octave, rem = divmod(key, 12*256)
+    i, frac = divmod(rem, 256)
+    step = steps[i] + ((steps[i+1]-steps[i])*frac >> 8)
+    base = (step*2 << octave) >> 6
+    rate = base*round(tune*256) >> 8
+    if rate < 0x4000:
+        return pitch
+    # Zero is the guest's key-off sentinel. Use its lowest positive
+    # pitch for subsonic rates. Each chip also limits its own period.
+    hz = (rate & 0x3fff) * 32000 / (4096*15.95*tune)
+    return max(.5, 69+12*log2(hz/440)) if hz else .5
 
 
 @dataclass(frozen=True)
@@ -206,6 +231,7 @@ class _Reader:
         mem = self.ram
         calls = []
         last = None
+        previous_duration = 0
         budget = 32768
         while tick < limit:
             budget -= 1
@@ -233,7 +259,9 @@ class _Reader:
                 # at $6F80 and $6F88. Allow two ticks of key-off for reuse.
                 gate = mem[0x6f80 + (state.expression >> 4)]
                 end = min(limit, tick + max(1, min(duration - 2, (duration * gate) >> 8)))
-                if op == 0xc8:
+                # A one-tick note reaches the next command before the
+                # driver's key-off handler. A rest then inherits its gate.
+                if op == 0xc8 or (op == 0xc9 and previous_duration == 1):
                     if last is not None:
                         self.notes[last] = replace(self.notes[last], end=end)
                 elif op == 0xc9:
@@ -245,13 +273,14 @@ class _Reader:
                     pitch = 0xa4 if percussion else op
                     # Use the same APU clock calibration as the Sound Stone
                     # worker. Keep the written pitch separate from its envelope.
-                    pitch += 24.03 - 0x80 + self.transpose + state.transpose + state.detune/256
+                    pitch += PITCH_BASE - 0x80 + self.transpose + state.transpose + state.detune/256
                     velocity = mem[0x6f88 + (state.expression & 15)]
                     self.levels.append((velocity, state.volume, state.pan))
                     role = self.kit.get(state.instrument, 'snare' if percussion else '')
                     last = len(self.notes)
                     self.notes.append(Event(tick, end, number, pitch, 0.0,
                                             state.instrument, bool(role), role, state.bend, state.vibrato))
+                previous_duration = duration
                 tick += duration
             else:
                 if op == 0xff:

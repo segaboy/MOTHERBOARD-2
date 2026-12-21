@@ -58,6 +58,46 @@ def compare(rom, sid, trace):
           f'{timing*1000:.1f} ms and {cents:.1f} cents.')
 
 
+def battle_pitch(trace):
+    """Measure both halves of the lead and the low answer in the first fill."""
+    fm, wave, answer = [], [], []
+    high = channel = low = period = 0
+    for ns, reg, v in writes(trace):
+        if ns >= 130_000_000:
+            break
+        if reg == 0xa5:
+            high = v
+        if reg == 0xa1:
+            fm.append(((high & 7)*256 + v)*53267.04 / 2**(20 - (high >> 3)))
+    with trace.open(encoding='utf-8') as stream:
+        for row in map(json.loads, stream):
+            ns = row['time_ns']
+            if ns >= 5_100_000_000:
+                break
+            if row['op'] != 'wave_psg_write':
+                continue
+            addr, v = row['address'], row['value']
+            if addr == 0xe800:
+                channel = v
+            elif channel == 3:
+                if addr == 0xe802:
+                    low = v
+                elif addr == 0xe803:
+                    period = low + (v << 8)
+                elif addr == 0xe804 and v & 31:
+                    if ns < 160_000_000:
+                        wave.append(111860 / period)
+                    elif ns > 4_940_000_000:
+                        answer.append(111860 / period)
+    # The two chips resolve the intermediate pitch at different precision.
+    for line in (fm, wave):
+        assert len(line) == 3 and 245 < line[0] < 250, line
+        assert line[0] < line[1] < line[2] and 260 < line[2] < 263, line
+    assert len(answer) == 3 and all(102 < f < 112 for f in answer), answer
+    print(f'PASS - Runaway Dog lead {fm[0]:.1f} to {fm[-1]:.1f} Hz on FM, '
+          f'{wave[0]:.1f} to {wave[-1]:.1f} Hz on PSG, low answer {answer[-1]:.1f} Hz.')
+
+
 def battle_dac(name, trace):
     # A rest can span arbitrary time after the DAC is disabled. While
     # enabled, even the longest row update should take much less than the
@@ -130,6 +170,8 @@ def check(game, rom, out):
             compare(rom, song, out/name/'trace.jsonl')
         if name in ('dog', 'frank'):
             battle_dac(name, out/name/'trace.jsonl')
+        if name == 'dog':
+            battle_pitch(out/name/'trace.jsonl')
     print('PASS - six field mixes and three battles, FM and wavetable active, no clipping.')
 
     shark = [*taps(800, F, BACK), (2200, F)]

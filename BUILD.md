@@ -42,7 +42,7 @@ building. Keep the original ROM outside the checkout and leave it read-only.
 
 ### Build the emulator and verify the board
 
-The development pin `a0af9a4154f2217660064530762016d1062c30fe` is a local BootHush commit.
+The development pin `a539648e6fc1eee5c55e52d754270a44900d35e5` is a local BootHush commit.
 Use the checkout containing it as the Git source. [prepare.py](tools/prepare.py)
 reads both revisions from [project.lock.json](project.lock.json), prepares
 BootHush and LakeSnes inside the private export and leaves existing checkouts
@@ -95,8 +95,8 @@ verify and test that closed archive headlessly:
 
 ~~~powershell
 python -B tools/game.py doctor
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.7.bhc'
-python -B tools/game.py pack game --output $cart --build 7 --channel dev
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.8.bhc'
+python -B tools/game.py pack game --output $cart --build 8 --channel dev
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ~~~
@@ -257,8 +257,13 @@ occlusion. This keeps the top of a hat visible on the near side of a fence. The 
 the masks at VDC byte offsets `0x9400` and `0x9800`. This requires the
 BootHush revision in the lock. The board definition and RAM sizes are unchanged.
 
-`test_sprite_order.py` uses isolated board renders to identify the winning
-sprite at each distinguishable overlap. `test_foreground.py` verifies
+The field renderer uses the tallest imported pose to decide how far below
+the screen to search. This lets the renderer find a sign even when
+only its top row is on screen.
+`test_sprite_order.py` compares the same five rows of two signs as the
+camera moves, including a Twoson sign across a 256-pixel map cell boundary.
+It also identifies the winning sprite at each distinguishable overlap.
+`test_foreground.py` verifies
 the mask table and compares actual pixels with the field and pose from
 the supplied image. Both tests exercise RGB555 and RGB666.
 
@@ -538,12 +543,22 @@ on the same tick, the two loudest take priority and the SN76489 supplies a
 noise accent. The soundtrack stays inside the existing 9 MiB cartridge.
 
 The exporter measures how a recorded attack settles into its loop at the
-median written pitch for that instrument. Held notes follow source gain
+median written pitch for that instrument. It checks the first four audio
+updates for a pitched attack that differs consistently from a stable loop.
+When present, the difference is added to the written pitch curve on both
+sound chips. Held notes follow source gain
 changes on the 30 Hz clock. A zero-gate row changes gain without resetting
 the phase, patch or pitch curve. `test_expression.py` checks silent starts,
 ties and a staff-roll fade. Scroll-only battle tags acknowledge the frame
 inside the Z80 sample loop. `test_soundtrack.py` checks the longest gap
 during active sample playback in both Runaway Dog and Frank.
+
+Some high notes in the Runaway Dog fill exceed the source DSP's 14-bit
+pitch range. For looped notes without scripted bends or vibrato, the
+exporter applies the cartridge driver's pitch table and register wrap.
+The test reads back both chips' pitch writes and checks that the low
+answer reaches 110 Hz and continues into the following rest. Very low
+rates are limited by the hardware. The lowest HuC6280 tone is about 27 Hz.
 
 The mix is mono. FM tone, pitch motion, sample tails and volume envelopes
 approximate the source. The board does not reproduce the SNES DSP's stereo

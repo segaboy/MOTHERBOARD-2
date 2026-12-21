@@ -4,12 +4,14 @@
 """
 from math import log2
 from pathlib import Path
+from struct import unpack_from
 import sys
 from types import SimpleNamespace
 
 from arrange import allocation, sequence
 from battle import _GROUPS
-from score import Event, Song, battle_id, decode, field_id, field_map
+from score import Event, Song, battle_id, decode, field_id, field_map, playback_pitch, _payload
+from timbre import instruments
 from workers import sanctuary_melody
 from world import LANDINGS
 
@@ -32,8 +34,27 @@ def check_priority():
     print('PASS - two loudest simultaneous hits and audible bass allocation.')
 
 
+def check_battle_rates(rom):
+    # Compare against the isolated driver's voice 6 registers in the
+    # first Runaway Dog fill, including one ordinary unwrapped pitch.
+    notes = [e for e in decode(rom, 0x65, 6).events if e.voice == 6 and 4.6 < e.start < 5.15]
+    assert [round(e.pitch) for e in notes] == [79, 77, 81, 86]
+    assert [round((e.end-e.start)/e.seconds_per_tick) for e in notes] == [1, 4, 5, 2]
+    steps = unpack_from('<13H', _payload(rom), 0x2609fe)
+    tune = instruments(rom, 0x65, {31})[31].tune
+    for note, register in zip(notes, (278, 14836, 2332, 8619)):
+        key = playback_pitch(note.pitch, tune, steps)
+        if note == notes[1]:
+            assert key == note.pitch
+        else:
+            rate = 440 * 2**((key-69)/12) * 15.95 * tune
+            assert round(rate * 4096 / 32000) == register
+    print('PASS - Runaway Dog pitch wraps, unwrapped key and one-tick note into a rest.')
+
+
 def check(rom):
     check_priority()
+    check_battle_rates(rom)
     # The scripted sunrise sets the daylight flag and clears the silence
     # override. The meteor and bedroom defaults come from the cold boot.
     for place, flags, song in [

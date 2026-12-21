@@ -15,7 +15,24 @@ import numpy as np
 
 from arrange import allocation, sequence
 from score import Event, Song, decode
-from patches import DRUM_RATE, contour, envelope, hit
+from patches import DRUM_RATE, attack_offsets, contour, envelope, hit, motion
+
+
+def check_attack():
+    # A pitched recording starts one semitone flat. Preserve its scoop
+    # alongside an independent scripted rise, then return to the script.
+    phase = 2*np.pi*np.arange(2048)/32
+    loop = np.sin(phase[:256])
+    def offsets(ratio):
+        inst = SimpleNamespace(tune=2., loop=len(phase), pcm=np.r_[np.sin(phase*ratio), loop])
+        return attack_offsets(inst, 60)
+
+    assert offsets(0) == offsets(1) == offsets(2) == ()
+    scoop = offsets(2**(-1/12))
+    assert scoop == (-4,)*4 and offsets(2**(1/12)) == (4,)*4
+    e = Event(0, 1, 0, 60, .7, 0, False, bend=(0, 4, 2, False), seconds_per_tick=1/30)
+    assert motion(e, scoop)[:6] == bytes((124, 126, 128, 130, 136, 136))
+    print('PASS - recorded pitch changes combine with bends and ignore silence and harmonics.')
 
 
 def check_contour():
@@ -91,6 +108,7 @@ def check_song(rom, trace):
 if __name__ == '__main__':
     if not __debug__ or len(sys.argv) > 3:
         raise SystemExit('Use python -B port/test_expression.py [ROM [CREDITS_TRACE]]')
+    check_attack()
     check_contour()
     check_rows()
     if len(sys.argv) > 1:

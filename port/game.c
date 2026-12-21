@@ -235,7 +235,11 @@ static void render_cast(int talk){
     int best=36,dx,dy;
     point(dir,14,&dx,&dy);
     INFO(10)=dx;INFO(11)=dy;
-    int xa=(x-160)>>8,xb=(x+160)>>8,ya=(y-144)>>8,yb=(y+144)>>8;
+    /* A tall pose can enter the bottom of the screen while its anchor
+     * is still in the next 256-pixel cell. Keep the usual cache margin
+     * and check the first piece only for anchors beyond that margin. */
+    int rise=CAST_NPC_RISE>NIGHT_NPC_RISE?CAST_NPC_RISE:NIGHT_NPC_RISE;
+    int xa=(x-160)>>8,xb=(x+160)>>8,ya=(y-144)>>8,yb=(y+111+rise)>>8;
     count=0;
     if(wake){
         actor(NIGHT_BREATHE(frames>>4),8136-camx,1088-camy);
@@ -260,7 +264,9 @@ static void render_cast(int talk){
         for(const CastNPC *n=people+cells[idx];n<end;++n){
             int rx=n->x-x,ry=n->y-y;
             if(n->npc==222)twoson_mouse(&rx,&ry);
-            if(n->area!=group||mag(rx)>160||mag(ry)>144||is_open(n)||!visible(n->npc))continue;
+            if(n->area!=group||mag(rx)>160||ry < -144)continue;
+            if(ry>144&&ry+poses[n->pose].y>=112)continue;
+            if(is_open(n)||!visible(n->npc))continue;
             actor(n->pose,128+rx,112+ry);
             int dist=mag(rx-dx)+mag(ry-dy);
             if(dist<best){best=dist;nearest=n;}

@@ -9,11 +9,12 @@ from dataclasses import replace
 from math import log10
 from statistics import median
 from pathlib import Path
+from struct import unpack_from
 
 from battle import _GROUPS
 from patches import Kits, Patches, PAGES
 from timbre import instruments
-from score import battle_id, decode, field_map
+from score import battle_id, decode, field_map, playback_pitch
 
 BASE = 0xfc0000
 SIZE = 0x40000
@@ -63,14 +64,17 @@ def strength(inst):
     return min(1.3, max(.48, (float(inst.pcm.std())/.26)**.65))
 
 
-def arrange(event, channel, inst, kits, patches, last):
+def arrange(event, channel, inst, kits, patches, last, steps=()):
     """A gate's high bit announces a change of instrument for this part."""
     level = min(1., max(0., event.velocity))
     if not inst.tune or (not level and not event.levels):
         return (1, 0, 0)
     if event.drum or inst.loop is None:
         return kits.select(inst, event) if level else (1, 0, 0)
-    pitch = max(1, min(220, round(2*event.pitch)))
+    key = event.pitch
+    if steps and not event.bend and not event.vibrato:
+        key = playback_pitch(key, inst.tune, steps)
+    pitch = max(1, min(220, round(2*key)))
     gate = max(1, round(HZ*event.end)-round(HZ*event.start))
     patch = patches.add(inst, event)
     update = last[channel] != patch
@@ -82,7 +86,7 @@ def arrange(event, channel, inst, kits, patches, last):
             ((patch >> 8, patch & 255) if update else ()) + (pitch, value))
 
 
-def sequence(song, bank, kits, patches):
+def sequence(song, bank, kits, patches, steps=()):
     length = max(1, round(HZ*song.loop_end))
     repeat = max(0, min(length-1, round(HZ*song.loop_start)))
     voices = allocation(song.events)
@@ -132,7 +136,7 @@ def sequence(song, bank, kits, patches):
                     # Zero gate changes the gain without restarting the voice.
                     data.extend((0, event))
                     continue
-                command = arrange(event, ch, bank[event.instrument], kits, patches, last)
+                command = arrange(event, ch, bank[event.instrument], kits, patches, last, steps)
                 if command[-2] >= 224:
                     hits.append((len(data), event.velocity, command))
                 data.extend(command)
@@ -146,6 +150,8 @@ def sequence(song, bank, kits, patches):
 
 def export(rom, stage):
     stage = Path(stage)
+    # Resident driver's octave table at sound RAM $0EBC.
+    steps = unpack_from('<13H', rom, 0x2609fe)
     maps = b''.join(field_map(rom, flags) for flags in STAGES)
     foes = bytes(battle_id(rom, group) for group in _GROUPS)
     # The US victory dispatch at 0x25fc6 tests the encounter group,
@@ -165,7 +171,7 @@ def export(rom, stage):
                 patches.register(bank[event.instrument], event)
     kits.write(stage)
     for sid, (song, bank) in material.items():
-        stream, loop = sequence(song, bank, kits, patches)
+        stream, loop = sequence(song, bank, kits, patches, steps)
         start = BASE + len(data)
         songs[sid] = (start, start + loop, start + len(stream))
         data.extend(stream)

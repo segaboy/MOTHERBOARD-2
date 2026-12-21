@@ -124,14 +124,52 @@ def contour(inst, pitch):
     return falloff
 
 
-def motion(event):
+def attack_offsets(inst, pitch):
+    """Recover a short pitch scoop in a recording before its steady loop."""
+    period = 15.95*inst.tune
+    if not period or inst.loop is None or not 20*period <= inst.loop < len(inst.pcm):
+        return ()
+
+    def fundamental(samples):
+        # Padding refines the peak location. Reject noise and harmonics
+        # rather than turning a change of timbre into a pitch bend.
+        window = (samples - samples.mean()) * np.hanning(len(samples))
+        size = 1 << (max(len(window), round(256*period))-1).bit_length()
+        bins = np.abs(np.fft.rfft(window, size))
+        k = int(np.argmax(bins))
+        if not k or bins[k]**2 < .18*len(window)*np.dot(window, window):
+            return None
+        return 12*np.log2(k*period/size)
+
+    loop = inst.pcm[inst.loop:]
+    held = fundamental(np.tile(loop, int(np.ceil(16*period/len(loop)))))
+    if held is None or abs(held) > .3:
+        return ()
+    stride = period*440*2**((pitch-69)/12)/30
+    width = round(10*period)
+    offsets = []
+    for step in range(4):
+        start = max(0, round((step+.5)*stride-width/2))
+        if start+width > inst.loop:
+            break
+        offset = fundamental(inst.pcm[start:start+width])
+        if offset is None or not .35 <= abs(offset-held) <= 1.5:
+            break
+        shift = round(4*(offset-held))
+        if offsets and shift*offsets[0] < 0:
+            break
+        offsets.append(shift)
+    return tuple(offsets) if len(offsets) >= 2 else ()
+
+
+def motion(event, attack=()):
     """Quarter-semitone offsets for a pitch envelope and delayed vibrato.
 
     The original pitch command is signed. F1 bends to the offset, F2
     starts below the written note and arrives on it. A 32-tag curve
     covers the attack and first second of a sustained part.
     """
-    if not event.bend and not event.vibrato:
+    if not attack and not event.bend and not event.vibrato:
         return bytes([128])*32
     data = bytearray()
     for n in range(32):
@@ -146,7 +184,8 @@ def motion(event):
             if tick > delay:
                 phase = ((tick-delay)*speed/256) % 1
                 shift += (1-abs((phase*4+1)%4-2))*depth/256
-        data.append(max(0, min(255, 128+round(4*shift))))
+        recorded = attack[n] if n < len(attack) else 0
+        data.append(max(0, min(255, 128+recorded+round(4*shift))))
     return bytes(data)
 
 
@@ -154,6 +193,7 @@ class Patches:
     def __init__(self):
         self.index = {}
         self.pitches = defaultdict(list)
+        self.attacks = {}
         self.motions = {}
         self.combos = {}
         self.entries = []
@@ -180,7 +220,9 @@ class Patches:
             first, held = fit(attack), fit(amp)
             depth = [round(held+(first-held)*np.exp(-t/2.5)+min(1., t*.3))
                      for t in range(16)]
-            env = contour(inst, median(self.pitches[key] or [event.pitch]))
+            pitch = median(self.pitches[key] or [event.pitch])
+            self.attacks[key] = attack_offsets(inst, pitch)
+            env = contour(inst, pitch)
             # The FM core's own envelope falls to 25% over ~105 ms.
             # Offset that loss on sustained sounds, preserving fast plucks.
             fm = [round(-min(16, 5.1*t) - 20*log10(max(.003, vol))/.75)
@@ -188,7 +230,7 @@ class Patches:
             pce = [min(32, round(vol*32)) for vol in env]
             self.index[key] = len(self.entries)
             self.entries.append((*table, *pce, *(v+16 for v in fm), *depth, mod, carrier))
-        curve = motion(event)
+        curve = motion(event, self.attacks[key])
         motion_id = self.motions.setdefault(curve, len(self.motions))
         return self.combos.setdefault((self.index[key], motion_id), len(self.combos))
 

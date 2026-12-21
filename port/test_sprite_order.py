@@ -103,12 +103,35 @@ def field(game, library, source, x, y):
         board.close()
 
 
+def sign_edge(game, library, source, x, anchor_y, left):
+    """Keep the top of a tall sign visible as its anchor goes off screen."""
+    samples = []
+    linked = []
+    for distance in (144, 147):
+        with field(game, library, source, x, anchor_y-distance) as board:
+            assert board.mode == 1 and board.y == anchor_y-distance, board.status()
+            # Both signs extend 40 pixels above their anchor. Invert the
+            # 320x240 scanout to compare the same five native rows.
+            top = 112 + distance - 40
+            rows = (np.arange(top, top+5)*240 + 223)//224
+            cols = (np.arange(left, left+16)*320 + 255)//256
+            samples.append(screen(board)[rows[:, None], cols])
+            table = board.read(VRAM, 65536)[SAT:SAT+640]
+            linked.append((left, top, 16, 32) in entries(table).values())
+    wrong = int((samples[0] != samples[1]).any(2).sum())
+    return dict(x=x, anchor_y=anchor_y, linked=linked, wrong=wrong)
+
+
 def run(game, out, library):
     if any((p / '.git').exists() for p in out.parents):
         raise ValueError('Choose an evidence directory outside Git')
     out.mkdir(parents=True, exist_ok=False)
     report = {}
+    edges = {}
     for mode, source in (('rgb555', 1), ('rgb666', 0)):
+        # The Twoson sign also crosses the 256-pixel NPC lookup boundary.
+        edges[mode+'-onett'] = sign_edge(game, library, source, 1968, 1504, 120)
+        edges[mode+'-twoson'] = sign_edge(game, library, source, 2240, 7168, 24)
         # Keep all four party members on the same vertical track. Reverse
         # direction without resetting the board, exercising cached tiles.
         board = Walker(game, library)
@@ -149,11 +172,15 @@ def run(game, out, library):
             report[label] = inspect(board, out, label, pieces, [(1, 0), (3, 2)])
 
     (out / 'order.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
+    (out / 'edges.json').write_text(json.dumps(edges, indent=2), encoding='utf-8')
+    clipped = {k: v for k, v in edges.items() if v['wrong'] or not all(v['linked'])}
+    assert not clipped, clipped
     cases = [(name, pair) for name, scene in report.items() for pair in scene['pairs']]
     failed = [(name, p) for name, p in cases if p['wrong'] or not p['first']]
     assert not failed, failed
     shared = sum(p['shared'] for _, p in cases)
-    print(f'PASS - {len(cases)} sprite pairs, {shared} distinguishable overlaps in RGB555 and RGB666.')
+    print(f'PASS - {len(cases)} sprite pairs, {shared} distinguishable overlaps, '
+          f'{len(edges)} tall sign checks in RGB555 and RGB666.')
 
 
 if __name__ == '__main__':
