@@ -76,9 +76,10 @@ static void bike_actor(void){
             sprite_shade(tile,src+tiles*8,tiles);
         }
         src+=tiles*12;
+        ground[count]=112;
         u16 *p=sat[count++];
-        p[0]=SPR_Y(128+112-32+part*32,BIKE_SLOT);
-        p[1]=(part?0xc00:0xf00)|count;
+        p[0]=SPR_Y(128+112-32+part*32,BIKE_SLOT)|field_stencil(128,112);
+        p[1]=part?0xc00:0xf00;
         p[2]=((BIKE_SLOT&3)<<13)|tile;p[3]=128+128-16;
     }
 }

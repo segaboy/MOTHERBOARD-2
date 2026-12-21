@@ -2,7 +2,8 @@
 
 All instrument material is derived privately from the supplied cartridge.
 """
-from collections import Counter
+from collections import Counter, defaultdict
+from statistics import median
 from dataclasses import replace
 from hashlib import sha256
 from math import log10
@@ -14,7 +15,7 @@ import numpy as np
 DRUM_T = 446
 DRUM_RATE = 3579545 / DRUM_T * (252/256)
 PAGES = (61, 62, 63, 130, 131)
-GAINS = (.08, .23, .48, .82)
+GAINS = (.075, .245, .54, .87)
 RATES = (0, 2048, 1536, 1280, 1024, 768, 640, 512, 384, 320, 256,
          192, 160, 128, 96, 80, 64, 48, 40, 32, 24, 20, 16, 12, 10, 8,
          6, 5, 4, 3, 2, 1)
@@ -97,6 +98,32 @@ def envelope(inst):
         yield float(level)
 
 
+def contour(inst, pitch):
+    """Measure the sample's attack and body independently of its ADSR."""
+    falloff = np.array(list(envelope(inst)))
+    period = 15.95*inst.tune
+    if inst.loop is None or inst.loop < 12*period or inst.loop >= len(inst.pcm):
+        return falloff
+    # A sampled note often fades to a much quieter loop. Follow the RMS
+    # of the recording at a representative written pitch. Average over at
+    # least three cycles to avoid tracing the shape of individual waves.
+    stride = period*440*2**((pitch-69)/12)/30
+    width = max(3*period, stride)
+    energy = inst.pcm**2
+    sustain = float(energy[inst.loop:].mean())
+    reference = max(1.e-9, float(energy.mean()))
+    # Emphasize decaying attacks. Leave even, continuously sustained
+    # samples to their envelope instead of exaggerating loop ripple.
+    weight = min(1., max(0., 2.-3.*sustain/reference))
+    for index in range(len(falloff)):
+        start = max(0, round((index+.5)*stride-width/2))
+        end = max(start+1, round(start+width))
+        extra = min(end-start, max(0, end-inst.loop))
+        power = (energy[start:end-extra].sum() + extra*sustain)/(end-start)
+        falloff[index] *= np.clip((power/reference)**(.35*weight), .60, 1.45)
+    return falloff
+
+
 def motion(event):
     """Quarter-semitone offsets for a pitch envelope and delayed vibrato.
 
@@ -126,10 +153,14 @@ def motion(event):
 class Patches:
     def __init__(self):
         self.index = {}
+        self.pitches = defaultdict(list)
         self.motions = {}
         self.combos = {}
         self.entries = []
         self.params, self.spectra = fm_candidates()
+
+    def register(self, inst, event):
+        self.pitches[sample_key(inst)].append(event.pitch)
 
     def add(self, inst, event):
         key = sample_key(inst)
@@ -149,12 +180,12 @@ class Patches:
             first, held = fit(attack), fit(amp)
             depth = [round(held+(first-held)*np.exp(-t/2.5)+min(1., t*.3))
                      for t in range(16)]
-            env = list(envelope(inst))
+            env = contour(inst, median(self.pitches[key] or [event.pitch]))
             # The FM core's own envelope falls to 25% over ~105 ms.
             # Offset that loss on sustained sounds, preserving fast plucks.
             fm = [round(-min(16, 5.1*t) - 20*log10(max(.003, vol))/.75)
                   for t, vol in enumerate(env)]
-            pce = [round(vol*32) for vol in env]
+            pce = [min(32, round(vol*32)) for vol in env]
             self.index[key] = len(self.entries)
             self.entries.append((*table, *pce, *(v+16 for v in fm), *depth, mod, carrier))
         curve = motion(event)
@@ -182,19 +213,23 @@ def hit(inst, pitch):
     # Use the driver's tuning and written pitch for each drum, including
     # tuned toms. Filter before downsampling and fade to the DAC midpoint.
     rate = 15.95*inst.tune * 440 * 2**((pitch-69)/12)
-    data = inst.pcm
+    # Approximate the source interpolator's smoothing at the BRR clock.
+    # Preserve the drum's low end while taming the aliased attack.
+    side = .18*min(1., (rate/32000.)**2)
+    data = np.convolve(inst.pcm, (side, 1-2*side, side), mode='same')
     if rate > DRUM_RATE:
         cutoff = .91*DRUM_RATE/rate
         half = min(63, round(8/cutoff))
         win = np.sinc(np.arange(-half, half+1)*cutoff) * np.blackman(2*half+1)
         data = np.convolve(data, win/win.sum(), mode='same')
-    n = min(round(DRUM_RATE*.19), round(len(data)*DRUM_RATE/max(1, rate)))
+    # Keep the natural decay for up to 255 ms within the five sample pages.
+    n = min(round(DRUM_RATE*.255), round(len(data)*DRUM_RATE/max(1, rate)))
     samples = np.interp(np.arange(n)*rate/DRUM_RATE, np.arange(len(data)), data)
     tail = min(n, 128)
     if tail:
         samples[-tail:] *= np.linspace(1, 0, tail)
     # A zero byte ends the hit. The worker centers the DAC when it stops.
-    return np.clip(np.rint(128+124*samples), 1, 255).astype('uint8').tobytes()+b'\0'
+    return np.clip(np.rint(128+127*samples), 1, 255).astype('uint8').tobytes()+b'\0'
 
 
 class Kits:

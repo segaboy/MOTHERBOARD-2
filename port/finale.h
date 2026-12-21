@@ -34,25 +34,8 @@ static COLD void finale_say(unsigned id,int next){
 }
 
 /* Draw a pose from finale.bin at world (wx, wy). Cache tag 0x3c00..0x3cff. */
-static __attribute__((noinline)) void finale_pose(unsigned id,int wx,int wy){
-    int px=wx-camx,py=wy-camy;
-    if(px < -48||px>304||py < -48||py>288)return;
-    while(id&&count<64){
-        const CastPose *s=FINALE_POSES+id;
-        int tile=128+count*16;
-        sprite_field_palette(s->pal);
-        u16 key=0x3c00u|id;
-        if(CACHE[count]!=key){
-            const u32 *source=(const u32 *)(FINALE_BASE+s->offset);
-            CACHE[count]=key;
-            vram(tile<<5);putdata(source,s->w*s->h*8);
-            sprite_shade(tile,source+s->w*s->h*8,s->w*s->h);
-        }
-        u16 *p=sat[count++];
-        p[0]=SPR_Y(py+s->y+128,s->pal);p[1]=((s->w-1)<<10)|((s->h-1)<<8)|count;
-        p[2]=((s->pal&3)<<13)|tile;p[3]=px+s->x+128;
-        id=s->next;
-    }
+static void finale_pose(unsigned id,int wx,int wy){
+    chapter_pose(FINALE_POSES,FINALE_BASE,0x3c00,id,wx-camx,wy-camy);
 }
 
 static void finale_cast(void){

@@ -58,6 +58,27 @@ def compare(rom, sid, trace):
           f'{timing*1000:.1f} ms and {cents:.1f} cents.')
 
 
+def battle_dac(name, trace):
+    # A rest can span arbitrary time after the DAC is disabled. While
+    # enabled, even the longest row update should take much less than the
+    # 16.7 ms between video tags. A mean rate masks isolated stalled hits.
+    active = False
+    last = None
+    gaps = []
+    for ns, reg, data in writes(trace):
+        if reg == 0x2b:
+            active = bool(data & 0x80)
+            if not active:
+                last = None
+        elif reg == 0x2a and active:
+            if last is not None:
+                gaps.append(ns-last)
+            last = ns
+    assert len(gaps) > 1000, (name, len(gaps))
+    assert max(gaps) < 2_000_000, (name, max(gaps))
+    print(f'PASS - {name}, longest active DAC gap {max(gaps)/1000:.1f} us.')
+
+
 def check(game, rom, out):
     out.mkdir(parents=True, exist_ok=False)
     exe = game / ('boothush.exe' if sys.platform == 'win32' else 'boothush')
@@ -107,6 +128,8 @@ def check(game, rom, out):
         assert (ram[4], ram[55]) == (4 if entry >= 40 else 1, song), (name, ram.hex())
         if name in ('onett', 'twoson'):
             compare(rom, song, out/name/'trace.jsonl')
+        if name in ('dog', 'frank'):
+            battle_dac(name, out/name/'trace.jsonl')
     print('PASS - six field mixes and three battles, FM and wavetable active, no clipping.')
 
     shark = [*taps(800, F, BACK), (2200, F)]

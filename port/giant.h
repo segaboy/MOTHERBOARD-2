@@ -17,9 +17,7 @@ static __attribute__((noinline)) void giant_pose(unsigned id,int wx,int wy){
         vram(tile<<5);
         putdata(giant_art+(s->offset>>2),s->w*s->h*8);
     }
-    u16 *p=sat[count++];
-    p[0]=SPR_Y(py+s->y+128,s->pal);p[1]=((s->w-1)<<10)|((s->h-1)<<8)|count;
-    p[2]=((s->pal&3)<<13)|tile;p[3]=px+s->x+128;
+    field_piece(s,px,py,py,tile);
 }
 
 static int giant_rope(void){

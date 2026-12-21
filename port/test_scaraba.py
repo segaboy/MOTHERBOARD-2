@@ -11,11 +11,11 @@ from pathlib import Path
 from struct import pack, unpack
 import subprocess
 import sys
-import wave
 
 import numpy as np
 from PIL import Image
 
+from test_melody import check_selection
 from verify import controls, replay, run
 
 UP, DOWN, LEFT, RIGHT = 1, 2, 4, 8
@@ -105,25 +105,6 @@ def inspect_run(game, out, name, ms, actions, initial, *, entry=33, video=0):
     ram = bytes.fromhex(report['inspections'][1]['bytes'])
     save = unpack('>16H', ram[:32])
     return info, save, ram, report, folder / 'run'
-
-
-def count_fm_lead_notes(trace_path, start_ns=2_100_000_000, end_ns=7_500_000_000):
-    fm_notes = 0
-    key = 0
-    reg = -1
-    with trace_path.open(encoding='utf-8') as tf:
-        for line in tf:
-            ev = json.loads(line)
-            if ev['time_ns'] < start_ns or ev['time_ns'] > end_ns:
-                continue
-            if ev['op'] == 'ym2612_write':
-                if ev['address'] == 0x4000:
-                    reg = ev['value']
-                elif reg == 0x28 and (ev['value'] & 7) == 0:
-                    if (ev['value'] & 0xf0) and not key:
-                        fm_notes += 1
-                    key = ev['value'] & 0xf0
-    return fm_notes
 
 
 def test(game, out):
@@ -276,13 +257,8 @@ def test(game, out):
             return np.asarray(im)
     assert not np.array_equal(mid_frame(dir5), mid_frame(dir6)), 'Sound Stone #6 icon must visually light up'
 
-    for stem in ('stem_genesis_fm_ym2612', 'stem_pce_psg_huc6280'):
-        with wave.open(str(dir6 / (stem + '.wav')), 'rb') as wf:
-            pcm = np.frombuffer(wf.readframes(wf.getnframes()), dtype='<i2')
-            assert pcm.any(), f'{stem} silent during Melody #6'
-    fm6 = count_fm_lead_notes(dir6 / 'trace.jsonl')
-    assert fm6 >= 3, f'Expected >= 3 FM lead notes for Pink Cloud Melody #6, got {fm6}'
-    print(f'PASS 4/5 - Sound Stone #6 lit icon & Melody #6 audio verified ({fm6} FM lead notes).', flush=True)
+    check_selection(game, dir6, 6)
+    print('PASS 4/5 - Sound Stone #6 lit icon & Melody #6 audio verified.', flush=True)
 
     # 5. 256-byte save reload round-trip + seamless v0.14 DALAAM_CLEAR save upgrade!
     pos_r, save_r, st_r = play('leg5_reload', 1800, taps(700, E), slot='campaign')

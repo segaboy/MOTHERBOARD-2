@@ -23,6 +23,8 @@ class Event:
     bend: tuple = ()
     vibrato: tuple = ()
     seconds_per_tick: float = 0.0
+    # Absolute times and gains for a sustained note, excluding its attack.
+    levels: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -179,6 +181,7 @@ class _Reader:
         self.tempos = {0: 0x20}
         self.notes = []
         self.levels = []
+        self.controls = [{} for _ in self.voices]
         self.master = {0: (0, 0xc0)}
 
     def gain(self, master, accent, volume, pan):
@@ -244,8 +247,7 @@ class _Reader:
                     # worker. Keep the written pitch separate from its envelope.
                     pitch += 24.03 - 0x80 + self.transpose + state.transpose + state.detune/256
                     velocity = mem[0x6f88 + (state.expression & 15)]
-                    self.levels.append((velocity, state.volume.value(tick) >> 8,
-                                        state.pan.value(tick)))
+                    self.levels.append((velocity, state.volume, state.pan))
                     role = self.kit.get(state.instrument, 'snare' if percussion else '')
                     last = len(self.notes)
                     self.notes.append(Event(tick, end, number, pitch, 0.0,
@@ -296,6 +298,8 @@ class _Reader:
                     state.detune = arg
                 elif op == 0xfa:
                     self.percussion = arg
+                if op in (0xe1, 0xe2, 0xed, 0xee):
+                    self.controls[number][tick] = (state.volume, state.pan)
         return tick
 
     def decode(self, seconds):
@@ -337,11 +341,27 @@ class _Reader:
                 period = 256 / (500 * self.tempos[t])
             clock.append(clock[-1] + period)
         stop = clock[-1] if seconds is None else min(seconds, clock[-1])
-        notes = [replace(n, start=clock[n.start], end=min(stop, clock[n.end]),
-                         velocity=self.gain(gains[n.start], *levels),
-                         seconds_per_tick=clock[n.start+1]-clock[n.start])
-                 for n, levels in zip(self.notes, self.levels)
-                 if n.start < tick and clock[n.start] < stop]
+        # A volume or pan command can arrive between ties, including
+        # after a silent attack. The original envelope keeps running.
+        notes = []
+        for n, (accent, volume, pan) in zip(self.notes, self.levels):
+            if n.start >= tick or clock[n.start] >= stop:
+                continue
+            controls = self.controls[n.voice]
+            changes = []
+            for t in range(n.start, min(n.end, tick)):
+                if clock[t] >= stop:
+                    break
+                if t in controls:
+                    volume, pan = controls[t]
+                value = self.gain(gains[t], accent, volume.value(t) >> 8, pan.value(t))
+                if not changes or changes[-1][1] != value:
+                    changes.append((clock[t], value))
+                if n.drum:
+                    break
+            notes.append(replace(n, start=clock[n.start], end=min(stop, clock[min(tick, n.end)]),
+                                 velocity=changes[0][1], levels=tuple(changes[1:]),
+                                 seconds_per_tick=clock[n.start+1]-clock[n.start]))
         notes.sort(key=lambda n: (n.start, n.voice))
         return Song(tuple(notes), clock[loop] if clock[loop] < stop else 0.0, stop)
 

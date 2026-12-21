@@ -239,7 +239,7 @@ static void render_cast(int talk){
     count=0;
     if(wake){
         actor(NIGHT_BREATHE(frames>>4),8136-camx,1088-camy);
-        if(frames&16)actor(NIGHT_ZZZ,8152-camx,1080-camy);
+        if(frames&16)actor_at(NIGHT_ZZZ,8152-camx,1080-camy,512);
     }else{
         if(performance==PHOTO_SHOT)extra_actor(NIGHT_PEACE,128,112);
         else if(performance==BUS_RIDE){}
@@ -266,7 +266,7 @@ static void render_cast(int talk){
             if(dist<best){best=dist;nearest=n;}
         }
     }
-    flush_actors();
+    flush_field();
     if(!talk)return;
     if(story>=GIANT_SONG&&road_check(dx,dy))return;
     if(story>=TWOSON&&paula_check(dx,dy))return;

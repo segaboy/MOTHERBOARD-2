@@ -95,8 +95,8 @@ verify and test that closed archive headlessly:
 
 ~~~powershell
 python -B tools/game.py doctor
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.6.bhc'
-python -B tools/game.py pack game --output $cart --build 6 --channel dev
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.7.bhc'
+python -B tools/game.py pack game --output $cart --build 7 --channel dev
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ~~~
@@ -112,6 +112,7 @@ python -B port/verify_title.py $rom measurements/snes/trace
 python -B port/test_pcm.py game checks/pcm
 python -B port/test_score.py $rom
 python -B port/test_soundtrack.py game $rom checks/soundtrack
+python -B port/test_expression.py $rom checks/soundtrack/credits/trace.jsonl
 python -B port/test_audio_handoff.py game checks/audio-handoff
 python -B port/test_stone_menu.py game checks/stone-menu
 python -B port/test_display.py game --hidden-test native/boothush_board_window_test.exe
@@ -125,6 +126,8 @@ python -B port/test_homecoming.py game checks/homecoming
 python -B port/test_choices.py game checks/choices
 python -B port/test_sunrise.py game $rom checks/sunrise
 python -B port/test_atlas.py $rom --cc clang
+python -B port/test_sprite_order.py game checks/sprite-order
+python -B port/test_foreground.py game $rom checks/foreground
 python -B port/test_sprite_depth.py game $rom checks/sprites
 python -B port/test_sprite_opening.py game $rom measurements checks/sprite-opening
 python -B port/test_gallery.py game $rom checks/gallery
@@ -236,6 +239,28 @@ the results. To repeat the replay without planning the walk again, choose a
 new evidence directory and append `--recording PATH_TO_PREVIOUS_RECORDING`.
 The images and board library must match. The controller time in this mode
 comes from the original recording.
+
+### Field priority
+
+The 68000 sorts field poses by ground Y when publishing the Genesis sprite
+table. Equal depths keep submission order. Every piece of a pose uses its
+owner's anchor, so a change in facing, animation or top padding cannot split
+a car or change the order of two actors. Cache slots stay in draw submission
+order. Shadows sit below the cast. Menu and battle sprite lists stay separate.
+
+The last 3 KiB of each 32 KiB tileset hold a tile index and a dictionary
+of 8-row foreground masks. These use the source upper layer's nonzero
+pixels, including both axes of reflection. The low bit of the source
+collision cell beneath a pose determines which side of scenery it is on.
+Only a pose on the far side sets bit 12 of the paired Y word to request
+occlusion. This keeps the top of a hat visible on the near side of a fence. The mixer reads
+the masks at VDC byte offsets `0x9400` and `0x9800`. This requires the
+BootHush revision in the lock. The board definition and RAM sizes are unchanged.
+
+`test_sprite_order.py` uses isolated board renders to identify the winning
+sprite at each distinguishable overlap. `test_foreground.py` verifies
+the mask table and compares actual pixels with the field and pose from
+the supplied image. Both tests exercise RGB555 and RGB666.
 
 ### Verify sprite color depth
 
@@ -511,6 +536,14 @@ samples for percussion and other sounds without a loop. The Z80 mixes two
 variable-rate samples through one DAC at about 8 kHz. When more hits start
 on the same tick, the two loudest take priority and the SN76489 supplies a
 noise accent. The soundtrack stays inside the existing 9 MiB cartridge.
+
+The exporter measures how a recorded attack settles into its loop at the
+median written pitch for that instrument. Held notes follow source gain
+changes on the 30 Hz clock. A zero-gate row changes gain without resetting
+the phase, patch or pitch curve. `test_expression.py` checks silent starts,
+ties and a staff-roll fade. Scroll-only battle tags acknowledge the frame
+inside the Z80 sample loop. `test_soundtrack.py` checks the longest gap
+during active sample playback in both Runaway Dog and Frank.
 
 The mix is mono. FM tone, pitch motion, sample tails and volume envelopes
 approximate the source. The board does not reproduce the SNES DSP's stereo

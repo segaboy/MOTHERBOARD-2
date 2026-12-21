@@ -192,7 +192,24 @@ static int count;
 static u16 sat[64][4];
 /* Fixed-size cache slots in Genesis VRAM. Keep residency tags in SVP DRAM. */
 #define CACHE ((volatile u16 *)0x420000)
-static __attribute__((noinline)) void actor(unsigned id,int x,int y){
+/* Only field objects participate in depth sorting. The art cache stays in
+ * submission order. Each hardware piece of a pose gets the same ground Y,
+ * independent of the tile offsets, walking pose and palette bits. */
+static int16_t ground[64];
+/* The low bit of the map cell under the actor puts it behind the
+ * foreground. A cap can overlap the fence from the near side, too.
+ * All pieces share this test at the pose anchor, before art offsets. */
+static u16 field_stencil(int px,int py){
+    return (field_collision(camx+px,camy+py)&1)?0x1000:0;
+}
+static COLD void field_piece(const CastPose *s,int x,int y,int z,int tile){
+    ground[count]=z;
+    u16 *p=sat[count++];
+    p[0]=SPR_Y(y+s->y+128,s->pal)|field_stencil(x,y);
+    p[1]=((s->w-1)<<10)|((s->h-1)<<8);
+    p[2]=((s->pal&3)<<13)|tile;p[3]=x+s->x+128;
+}
+static COLD void actor_at(unsigned id,int x,int y,int z){
     while(id && count<64){
         const CastPose *s=poses+id;
         sprite_field_palette(s->pal);
@@ -206,10 +223,51 @@ static __attribute__((noinline)) void actor(unsigned id,int x,int y){
             vram(tile<<5);
             putdata((const u32 *)(artbank+s->offset),s->w*s->h*8);
         }
-        u16 *p=sat[count++];
-        p[0]=SPR_Y(y+s->y+128,s->pal);p[1]=((s->w-1)<<10)|((s->h-1)<<8)|count;
-        p[2]=((s->pal&3)<<13)|tile;p[3]=x+s->x+128;
+        field_piece(s,x,y,z,tile);
         id=s->next;
+    }
+}
+static void actor(unsigned id,int x,int y){
+    actor_at(id,x,y,y);
+}
+/* Chapter banks store tones immediately after each piece. A distinct tag
+ * namespace per bank keeps a pose from reusing art from another chapter. */
+static COLD void chapter_pose(const CastPose *table,u32 base,u16 bank,unsigned id,int px,int py){
+    if(px < -48||px>304||py < -48||py>288)return;
+    while(id&&count<64){
+        const CastPose *s=table+id;
+        int tile=128+count*16;
+        sprite_field_palette(s->pal);
+        u16 key=bank|id;
+        if(CACHE[count]!=key){
+            const u32 *source=(const u32 *)(base+s->offset);
+            CACHE[count]=key;
+            vram(tile<<5);putdata(source,s->w*s->h*8);
+            sprite_shade(tile,source+s->w*s->h*8,s->w*s->h);
+        }
+        field_piece(s,px,py,py,tile);
+        id=s->next;
+    }
+}
+static COLD void flush_field(void){
+    if(!count){no_sprites();return;}
+    /* The first linked opaque pen wins. A stable insertion sort retains
+     * pose order and the leader's priority on ties. Never sort the cache
+     * or reuse a reordered SAT for battle, text or the opening. */
+    u8 order[64];
+    for(int i=0;i<count;i++){
+        int j=i;
+        while(j&&ground[order[j-1]]<ground[i]){
+            order[j]=order[j-1];--j;
+        }
+        order[j]=i;
+    }
+    vram(SAT);
+    for(int i=0;i<count;i++){
+        const u16 *p=sat[order[i]];
+        VD=p[0];
+        VD=p[1]|(i+1<count?i+1:0);
+        VD=p[2];VD=p[3];
     }
 }
 static void flush_actors(void){

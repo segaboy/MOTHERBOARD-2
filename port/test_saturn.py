@@ -9,10 +9,10 @@ from pathlib import Path
 from struct import pack, unpack
 import subprocess
 import sys
-import wave
 
 import numpy as np
 from PIL import Image
+from test_melody import check_selection
 from verify import controls, replay, run
 
 UP, DOWN, LEFT, RIGHT = 1, 2, 4, 8
@@ -237,27 +237,8 @@ def test(game, out):
             return np.asarray(im)
     assert not np.array_equal(mid_frame(dir2), mid_frame(dir3)), 'Sound Stone #3 icon must visually light up'
 
-    for stem in ('stem_genesis_fm_ym2612', 'stem_pce_psg_huc6280'):
-        with wave.open(str(dir3 / (stem + '.wav')), 'rb') as wf:
-            pcm = np.frombuffer(wf.readframes(wf.getnframes()), dtype='<i2')
-            assert pcm.any(), f'{stem} silent during Melody #3'
-    fm_notes = 0
-    key = 0
-    reg = -1
-    with (dir3 / 'trace.jsonl').open(encoding='utf-8') as tf:
-        for line in tf:
-            ev = json.loads(line)
-            if ev['time_ns'] < 1_800_000_000 or ev['time_ns'] > 7_500_000_000:
-                continue
-            if ev['op'] == 'ym2612_write':
-                if ev['address'] == 0x4000:
-                    reg = ev['value']
-                elif reg == 0x28 and (ev['value'] & 7) == 0:
-                    if (ev['value'] & 0xf0) and not key:
-                        fm_notes += 1
-                    key = ev['value'] & 0xf0
-    assert fm_notes == 6, f'Expected 6 FM lead notes for Milky Well Melody #3, got {fm_notes}'
-    print(f'PASS 5/6 - Sound Stone #3 lit icon & Melody #3 audio verified ({fm_notes} FM lead notes).', flush=True)
+    check_selection(game, dir3, 3)
+    print('PASS 5/6 - Sound Stone #3 lit icon & Melody #3 audio verified.', flush=True)
 
     # 6. Hot Springs heal + save/reload round-trip + seamless v0.11 save upgrade!
     sp_seed = seed_save(528, 7392, 0, story=BELCH_CLEAR, hp=30, pp=2, location=15,

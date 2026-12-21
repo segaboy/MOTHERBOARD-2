@@ -18,6 +18,13 @@ the new shading. Press **Left / Right** to change sprites, **F** to change
 the backdrop and **F3** twice to inspect the pixels without scanlines.
 Sprite-Viewer.cmd and Battle-Viewer.cmd leave your game saves alone.
 
+## Passing behind people and scenery
+
+Walk north with the full party, then turn around. The nearest party member
+now covers the others. The same rule uses each character's position on the
+ground when passing a person, car or sign. When a character stands behind scenery,
+only its solid pixels hide the character. This works in both sprite color modes.
+
 ## Switch sprite colors in the game
 
 - **Play.cmd** uses 18-bit color. **Source-Colors.cmd** starts the same opening with 15-bit sprite colors. Both share the same save slots and smooth fades.
@@ -239,7 +246,10 @@ hits on its DAC. The TurboGrafx-16 plays five parts using waveforms built
 from the cartridge instruments. Listen for the pitched drums in Onett,
 the softer rolls in Twoson and the sliding notes in the Runaway Dog fight.
 
-Use the included BootHush executable for uploaded waveforms. The board
+Drum hits continue while the battle backgrounds scroll. During the staff
+roll, listen for a sustained part that fades up underneath the melody.
+
+Use the included BootHush executable for foreground tiles and uploaded waveforms. The board
 plays in mono. Pitch bends, echo and scripted transitions can differ from
 the SNES.
 
@@ -259,7 +269,7 @@ The left three quarters show the 4:3 game. The remaining quarter shows the 16:9 
 
 ## Scope
 
-This is a playable partial adaptation of [Phase Distorter](https://github.com/TheRunaway5/Phase-Distorter/tree/d6b5802b4e6fec5c1f3c6781e31037d299870e24) using the supplied US cartridge data. The field atlas includes 20 tilesets and 1,072 normal door cells. Scripted exits, object priority, collision, NPC schedules, shops and later quests remain incomplete. Daytime is an exploration mode. Some paths may block or overlap. Use the teleport or objective command if stuck.
+This is a playable partial adaptation of [Phase Distorter](https://github.com/TheRunaway5/Phase-Distorter/tree/d6b5802b4e6fec5c1f3c6781e31037d299870e24) using the supplied US cartridge data. The field atlas includes 20 tilesets and 1,072 normal door cells. Scripted exits, special object priorities, collision, NPC schedules, shops and later quests remain incomplete. Daytime is an exploration mode. Some paths may block or overlap. Use the teleport or objective command if stuck.
 
 The opening uses original cartridge art, a measured camera track and 8-bit mono audio. The Z80 streams the opening through the Genesis YM2612 DAC at about 15.7 kHz. The attract reel, file screen and naming use 9.94 kHz to fit longer musical phrases. The HuC6280 recreates button sounds. Text speed and sound choices persist, but stereo output and text pacing throughout the RPG remain incomplete. The opening settings use the selected window flavor. The overworld and battles retain the port's own window style.
 

@@ -73,26 +73,9 @@ static COLD void dalaam_say(unsigned id,int next){
     pending=next;say(dalaam_str(id));
 }
 
-/* Draw a pose from dalaam.bin at world (wx, wy). Cache tag 0x3000..0x30ff. */
-static __attribute__((noinline)) void dalaam_pose(unsigned id,int wx,int wy){
-    int px=wx-camx,py=wy-camy;
-    if(px < -48||px>304||py < -48||py>288)return;
-    while(id&&count<64){
-        const CastPose *s=DALAAM_POSES+id;
-        int tile=128+count*16;
-        sprite_field_palette(s->pal);
-        u16 key=0x3000u|id;
-        if(CACHE[count]!=key){
-            const u32 *source=(const u32 *)(DALAAM_BASE+s->offset);
-            CACHE[count]=key;
-            vram(tile<<5);putdata(source,s->w*s->h*8);
-            sprite_shade(tile,source+s->w*s->h*8,s->w*s->h);
-        }
-        u16 *p=sat[count++];
-        p[0]=SPR_Y(py+s->y+128,s->pal);p[1]=((s->w-1)<<10)|((s->h-1)<<8)|count;
-        p[2]=((s->pal&3)<<13)|tile;p[3]=px+s->x+128;
-        id=s->next;
-    }
+/* Draw a pose from dalaam.bin at world (wx, wy). Cache tag 0x2800..0x28ff. */
+static void dalaam_pose(unsigned id,int wx,int wy){
+    chapter_pose(DALAAM_POSES,DALAAM_BASE,0x2800,id,wx-camx,wy-camy);
 }
 static void dalaam_actor(unsigned who,int wx,int wy,int facing,int phase){
     unsigned idx=who*8u+((unsigned)(facing&6)|(unsigned)(phase&1));
@@ -135,10 +118,13 @@ static int dalaam_patrol(int reach){
     return 0;
 }
 
+/* The vendor stands on the pavement above the taxi. Use her actual
+ * anchor for the pose, interaction point and north-facing chapter jump. */
+enum { CAKE_X=4504, CAKE_Y=2768 };
 static void dalaam_cast(void){
     if(story<WINTERS_LAB)return;
     if(group==7&&variant==0)
-        dalaam_pose(DL_POSE_CAKE,4480,2792);
+        dalaam_pose(DL_POSE_CAKE,CAKE_X,CAKE_Y);
     if(group==9&&variant==1&&!poo_in_party())
         dalaam_pose(dalaam_poo_poses[8],POO_THRONE_X,POO_THRONE_Y);
     dalaam_patrol(0);
@@ -175,7 +161,7 @@ static int dalaam_door(const AtlasDoor *d){
 static COLD int dalaam_check(int dx,int dy){
     if(story<WINTERS_LAB)return 0;
     int tx=x+dx,ty=y+dy;
-    if(group==7&&variant==0&&mag(tx-4480)+mag(ty-2792)<40){
+    if(group==7&&variant==0&&mag(tx-CAKE_X)+mag(ty-CAKE_Y)<40){
         if(!(dalaam_flags&DF_SUMMERS)){
             dalaam_say(DT_MAGIC_CAKE,DA_CAKE_ASK);return 1;
         }
@@ -322,7 +308,7 @@ static COLD int dalaam_goal(void){
         if(group==13&&variant==1){dir=2;land(256,3848);}
         else{dir=0;land(5136,184);}
     }else if(story==SUMMERS_CAKE){
-        if(group==7&&variant==0){location=LAND_SUMMERS;dir=0;land(4480,2816);}
+        if(group==7&&variant==0){location=LAND_SUMMERS;dir=0;land(CAKE_X,CAKE_Y+24);}
         else if(group==23&&variant==1){location=LAND_WINTERS;dir=0;land(7984,2920);}
         else{location=LAND_WINTERS;dir=0;land(320,4896);}
     }else if(story==DALAAM_MU){

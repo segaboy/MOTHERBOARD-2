@@ -50,6 +50,11 @@ static COLD void score_tick(int state){
     --score_delay;
     for(int i=0;i<8;i++,mask>>=1){
         int ch=i-3;
+        /* A zero gate updates a held voice. Advance its age and remaining
+         * gate as usual without sending another key-on or wave upload. */
+        if((mask&1)&&!*row){
+            note_level[i]=row[1];row+=2;mask&=~1u;
+        }
         if(mask&1){
             unsigned command=*row++,gate=command&127;
             if(gate==127){gate=((unsigned)row[0]<<8)|row[1];row+=2;}

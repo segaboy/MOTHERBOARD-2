@@ -72,7 +72,7 @@ DALAAM_SEED = seed_save(
 DALAAM_EVENTS = [
     *taps(800, F, BACK, F),                         # Dr. Andonuts Sky Runner -> fly to Summers!
     *taps(2900, BACK),                              # Dismiss Summers welcome
-    *taps(3600, E, F),                              # Jump to Magic Cake Lady (4480,2816)
+    *taps(3600, E, F),                              # Jump to Magic Cake Lady (4504,2792)
     *taps(5200, F),                                 # Show Magic Cake Lady offer
     *taps(6300, BACK, F),                           # Eat Magic Cake -> Dream of Dalaam!
     *taps(8400, BACK),                              # Dismiss dream box

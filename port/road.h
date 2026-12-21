@@ -81,9 +81,7 @@ static void road_pose(unsigned who,int a,int b,int facing,int phase){
         vram(tile*32);putdata(source,s->w*s->h*8);
         sprite_shade(tile,source+s->w*s->h*8,s->w*s->h);
     }
-    u16 *p=sat[count++];
-    p[0]=SPR_Y(py+s->y+128,s->pal);p[1]=((s->w-1)<<10)|((s->h-1)<<8)|count;
-    p[2]=((s->pal&3)<<13)|tile;p[3]=px+s->x+128;
+    field_piece(s,px,py,py,tile);
 }
 static int road_mix(int a,int b,int t,int n){
     return t>=n?b:a+(b-a)*t/n;

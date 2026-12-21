@@ -586,10 +586,12 @@ def z80(score_pages=None):
     put(0xF3)                                    # DI
     imm(15)
     store(effect)
-    # Default operators for sunrise, the Sound Stone and field voices.
+    # Keep HL on the YM port pair during init. The compact immediate
+    # writes leave room below the $0800 pitch tables for the mixer.
+    put(0x21, 0x00, 0x40)                        # LD HL,$4000
     for ch, (mod, mod_tl, car_tl) in enumerate(((2, 16, 4), (3, 18, 7), (1, 32, 5))):
         for reg, val in ((0x30, mod), (0x38, 1), (0x40, mod_tl), (0x48, car_tl)):
-            ym(reg + ch, val)
+            put(0x36, reg + ch, 0x23, 0x36, val, 0x2B)
     p.label("poll")
     ld(tag)
     put(0x47)                                    # LD B,A
@@ -847,8 +849,20 @@ def z80(score_pages=None):
         put(0x47)
         ld(0x6000)
         put(0xB8)
-        p.jump(0xC2, "hit_pause")                    # 45 T
+        p.jump(0xC2, "hit_tag"+suffix)               # 45 T
         delay(DRUM_T-434)
+        p.jump(0xC3, "hit"+suffix)
+        # Scroll-only tags don't advance the score, but a playing DAC
+        # must continue through both halves of a 30 Hz battle row.
+        # Acknowledge here with both sample cursors and the bank intact.
+        p.label("hit_tag"+suffix)
+        put(0x47)                                    # LD B,A (new tag)
+        ld(_Z80_SCORE)
+        put(0xFE, 3)
+        p.jump(0xC2, "hit_pause")
+        put(0x78)                                    # LD A,B
+        store(tag)
+        store(0x6000)
         p.jump(0xC3, "hit"+suffix)
     p.label("hit_pause")
     for op, addr in ((0x7C, 0x1F54), (0x7D, 0x1F55), (0x7A, 0x1F5C), (0x7B, 0x1F5D)):

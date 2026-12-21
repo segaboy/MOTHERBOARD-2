@@ -22,10 +22,10 @@ from pathlib import Path
 from struct import pack, unpack
 import subprocess
 import sys
-import wave
 
 import numpy as np
 from PIL import Image
+from test_melody import check_selection
 from verify import controls, replay, run
 
 UP, DOWN, LEFT, RIGHT = 1, 2, 4, 8
@@ -180,29 +180,8 @@ def test(game, out):
     f1, f2 = mid_frame(dir1), mid_frame(dir2)
     assert not np.array_equal(f1, f2), 'Sound Stone #2 screen must visually light up icon #2'
 
-    # Verify authentic Melody #2 audio stems (YM2612 lead + HuC6280 echo/breath) are non-silent and unclipped,
-    # and count YM2612 key-on events during Melody #2 playback in trace.jsonl.
-    for stem in ('stem_genesis_fm_ym2612', 'stem_pce_psg_huc6280'):
-        with wave.open(str(dir2 / (stem + '.wav')), 'rb') as wf:
-            pcm = np.frombuffer(wf.readframes(wf.getnframes()), dtype='<i2')
-            assert pcm.any(), f'{stem} was silent during Melody #2'
-    fm_notes = 0
-    key = 0
-    reg = -1
-    with (dir2 / 'trace.jsonl').open(encoding='utf-8') as tf:
-        for line in tf:
-            ev = json.loads(line)
-            if ev['time_ns'] < 1_800_000_000 or ev['time_ns'] > 7_500_000_000:
-                continue
-            if ev['op'] == 'ym2612_write':
-                if ev['address'] == 0x4000:
-                    reg = ev['value']
-                elif reg == 0x28 and (ev['value'] & 7) == 0:
-                    if (ev['value'] & 0xf0) and not key:
-                        fm_notes += 1
-                    key = ev['value'] & 0xf0
-    assert fm_notes == 4, f'Expected 4 FM lead notes for Lilliput Steps Melody #2, got {fm_notes}'
-    print(f'PASS 2/6 - Sound Stone #2 lit icon & Melody #2 audio verified ({fm_notes} FM lead notes).', flush=True)
+    check_selection(game, dir2, 2)
+    print('PASS 2/6 - Sound Stone #2 lit icon & Melody #2 audio verified.', flush=True)
 
     # 3. Chaos Theater backstage (Lucky & Gorgeous) + Mr. Poochyfud $10,000 Wad payoff
     #    (test BOTH declining with No and accepting with Yes!).

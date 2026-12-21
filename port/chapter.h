@@ -130,7 +130,8 @@ static void chapter_step(void){
 static void extra_actor(unsigned id,int px,int py){
     const CastPose *old=poses;u32 base=artbank;
     poses=NIGHT_POSES;artbank=NIGHT_BASE;
-    actor(id,px,py);
+    /* A shadow is on the ground even while its owner is airborne. */
+    actor_at(id,px,py,id==NIGHT_SHADOW?-512:py);
     poses=old;artbank=base;
 }
 static void chapter_cast(void){
@@ -161,12 +162,12 @@ static void chapter_cast(void){
         bx=7112-camx;by=872-camy;
         if(performance==FALL){
             int h=t>=18?0:24-(t*t*24)/324;
-            actor(NIGHT_BUZZ(4,h?frames>>1:0),bx,by-h);return;
+            actor_at(NIGHT_BUZZ(4,h?frames>>1:0),bx,by-h,by);return;
         }
     }
     static const signed char wave[]={0,4,7,9,10,9,7,4,0,-4,-7,-9,-10,-9,-7,-4};
     int k=(frames>>1)&15;
-    actor(NIGHT_BUZZ(k<8?2:6,frames>>1),bx+wave[k],by-23+wave[(k+4)&15]/3);
+    actor_at(NIGHT_BUZZ(k<8?2:6,frames>>1),bx+wave[k],by-23+wave[(k+4)&15]/3,by+1);
 }
 
 /* A photo is reconstructed from the live field and pose, never copied
@@ -191,7 +192,7 @@ static void snapshot(void){
     for(int i=cells[cell_id];i<cells[cell_id+1];i++){
         if(people[i].npc==183)actor(people[i].pose,136,136);
     }
-    flush_actors();photo_frame();
+    flush_field();photo_frame();
 }
 static COLD void review_photo(void){
     scene_change();mode=MENU;sub=5;

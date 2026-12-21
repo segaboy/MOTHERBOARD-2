@@ -191,14 +191,19 @@ class World:
                     idx = word & 1023
                     start = ((word >> 10 & 7) - 2) * 16
                     pixels = art[idx]
+                    flip = 0
                     if word & 0xC000:
                         flip = (7 if word & 0x4000 else 0) | (56 if word & 0x8000 else 0)
                         pixels = bytes(pixels[i ^ flip] for i in range(64))
                     data = b''.join(colors[start + p] for p in pixels)
                     part = Image.frombytes('RGB', (8, 8), data)
                     fg = None
-                    if priority and (word & 0x2000 or idx < 384):
-                        fg = Image.frombytes('L', (8, 8), bytes(255 if p else 0 for p in pixels))
+                    if priority and idx < 384:
+                        # The high-priority plane has its own transparent
+                        # pens. The base art also includes the ground below.
+                        above = art[512 + idx]
+                        fg = Image.frombytes('L', (8, 8), bytes(
+                            255 if above[i ^ flip] else 0 for i in range(64)))
                     cache[word] = part, fg
                 part, fg = cache[word]
                 rgb.paste(part, (dx, dy))

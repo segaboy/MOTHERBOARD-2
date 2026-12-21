@@ -79,9 +79,7 @@ static __attribute__((noinline)) void paula_pose(unsigned id,int wx,int wy){
         vram(tile*32);putdata(source,s->w*s->h*8);
         sprite_shade(tile,source+s->w*s->h*8,s->w*s->h);
     }
-    u16 *p=sat[count++];
-    p[0]=SPR_Y(py+s->y+128,s->pal);p[1]=((s->w-1)<<10)|((s->h-1)<<8)|count;
-    p[2]=((s->pal&3)<<13)|tile;p[3]=px+s->x+128;
+    field_piece(s,px,py,py,tile);
 }
 static void paula_actor(unsigned who,int wx,int wy,int facing,int phase){
     paula_pose(16u+who*8u+((facing&6u)|(phase&1u)),wx,wy);

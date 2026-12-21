@@ -5,6 +5,7 @@ contains notes. A single ROM window holds the sector maps, encounter table,
 intros and loop bodies. All timing is relative to the 30 Hz audio tag.
 """
 from collections import defaultdict
+from dataclasses import replace
 from math import log10
 from statistics import median
 from pathlib import Path
@@ -50,25 +51,32 @@ def allocation(events):
     return tuple(order.index(i) for i in range(8))
 
 
+def level_value(channel, strength, level):
+    if channel < 3:
+        if not level:
+            return 127
+        return min(78, round(12 - 20*log10(level*strength)/.75))
+    return max(1, min(31, round(39*level*strength))) if level else 0
+
+
+def strength(inst):
+    return min(1.3, max(.48, (float(inst.pcm.std())/.26)**.65))
+
+
 def arrange(event, channel, inst, kits, patches, last):
     """A gate's high bit announces a change of instrument for this part."""
     level = min(1., max(0., event.velocity))
-    if not level or not inst.tune:
+    if not inst.tune or (not level and not event.levels):
         return (1, 0, 0)
     if event.drum or inst.loop is None:
-        return kits.select(inst, event)
+        return kits.select(inst, event) if level else (1, 0, 0)
     pitch = max(1, min(220, round(2*event.pitch)))
     gate = max(1, round(HZ*event.end)-round(HZ*event.start))
     patch = patches.add(inst, event)
     update = last[channel] != patch
     last[channel] = patch
     # Preserve the relative loudness of the sampled instruments.
-    strength = min(1.3, max(.48, (float(inst.pcm.std())/.26)**.65))
-    if channel < 3:
-        level *= strength
-        value = min(78, round(12 - 20*log10(level)/.75))
-    else:
-        value = max(1, min(31, round(36*level*strength)))
+    value = level_value(channel, strength(inst), level)
     return ((min(127, gate) | (128 if update else 0),) +
             ((gate >> 8, gate & 255) if gate >= 127 else ()) +
             ((patch >> 8, patch & 255) if update else ()) + (pitch, value))
@@ -82,7 +90,28 @@ def sequence(song, bank, kits, patches):
     rows[0], rows[repeat] = {}, {}
     for event in song.events:
         tick = min(length-1, round(HZ*event.start))
-        rows[tick][voices[event.voice]] = event
+        ch = voices[event.voice]
+        inst = bank[event.instrument]
+        if event.levels and not event.drum and inst.tune and inst.loop is not None:
+            # Coalesce source ticks sharing a board tag before quantizing
+            # their gain. Never emit a change past the gate or across a loop.
+            stop = min(round(HZ*event.end), repeat if tick < repeat else length)
+            moves = {round(HZ*t): gain for t, gain in event.levels if round(HZ*t) < stop}
+            if tick in moves:
+                event = replace(event, velocity=moves.pop(tick))
+            scale = strength(inst)
+            previous = level_value(ch, scale, event.velocity)
+            silent = 127 if ch < 3 else 0
+            final = max(moves, default=tick)
+            for tag, gain in moves.items():
+                value = level_value(ch, scale, gain)
+                # Drop one-step jitter to fit the 256 KiB score bank. Always
+                # retain the end of the ramp and transitions through silence.
+                if value != previous and (tag == final or silent in (value, previous)
+                                          or abs(value - previous) >= 2):
+                    rows[tag][ch] = value
+                    previous = value
+        rows[tick][ch] = event
     start_times = sorted(rows)
     data = bytearray()
     last = [None]*8
@@ -99,6 +128,10 @@ def sequence(song, bank, kits, patches):
             # commands, which all clear the gate and leave the patch intact.
             hits = []
             for ch, event in sorted(notes.items()):
+                if isinstance(event, int):
+                    # Zero gate changes the gain without restarting the voice.
+                    data.extend((0, event))
+                    continue
                 command = arrange(event, ch, bank[event.instrument], kits, patches, last)
                 if command[-2] >= 224:
                     hits.append((len(data), event.velocity, command))
@@ -128,6 +161,8 @@ def export(rom, stage):
         for event in song.events:
             if event.drum or bank[event.instrument].loop is None:
                 kits.register(bank[event.instrument], event)
+            else:
+                patches.register(bank[event.instrument], event)
     kits.write(stage)
     for sid, (song, bank) in material.items():
         stream, loop = sequence(song, bank, kits, patches)

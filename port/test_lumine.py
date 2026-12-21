@@ -10,11 +10,11 @@ from pathlib import Path
 from struct import pack, unpack
 import subprocess
 import sys
-import wave
 
 import numpy as np
 from PIL import Image
 
+from test_melody import check_selection
 from verify import controls, replay, run
 
 UP, DOWN, LEFT, RIGHT = 1, 2, 4, 8
@@ -104,25 +104,6 @@ def inspect_run(game, out, name, ms, actions, initial, *, entry=34, video=0):
     ram = bytes.fromhex(report['inspections'][1]['bytes'])
     save = unpack('>16H', ram[:32])
     return info, save, ram, report, folder / 'run'
-
-
-def count_fm_lead_notes(trace_path, start_ns=2_100_000_000, end_ns=7_500_000_000):
-    fm_notes = 0
-    key = 0
-    reg = -1
-    with trace_path.open(encoding='utf-8') as tf:
-        for line in tf:
-            ev = json.loads(line)
-            if ev['time_ns'] < start_ns or ev['time_ns'] > end_ns:
-                continue
-            if ev['op'] == 'ym2612_write':
-                if ev['address'] == 0x4000:
-                    reg = ev['value']
-                elif reg == 0x28 and (ev['value'] & 7) == 0:
-                    if (ev['value'] & 0xf0) and not key:
-                        fm_notes += 1
-                    key = ev['value'] & 0xf0
-    return fm_notes
 
 
 def test(game, out):
@@ -237,13 +218,8 @@ def test(game, out):
             return np.asarray(im)
     assert not np.array_equal(mid_frame(dir7), mid_frame(dir8)), 'Sound Stone #8 icon must visually light up!'
 
-    for label, rdir, min_notes in (('Melody #7', dir7, 3), ('Melody #8', dir8, 1)):
-        for stem in ('stem_genesis_fm_ym2612', 'stem_pce_psg_huc6280'):
-            with wave.open(str(rdir / (stem + '.wav')), 'rb') as wf:
-                pcm = np.frombuffer(wf.readframes(wf.getnframes()), dtype='<i2')
-                assert pcm.any(), f'{stem} silent during {label}'
-        got = count_fm_lead_notes(rdir / 'trace.jsonl')
-        assert got >= min_notes, f'Expected >= {min_notes} FM lead notes for {label}, got {got}'
+    check_selection(game, dir7, 7)
+    check_selection(game, dir8, 8)
     print('PASS 3/4 - Sound Stone #7 & #8 (ALL 8/8 LIT ICONS & MELODIES!) verified.', flush=True)
 
     # 4. 256-byte save reload round-trip + seamless v0.15 SCARABA_CLEAR save upgrade!

@@ -452,7 +452,7 @@ def dalaam(b):
     b.go(272, 3864)                  # Rainy Circle
     b.expect(62)
     b.talk(7984, 2920)               # Sky Runner to Summers
-    b.talk(4480, 2816)               # Magic Cake
+    b.talk(4504, 2792)               # Magic Cake
     b.expect(63)
     b.talk(4968, 4152)               # Mu training
     b.talk(6848, 8328)               # Prince Poo

@@ -40,25 +40,8 @@ static COLD void scaraba_say(unsigned id,int next){
 }
 
 /* Draw a pose from scaraba.bin at world (wx, wy). Cache tag 0x3400..0x34ff. */
-static __attribute__((noinline)) void scaraba_pose(unsigned id,int wx,int wy){
-    int px=wx-camx,py=wy-camy;
-    if(px < -48||px>304||py < -48||py>288)return;
-    while(id&&count<64){
-        const CastPose *s=SCARABA_POSES+id;
-        int tile=128+count*16;
-        sprite_field_palette(s->pal);
-        u16 key=0x3400u|id;
-        if(CACHE[count]!=key){
-            const u32 *source=(const u32 *)(SCARABA_BASE+s->offset);
-            CACHE[count]=key;
-            vram(tile<<5);putdata(source,s->w*s->h*8);
-            sprite_shade(tile,source+s->w*s->h*8,s->w*s->h);
-        }
-        u16 *p=sat[count++];
-        p[0]=SPR_Y(py+s->y+128,s->pal);p[1]=((s->w-1)<<10)|((s->h-1)<<8)|count;
-        p[2]=((s->pal&3)<<13)|tile;p[3]=px+s->x+128;
-        id=s->next;
-    }
+static void scaraba_pose(unsigned id,int wx,int wy){
+    chapter_pose(SCARABA_POSES,SCARABA_BASE,0x3400,id,wx-camx,wy-camy);
 }
 static void scaraba_actor(unsigned who,int wx,int wy,int facing,int phase){
     unsigned idx=who*8u+((unsigned)(facing&6)|(unsigned)(phase&1));

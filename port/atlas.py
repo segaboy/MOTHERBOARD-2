@@ -2,14 +2,18 @@
 
 The 68000 can index every sector, tile, palette and collision pattern in place.
 The 32 KiB stride makes switching tilesets a shift. Original graphics 0..511
-remain in their original slots. The second half holds only the reflected
-versions actually referenced by arrangements, for VDC hardware without flips.
+remain in their original slots. The second half holds reflected versions
+for VDC hardware without flips and a dictionary of foreground silhouettes.
 No intermediate field images or per-camera baked screens are required.
 """
 from struct import pack
 from world import World, LANDINGS, decompress
 
 _REVERSE = bytes(int(f'{i:08b}'[::-1], 2) for i in range(256))
+# Each 32 KiB bank is loaded at byte 0x2000 in VDC RAM. Keep the last
+# 3 KiB for the paired mixer's 1024 tile IDs and 256 eight-row masks.
+_MASK_IDS = 0x7400
+_MASK_ROWS = 0x7800
 
 
 def _words(vals):
@@ -28,6 +32,28 @@ def _mirror(tile, flags):
 def _pce(rgb):
     r, g, b = rgb
     return (g >> 5) << 6 | (r >> 5) << 3 | (b >> 5)
+
+
+def _foreground(raw, variants, bank):
+    """Collapse the second US field plane to one bit per visible pixel."""
+    # The ordinary map descriptor selects both layers. Its first 384
+    # graphics have a second 4bpp tile starting 512 slots later. Pen 0
+    # lets the sprite show through. Mirror both layers exactly alike.
+    masks = {bytes(8): 0}
+    for key, baked in enumerate(variants):
+        graphic = key & 511
+        # Slot zero is a real base tile and also denotes an unused variant.
+        if (key and not baked) or graphic >= 384:
+            continue
+        src = (512 + graphic) * 32
+        tile = _mirror(raw[src:src+32], (key & 1536) << 5)
+        rows = bytes(tile[y] | tile[y+1] | tile[y+16] | tile[y+17]
+                     for y in range(0, 16, 2))
+        index = masks.setdefault(rows, len(masks))
+        if index >= 256:
+            raise ValueError('Out of foreground mask slots')
+        bank[_MASK_IDS + baked] = index
+    bank[_MASK_ROWS:_MASK_ROWS + len(masks)*8] = b''.join(masks)
 
 
 def build(rom, flags=(19, 304, 375, 422, 469, 530, 531)):
@@ -69,13 +95,14 @@ def build(rom, flags=(19, 304, 375, 422, 469, 530, 531)):
                 key = graphic | ((tile >> 5) & 1536)
                 if key < 512 or variants[key]:
                     continue
-                if last >= 1024:
+                if last >= _MASK_IDS // 32:
                     raise ValueError('Out of preflipped tile space')
                 variants[key] = last
                 src = graphic*32
                 at = bank + last*32
                 art[at:at+32] = _mirror(raw[src:src+32], tile)
                 last += 1
+        _foreground(raw, variants, memoryview(art)[bank:bank+32768])
         flips[sid*4096:(sid+1)*4096] = _words(variants)
     put('ART', art)
     put('BLOCKS', descriptors, 'uint16_t')
