@@ -48,10 +48,10 @@ The SNES hardware palette offers 5 bits per channel (**32,768** colors). BootHus
 
 Every single one of the **55 encounters** is pixel-verified in both 15-bit and 18-bit modes — **Frank** jumps from 12 to **39** colors, **Kraken** from 13 to **41**, and **Giygas (`128×128`)** from 13 to **43 distinct 18-bit shades**. Toggle **15-bit ↔ 18-bit** live in the field (`E → R`), in **Battle-Viewer.cmd** (`Up`), or side-by-side across 21 enlarged sprites in **Sprite-Viewer.cmd**.
 
-### 3. True 60 Hz dual-layer psychedelic battle distortion
-On the SNES, two-layer battle backgrounds alternate distortion updates every other frame (effectively 30 Hz per layer). On MOTHERBOARD 2, the **TurboGrafx-16 VDC** renders Layer 1 while **Genesis VDP Plane B** renders Layer 2, and the **68000** computes fresh 224-scanline wave/scroll tables for **both chips on every single 60 Hz tick**.
+### 3. Psychedelic battle backgrounds at 60 Hz
+The **TurboGrafx-16 HuC6280** streams 224 row positions to the VDC while the **Genesis 68000** computes Plane B. Both finish before the board shows the frame. Between palette changes the game fills in the intermediate colors. Watch **Starman** in Battle Viewer. Its 28 color steps now span 112 smoothly changing frames in the same 1.87 seconds.
 
-Press **R** inside any dual-layer fight — **Starman Junior**, **Frankystein Mark II**, **Mondo Mole**, **Master Belch** (interlaced bubbling slime), **Kraken** (`128×64`), **Master Barf**, **Electro Specter**, **Carbon Dog**, or **Giygas** (`128×128`) — to switch live between **Original (30 Hz alternating)** and **Enhanced (60 Hz simultaneous)** without dropping a frame.
+Press **R** during battle or in Battle Viewer to compare the original color steps with the smoother transitions. On two-layer scenes such as **Kraken** and **Starman Junior**, Original also alternates the distortion updates. Switching modes keeps the animation at the same point in its cycle.
 
 ### 4. Four playable heroes, 8-direction conga line & quadruple real-time rolling HP reels
 Recruit **Paula** in Happy-Happy Village, **Jeff** at the crashed Sky Runner, and **Prince Poo** after Mu Training in Dalaam. All four march in an 8-direction overworld conga line and fight together with **four simultaneous real-time rolling HP odometers** — turning amber on mortal damage so you can eat a snack, cast **PSI Lifeup**, or land a winning **PSI Starstorm** or **Pray** before the counter hits zero.
@@ -94,7 +94,7 @@ The original **256 × 224** picture fills a pixel-aspect-corrected **4:3** viewp
 
 | Subsystem | Sega Genesis (`68000` / `VDP` / `Z80A` / `YM2612`) | TurboGrafx-16 (`HuC6280` / `VDC` / `VCE` / `PSG`) |
 | --- | --- | --- |
-| **CPUs** | **Motorola 68000 (7.67 MHz)**: Game engine, quests, 4-hero combat, rolling HP reels, per-scanline distortion tables<br>**Z80A (3.58 MHz)**: YM2612 FM music, SFX & banked DAC PCM | **HuC6280 (7.16 MHz)**: Field scroll updates, palette sync & 6-channel wavetable PSG accompaniment |
+| **CPUs** | **Motorola 68000 (7.67 MHz)**: Game engine, quests, 4-hero combat, rolling HP reels, Plane B distortion and palette timing<br>**Z80A (3.58 MHz)**: YM2612 FM music, SFX & banked DAC PCM | **HuC6280 (7.16 MHz)**: VDC distortion, field scroll, title colors & 6-channel wavetable PSG accompaniment |
 | **Overworld & Fades** | All field sprites (heroes, 4-hero conga, NPCs, patrols), dialogue/menu windows, independent VDP gain ramp | Full 256×224 tiled world (`2 MiB` Arcade RAM), 18-bit sprite tone plane, independent VCE gain ramp |
 | **Onett Sunrise** | Renders night Onett tiles → silently swaps daytime palette while invisible at the 2 s midpoint | Fades warm morning light layer in & out across the 4-second camera pan |
 | **Battle Video** | Secondary distortion backdrop (Plane B), 18-bit enemy sprites (up to `128×128`), rolling HP UI & battle windows | Primary distortion backdrop (224 scanlines @ 60 Hz), paired RGB555 half-add precision & 2-bit sprite tone maps |
@@ -144,8 +144,8 @@ From the game checkout with the [build environment](BUILD.md) configured, check 
 python -B "$env:BOOTHUSH_SDK/project.py" check .
 python -B tools/game.py doctor
 $run = Join-Path $env:BOOTHUSH_BUILDS "org.segaboy.motherboard-2/$([guid]::NewGuid())"
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.11.bhc'
-python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements" --out-dir $run --output $cart --channel dev --build 11
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.12.bhc'
+python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements" --out-dir $run --output $cart --channel dev --build 12
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ```

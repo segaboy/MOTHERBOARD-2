@@ -434,6 +434,17 @@ static COLD void draw_menu(void){
     text(3,24,original_inks?"R  Sprite color   15-bit":"R  Sprite color   18-bit");
     text(3,25,"F Select     Space Cancel");
 }
+/* Plane A in a fight contains only the two command windows. Clear all
+   32 visible columns of their rows, including any overhanging text.
+   Leave enough of the winning turn to draw the next distortion frame. */
+static COLD void erase_battle_ui(void){
+    for(int y=1;y<28;y++){
+        if(y==8)y=19;
+        cell(0,y);
+        __asm__ volatile(".rept 32\n move.w %0,(%1)\n .endr"
+                         :: "d"((u16)0),"a"(&VD) : "memory","cc");
+    }
+}
 static COLD void battle_ui(const char *msg,int dealt,int took){
     box(1,1,30,7);
     int hc=enemy_hp>=1000?23:24;
@@ -552,7 +563,7 @@ static void meter_update(void){
         if(n_up||p_up||j_up||o_up)return;
     }else if(hp||meter_value_at(0))return;
     result_song=7;
-    mode=RESULT;clear();box(1,1,30,6);
+    mode=RESULT;erase_battle_ui();box(1,1,30,6);
     text(3,3,jeff_in_party()&&paula_in_party()?"The whole party fell.":
              jeff_in_party()?"Ness and Jeff fell.":
              paula_in_party()?"Ness and Paula fell.":"Ness lost consciousness.");
@@ -590,7 +601,7 @@ static COLD void battle_win(const Battle *b){
     if(boss==2)story=GIANT_CLEAR;
     if(boss==3)++story;
     result_song=MUSIC_WON[foe];
-    mode=RESULT;autosave=1;clear();box(1,1,30,9);text(3,2,"YOU WON!");
+    mode=RESULT;autosave=1;erase_battle_ui();box(1,1,30,9);text(3,2,"YOU WON!");
     text(3,4,"EXP");number(7,4,b->exp);text(14,4,"Cash $");number(20,4,b->money);
     if(drop){text(3,6,"Found");text(9,6,battle_item(b));}
     if(level()>before||plvl||jlvl||olvl)
@@ -979,25 +990,27 @@ static void update(unsigned keys,unsigned edge){
         meter_update();
         if(mode!=FIGHT){raster_tick();return;}
         if((edge&MENU_KEY)||hide_ui){
-            if(edge){hide_ui^=1;clear();
-                if(!hide_ui)battle_ui("What will Ness do?",-1,0);}
+            if(edge){hide_ui^=1;
+                if(hide_ui)erase_battle_ui();else battle_ui("What will Ness do?",-1,0);}
         }else{
-        if((edge&DUEL)&&BATTLES[foe].layers[1].size){
-            stock^=1;battle_ui(stock?"Original    30 Hz each":"Enhanced    60 Hz each",-1,0);
-        }
+        /* Resolve simultaneous presses before drawing the command boxes.
+           The turn or cancel message supersedes the cursor prompt. */
+        if(edge&DUEL)stock^=1;
         if(edge&(UP|DOWN|LEFT|RIGHT)){
             if(edge&(UP|DOWN))action^=2;
             if(edge&(LEFT|RIGHT))action^=1;
-            battle_ui(poo_in_party()&&actor_turn==3?"What will Poo do?":
-                      jeff_in_party()&&actor_turn==2?"What will Jeff do?":
-                      paula_in_party()&&actor_turn==1?"What will Paula do?":"What will Ness do?",-1,0);++serial;
+            ++serial;
         }
         if(edge&OK){++serial;turn();}
         else if(edge&BACK){
             if((poo_in_party()&&actor_turn==3)||(jeff_in_party()&&actor_turn==2)||(paula_in_party()&&actor_turn==1)){
                 action=3;battle_ui("Share a snack?",-1,0);
             }else{action=3;battle_ui("Run from the fight?",-1,0);}
-        }
+        }else if(edge&(UP|DOWN|LEFT|RIGHT)){
+            battle_ui(poo_in_party()&&actor_turn==3?"What will Poo do?":
+                      jeff_in_party()&&actor_turn==2?"What will Jeff do?":
+                      paula_in_party()&&actor_turn==1?"What will Paula do?":"What will Ness do?",-1,0);
+        }else if(edge&DUEL)battle_ui(motion_label(),-1,0);
         }
     }else if(performance){
         if(performance>=40)threed_step();
@@ -1042,16 +1055,12 @@ static COLD void stone_screen(int which){
     int old=stock;stock=0;
     load_planes(stone_layers,0);
     stone_sprites(0);
-    raster_layer(stone_layers,waves,0,0);
-    raster_layer(stone_layers+1,waves+1,1,0);
+    raster_layers(stone_layers,0);
     if(reveal_pending)scene_reveal();
     cinematic=1;
     unsigned last=BTN(3);
     for(int t=0;t<312;t++){
-        if(t){
-            raster_layer(stone_layers,waves,0,0);
-            raster_layer(stone_layers+1,waves+1,1,0);
-        }
+        if(t)raster_layers(stone_layers,0);
         if(t&&t%15==0)stone_sprites(t);
         music((t&1)?3:4);
         publish(MENU,x,y);

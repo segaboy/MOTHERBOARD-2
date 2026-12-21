@@ -1,4 +1,8 @@
 /* The viewer uses the same setup, live simulation and mixer as combat. */
+static const char *motion_label(void){
+    if(!stock)return "Enhanced   /  60 Hz";
+    return BATTLES[foe].layers[1].size?"Original   /  30 Hz each":"Original   /  stepped";
+}
 static void viewer_erase(void){
     for(int j=1;j<6;j++){cell(2,j);for(int k=0;k<28;k++)VD=0;}
 }
@@ -6,8 +10,7 @@ static void viewer_title(void){
     legend=120;
     box(2,1,28,5);
     text(4,2,battle_name(&BATTLES[foe]));
-    text(4,4,BATTLES[foe].layers[1].size?
-        (stock?"Original   /  30 Hz each":"Enhanced   /  60 Hz each"):"Single layer   /   60 Hz");
+    text(4,4,motion_label());
     if(help){
         box(2,19,28,8);
         text(4,20,"Up  Compare sprite color");
@@ -32,7 +35,7 @@ static void viewer_tick(unsigned edge){
         show_actor^=1;
         if(show_actor)fight_sprites();else no_sprites();
     }else if(edge&DUEL){
-        if(BATTLES[foe].layers[1].size)stock^=1;
+        stock^=1;
         viewer_title();
     }else if(edge&MENU_KEY){
         help^=1;

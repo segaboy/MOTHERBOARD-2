@@ -1,5 +1,7 @@
 """Compare 180 contiguous, fully lit 60 Hz samples to independent reference data.
 
+The source-palette diagnostic preserves the original steps for these frozen
+digests. test_battle_motion.py checks the interpolated default separately.
 The reference uses the US cartridge and TheRunaway5/Phase-Distorter's native
 BattleBackground::advance at d6b5802b4e6fec5c1f3c6781e31037d299870e24.
 It starts from cold layer state with the first advance on even parity. The
@@ -92,5 +94,5 @@ if __name__ == '__main__':
         for index, ref in refs:
             name = f'{index:02d}-group-{ref[0]}'
             run(game, game/'boothush.exe', target/key, name, 4200, [],
-                video=60, dashboard=False, start_night=base+index)
+                video=60, dashboard=False, start_night=base+index, source_palette=True)
             check(target / key / name / 'run', ref)

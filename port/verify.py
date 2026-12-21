@@ -22,7 +22,8 @@ def controls(*args):
         ms,key,*length=p
         out.extend([(ms,key),(ms+(length[0] if length else 110),0)])
     return out
-def run(root,exe,target,name,ms,actions,battery=None,overlay=None,video=0,dashboard=True,start_night=False):
+def run(root,exe,target,name,ms,actions,battery=None,overlay=None,video=0,dashboard=True,start_night=False,
+        source_palette=False):
     out=target/name
     out.mkdir(parents=True,exist_ok=False)
     replay(out/'in.json',actions)
@@ -36,6 +37,7 @@ def run(root,exe,target,name,ms,actions,battery=None,overlay=None,video=0,dashbo
     if battery:args+=['--battery','pce.cd_work_ram_64k:0:256','--battery-file',target/battery]
     if overlay:args+=['--overlay','pce.cd_work_ram_64k:0:'+overlay]
     if start_night:args+=['--overlay',f'genesis.work_ram_64k:48:{int(start_night):02x}']
+    if source_palette:args+=['--overlay','genesis.work_ram_64k:56:01']
     if video:
         args+=['--video-fps',str(video),'--capture-seconds',str((ms+999)//1000)]
         if dashboard:args+=['--dashboard-frames',out/'panel']

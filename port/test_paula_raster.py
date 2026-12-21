@@ -181,7 +181,15 @@ def _sim_group(rom, group, alternating, ticks):
                 row_x = (base + w) & 255
                 row_y = (dy + 1 + ys) & 255
             sampled = L['img'][row_y[:, None], (row_x[:, None] + xs) & 255]
-            planes.append(o['cur_pal'][sampled])
+            # Build the expected RGB555 pens from the ROM at this absolute
+            # clock, independently of the guest's per-pen lookup table.
+            colors = o['cur_pal']
+            if L['delay'] and not alternating:
+                key, sub = divmod(clock, L['delay'])
+                source = L['palettes'][key % L['period']].astype(np.int32)
+                target = L['palettes'][(key + 1) % L['period']].astype(np.int32)
+                colors = source + ((target-source)*sub + L['delay']//2) // L['delay']
+            planes.append(colors[sampled])
             opaque.append(sampled != 0)
 
         if dual:

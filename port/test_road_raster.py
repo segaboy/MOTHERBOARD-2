@@ -38,7 +38,7 @@ def test(game, output):
     for entry, group, ticks, first, expected in REFERENCES:
         name = f'group-{group}-mode-{entry}'
         run(game, game/'boothush.exe', output, name, ticks*1000//60 + 1200, [],
-            video=60, dashboard=False, start_night=entry)
+            video=60, dashboard=False, start_night=entry, source_palette=True)
         folder = output/name/'run'
         video = json.loads((folder/'run_manifest.json').read_bytes())['video']
         assert video['capture_fps'] == 60 and not video['dropped_frames']

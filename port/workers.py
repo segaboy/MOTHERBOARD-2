@@ -301,14 +301,18 @@ class _Program:
         return bytes(self.code)
 
 
-def _opening_pages():
-    """HuC6280 opening jobs. $0C00..0FFF code, $1000..13FF exchange,
+def _video_pages():
+    """HuC6280 video jobs. $0C00..0FFF code, $1000..13FF exchange,
     $1400/1500 the low/high halves of one normalized card envelope.
     The field's waveform, effects and story pages remain resident.
     """
     p = _Program(0xc00)
     put = p.put
     a, b = 0x30, 0x31
+    put(0xc9, 6)                                  # Battle scanlines
+    p.jump(0xd0, 'opening', True)
+    p.jump(0x4c, 'raster')
+    p.label('opening')
     put(0xc9, 5)                                  # Title RGB
     p.jump(0xf0, 'title', True)
     put(0xc9, 1)
@@ -394,6 +398,37 @@ def _opening_pages():
     # remainder comparison staggers the transitions by half a quantizer.
     put(0xa5, lo, 0xc5, half, 0xa5, hi, 0xe9, 0,
         0xa5, a, 0xe9, 0, 0x49, 255, 0x85, b, 0x60)
+
+    p.label('raster')
+    # MAWR is a word address. Write X then Y through VWR to emit one
+    # little-endian coordinate pair for every visible row at $F800.
+    x0, y0, phase, step_lo, step_hi, style, frac = range(0x2b, 0x32)
+    put(0xa9, 0, 0x8d, 0, 0xe0, 0x8d, 2, 0xe0, 0x85, frac)
+    put(0xa9, 0x7c, 0x8d, 3, 0xe0, 0xa9, 2, 0x8d, 0, 0xe0)
+    put(0xa6, phase, 0xa0, 0, 0xa5, style, 0xc9, 3)
+    p.jump(0xf0, 'vertical', True)
+    put(0xc9, 2)
+    p.jump(0xf0, 'alternate', True)
+    put(0xc9, 4)
+    p.jump(0xf0, 'alternate', True)
+    # X indexes the 256 signed samples cached at $1000. Carry from the
+    # fractional step advances X, including frequencies below one pixel.
+    for label in ('horizontal', 'vertical', 'alternate'):
+        p.label(label)
+        for row in range(2 if label == 'alternate' else 1):
+            put(0xa5, x0)
+            if row:
+                put(0x38, 0xfd, 0, 0x10)              # Odd alternating row: X0 - wave
+            elif label != 'vertical':
+                put(0x18, 0x7d, 0, 0x10)              # X0 + wave
+            put(0x8d, 2, 0xe0, 0x98, 0x18, 0x65, y0)  # STA VWR, TYA + Y origin
+            if label == 'vertical':
+                put(0x18, 0x7d, 0, 0x10)
+            put(0x8d, 3, 0xe0, 0xc8)                   # Commit Y, INY
+            put(0xa5, frac, 0x18, 0x65, step_lo, 0x85, frac, 0x8a, 0x65, step_hi, 0xaa)
+        put(0xc0, 224)
+        p.jump(0xd0, label, True)
+        put(0x60)
     code = p.finish({})
     assert len(code) <= 1024
     pages = {12+i//256: code[i:i+256] for i in range(0,len(code),256)}
@@ -435,7 +470,7 @@ def pce(score_pages=None):
     put(0xAD, 0, 0xE9, 0xC5, tag)                 # LDA $E900 / CMP tag
     p.jump(0xF0, "poll", True)
     put(0x85, tag)
-    # Opening work uses its own request, before the ordinary frame tag.
+    # Video work uses its own request, before the ordinary frame tag.
     # Do not consume a score tick or acknowledge work before it is done.
     put(0xa5, 0x2a)
     p.jump(0xf0, 'scroll', True)
@@ -662,7 +697,7 @@ def pce(score_pages=None):
     # Restore the original soft tone for the dedicated story scores.
     from math import sin, tau
     pages[11] = bytes(round(16+15*(sin(i*tau/32)+.30*sin(3*i*tau/32))) for i in range(32))
-    return p.finish(pages | _opening_pages() | _pad_tables())
+    return p.finish(pages | _video_pages() | _pad_tables())
 
 
 def z80(score_pages=None):

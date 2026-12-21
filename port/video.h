@@ -113,7 +113,13 @@ static COLD void box(int x,int y,int w,int h){
     for(int j=0;j<h;j++){
         cell(x,y+j);
         int a=UI+1+((!j)?0:(j==h-1?6:3));
-        VD=a;for(int k=2;k<w;k++)VD=a+1;
+        VD=a;
+        /* A four-member battle redraws 15 rows on a command tick.
+           Stream the 28 interior cells without a branch per tile. */
+        if(w==30){
+            __asm__ volatile(".rept 28\n move.w %0,(%1)\n .endr"
+                             :: "d"((u16)(a+1)),"a"(&VD) : "memory","cc");
+        }else for(int k=2;k<w;k++)VD=a+1;
         VD=a+2;
     }
 }
@@ -336,6 +342,12 @@ static void point(int dir,int distance,int *x,int *y){
 }
 static u32 frames;
 static u8 tag,serial;
+/* The private work tag is distinct from both adjacent frame tags,
+ * including wraparound. A video job never consumes an audio tick. */
+static void video_request(unsigned job){
+    PCERAM(0x2a)=job;
+    B(0x400065)=tag^128;
+}
 static int pcm_publication(int state);
 static void score_tick(int state);
 static void publish(int state,int x,int y){

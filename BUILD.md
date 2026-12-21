@@ -95,8 +95,8 @@ verify and test that closed archive headlessly:
 
 ~~~powershell
 python -B tools/game.py doctor
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.11.bhc'
-python -B tools/game.py pack game --output $cart --build 11 --channel dev
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.12.bhc'
+python -B tools/game.py pack game --output $cart --build 12 --channel dev
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ~~~
@@ -134,6 +134,7 @@ python -B port/test_sprite_depth.py game $rom checks/sprites
 python -B port/test_sprite_opening.py game $rom measurements checks/sprite-opening
 python -B port/test_gallery.py game $rom checks/gallery
 python -B port/test_raster.py game checks/raster
+python -B port/test_battle_motion.py game checks/battle-motion
 python -B port/test_giant.py game checks/giant
 python -B port/test_station.py game checks/station
 python -B port/test_highway.py game checks/highway
@@ -360,14 +361,20 @@ about the game-specific effect definitions. The Genesis handles sprite
 positions, priority and the command plane. Marked sprites also use the
 paired color path described above.
 
-The battle importer translates thirty-one encounters into the two tile formats.
-The main 68000 runs the velocity and acceleration tracks in wrapping 8.8
-arithmetic, steps the original signed sine table using 8.8 fixed-point row phase
-stepping (supporting fractional frequencies such as Mr. Carpainter's layer 278)
-and rotates palettes at their source delays. All supported distortions have
-constant amplitude and frequency. The importer rejects unsupported programs. In
-the original setting, hold only the distorted axis of the skipped layer. Both
-clocks and palettes keep running.
+The importer translates 55 encounters into the two tile formats. The 68000
+runs the velocity and acceleration tracks in wrapping 8.8 arithmetic. It sends
+the primary wave to HuC6280 RAM at `$1000` once per scene. Each tick, video
+job 6 streams 224 pairs to the VDC at word address `$7C00` while the 68000
+writes the Genesis table. Both use 8.8 row phase, including fractional
+frequencies. The guest waits for both tables before publication.
+
+Each animated pen indexes a shared ramp of paired VCE and CRAM words.
+The importer rounds each RGB555 channel once before splitting it between
+chips. Subticks sample between successive keys, including wraparound, and
+the original key times never move. Original mode holds each key and
+alternates the distorted axis in two-layer scenes. Sound Stone retains its
+original palette steps. Work RAM byte 56 set to 1 forces stepped colors
+independently of distortion for the frozen source comparisons.
 
 The raster regression uses independent SHA-256 sequences from the pinned
 Phase Distorter C++ layer sampler. It compares 180 consecutive 320 by 240
@@ -379,8 +386,9 @@ windows, enemy sprites, scanlines and video compression. A diagnostic
 value of 10 through 19 at work RAM byte 48 selects a clean viewer scene.
 Add 10 to select alternating mode. Normal launcher values are 3 for Giant
 Step, 4 for the battle viewer, 5 for the sprite viewer, 6 for the road
-and 7 for Twoson, 8 for Happy-Happy, 9 for Lilliput Steps & Threed and 30 for Saturn Valley & Master Belch. For the full 31-encounter roster use 80 + index for enhanced or
-120 + index for alternating. The older 10..29 and 40..79 ranges remain unchanged.
+and 7 for Twoson, 8 for Happy-Happy, 9 for Lilliput Steps & Threed and 30 for Saturn Valley & Master Belch. For indices 0 through 39 use 80 + index for Enhanced or
+120 + index for Original. For indices 40 through 54 use 160 or 200 plus
+the index minus 40, respectively. The older 10..29 and 40..79 ranges remain unchanged.
 
 ### Onett police station and Twoson
 
@@ -401,8 +409,8 @@ The prior 230 bytes and the opening names at 240 retain their layout.
 The 192 KiB Super System RAM holds the Happy-Happy / Paula chapter bank
 (`paula.bin`: 80 actor poses with paired tones plus 33 decoded US ROM scripts)
 through offset 0x1efff, night palettes at 0x1f000 and the zone table at 0x2b000.
-Battle metadata, raster and sprite data (`battle.bin`, 31 encounters) live in cartridge
-ROM at `0x620000` (68000 `0xf20000`). The Lilliput Steps, Chaos Theater and Threed bank
+Battle metadata, raster and sprite data (`battle.bin`, 55 encounters) live in cartridge
+ROM at `0x620000` (68000 `0xf20000`), below the soundtrack at `0x6c0000`. The Lilliput Steps, Chaos Theater and Threed bank
 (`threed.bin`, including decoded Sound Stone melodies #1–#3, linked multi-piece Tour Bus
 poses, patrols, Boogey Tent actors and 20 US ROM scripts) lives at `0x1c8000` (68000 `0x7e8000`),
 and the Jeff / Saturn Valley / Belch's Base / Milky Well bank (`saturn.bin`) lives at `0x0b8000` (`0x6d8000`).

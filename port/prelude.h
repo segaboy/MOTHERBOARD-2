@@ -9,15 +9,8 @@ static unsigned pre_buttons(void){
     unsigned edge=k&~prev;prev=k;
     return edge;
 }
-/* Send a separate work tag on the existing 68000-to-HuC6280 bridge.
- * It differs from both the last frame and the next, even at wraparound.
- * The worker clears the command after committing its response. */
-static void pre_request(unsigned job){
-    PCERAM(0x2a)=job;
-    B(0x400065)=tag^128;
-}
 static COLD void pre_job(unsigned job){
-    pre_request(job);
+    video_request(job);
     while(PCERAM(0x2a)){}
 }
 static COLD void pre_ramp(unsigned kind,unsigned x,unsigned n){
@@ -41,7 +34,7 @@ static COLD void pre_inks(const u16 *keys,int move){
         __asm__ volatile (".rept 48\n move.b (%0)+,(%1)+\n .endr"
                           : "+&a"(ink), "+&a"(dst) :: "memory","cc");
     }
-    pre_request(5);
+    video_request(5);
     if(move>=0)pre_letters(move);
     while(PCERAM(0x2a)){}
     for(int i=0;i<6;i++){

@@ -4,7 +4,7 @@ Adapted from TheRunaway5/Phase-Distorter (2026, MIT), cpp/src/native/
 battle/{enemy_resources,encounter_resources}.cpp, battle_combatants.cpp,
 battle_background.cpp, battle_background_scene.cpp and battle/actions/
 {physical,dispatch,rules}.cpp. See the accompanying
-LICENSE-Phase-Distorter.txt. The 68000 computes both scanline tables every tick.
+LICENSE-Phase-Distorter.txt. The HuC6280 and 68000 each drive one plane.
 """
 
 import hashlib
@@ -151,7 +151,7 @@ def _split(rgb, md):
     return (g<<6)|(r<<3)|b, (bb<<9)|(gg<<5)|(rr<<1)
 
 
-def _palette(c, pal, md):
+def _palette(c, pal, md, ramp_index):
     import math
     style,lo,hi,lo2,hi2,delay = c[3:9]
     if style not in (0,1,2,3) or (style!=2 and (lo2 or hi2)):
@@ -167,7 +167,7 @@ def _palette(c, pal, md):
     else:
         period = 2*count
     n = 1 << c[2]
-    data = bytearray()
+    keys = []
     for step in range(period):
         colors = list(pal[:n])
         if delay and style:
@@ -181,8 +181,14 @@ def _palette(c, pal, md):
                     k = (i-step if style==1 else i+step)%period
                     if k >= count: k=period-1-k
                     colors[lo+i]=pal[lo+k]
-        vce,cram = zip(*(_split(v,md) for v in colors))
-        data += struct.pack('>'+str(n*2)+'H',*vce,*cram)
+        keys.append(colors)
+    # A rotation repeatedly visits the same pairs of pens. Store one
+    # offset per pen, sharing ramps across phases and battle scenes.
+    span = delay or 1
+    data = bytearray()
+    for now, following in zip(keys, keys[1:] + keys[:1]):
+        for a, b in zip(now, following):
+            data.extend(struct.pack('>H', ramp_index(a, b, span, md)))
     return data,period
 
 
@@ -238,6 +244,21 @@ def export(rom, output_header_path):
         return offsets[block]
     def seq(items):
         return '{'+','.join(map(str,items))+'}'
+    ramps = bytearray()
+    starts = {}
+    def ramp_index(a, b, span, md):
+        key = (a, b, span, md)
+        if key not in starts:
+            starts[key] = len(ramps) // 4
+            # Interpolate before splitting each RGB555 pen between the
+            # two chips. The next key lands on its exact original tick.
+            for t in range(span):
+                color = 0
+                for shift in (0, 5, 10):
+                    x, y = (a >> shift) & 31, (b >> shift) & 31
+                    color |= ((x*(span-t) + y*t + span//2) // span) << shift
+                ramps.extend(struct.pack('>HH', *_split(color, md)))
+        return starts[key]
     def layer_raw(number,md):
         if not number:
             return (0,0,0,0, 0,0,0,0,0,0,0,0, 0,0, ((0,0,0,0,0),(0,0,0,0,0)))
@@ -245,7 +266,7 @@ def export(rom, output_header_path):
         if max(field)>=(1<<c[2]):raise ValueError('Unexpected tile bank')
         image=_art(field,md)
         if len(image)>(0x7800 if md else 0xa100):raise ValueError('Out of tile space')
-        palette,steps=_palette(c,colors,md)
+        palette,steps=_palette(c,colors,md,ramp_index)
         d=rom[0xaf708+c[13]*17:0xaf719+c[13]*17]
         if any(d[i] for i in (5,*range(8,14),15,16)) or any(c[14:]):
             raise ValueError('Dynamic distortion program needs an extended decoder')
@@ -310,12 +331,14 @@ def export(rom, output_header_path):
     bank=store(pixels)
     tone_bank=store(tones)
     colors=seq(seq(row) for row in inks)
-    if len(data)>0xe0000: raise ValueError('Battle data exceeds 896 KiB ROM bank')
+    ramp_bank=store(ramps)
+    if len(data)>0xa0000: raise ValueError('Battle data overlaps the soundtrack bank')
     header = """/* Generated from the US cartridge. Offsets are relative to BATTLE_BASE. */
 #ifndef PHASE_BATTLE_H
 #define PHASE_BATTLE_H
 #include <stdint.h>
 #define BATTLE_COUNT %d
+#define BATTLE_RAMPS ((const uint16_t *)(BATTLE_BASE + %dUL))
 typedef struct {
     uint16_t duration;
     int16_t vx,vy,ax,ay;
@@ -365,6 +388,6 @@ static inline int battle_dodge(unsigned attacker_speed, unsigned target_speed,
     return roll + attacker_speed < 2u * target_speed;
 }
 #endif
-""" % (len(_GROUPS),stone,positions,bank,tone_bank,colors)
+""" % (len(_GROUPS),ramp_bank,stone,positions,bank,tone_bank,colors)
     Path(output_header_path).write_text(header, encoding='ascii')
     return bytes(data)

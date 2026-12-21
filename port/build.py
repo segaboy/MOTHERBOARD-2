@@ -38,7 +38,7 @@ def generate(rompath,stage):
     growth=struct.unpack_from('<20I',rom,0x158f49+4)
     (stage/'growth.h').write_text('static const uint32_t xp_table[20]={'+','.join(map(str,growth))+'};\n')
     print('World, cast, text, battle, night cast and script bytes:',len(a),len(c),len(d),len(b),len(n),len(t))
-    assert len(a)<=0x1a0000 and len(c)<=0x24000 and len(d)<=0x1c000 and len(b)<=0xe0000
+    assert len(a)<=0x1a0000 and len(c)<=0x24000 and len(d)<=0x1c000 and len(b)<=0xa0000
     assert len(n)<=0x10000 and len(t)<=0x10000
     (stage/'battle.bin').write_bytes(b)
     (stage/'field.bin').write_bytes(a.ljust(0x1a0000,b'\0')+c.ljust(0x24000,b'\0')+

@@ -3,7 +3,7 @@
  * Phase Distorter BattleBackground::advance and ::sample routines. */
 typedef struct {
     u16 x,y,vx,vy,remaining,wave_left;
-    u8 track,phase,pal,left,old_phase,old_base;
+    u8 track,phase,pal,subtick,old_phase,old_base;
 } Oscillator;
 static Oscillator waves[2];
 static int raster_live,viewer,stock,hide_ui,show_actor,legend,help;
@@ -36,9 +36,15 @@ static void load_planes(const Raster *layers,u16 clip){
         if(!r->size)continue;
         Oscillator *o=waves+i;
         o->x=o->y=o->vx=o->vy=o->track=o->pal=o->old_phase=o->old_base=0;
-        o->phase=r->speed;o->remaining=1;o->left=1;o->wave_left=r->wave_duration;
+        o->phase=r->speed;o->remaining=1;o->subtick=0;o->wave_left=r->wave_duration;
         const u32 *art=(const u32 *)(BATTLE_BASE+r->art);
-        if(i==0)copy32((volatile u32 *)0x220000,art,r->size>>2);
+        if(i==0){
+            copy32((volatile u32 *)0x220000,art,r->size>>2);
+            /* The HuC6280 reuses the title's exchange page during battle.
+             * Copy the signed waveform once, through the byte-only bridge. */
+            const u8 *wave=(const u8 *)(BATTLE_BASE+r->wave);
+            for(int j=0;j<256;j++)PCERAM(0x1000+j)=wave[j];
+        }
         else{
             vram(0xa000);putdata(art,512);
             vram(384*32);putdata(art+512,(r->size-2048)>>2);
@@ -96,13 +102,23 @@ static void raster_end(void){
     for(int i=16;i<64;i++)CACHE[i]=0;
 }
 static void raster_layer(const Raster *r,Oscillator *o,int second,int dual){
-    if(o->left&&!--o->left){
+    /* Stock mode, Sound Stone and the reference capture switch use
+       the same clock but hold the original pen until the next key. */
+    if(!o->subtick||r->delay){
         unsigned n=r->pens;
-        const u16 *colors=(const u16 *)(BATTLE_BASE+r->colors)+o->pal*(n*2);
-        palette(second*16,colors,n);
-        cram_write(second*16,colors+n,n);
-        if(++o->pal>=r->period)o->pal=0;
-        o->left=r->delay;
+        unsigned t=stock||r==stone_layers+second||INFO(56)?0:o->subtick;
+        const u16 *keys=(const u16 *)(BATTLE_BASE+r->colors)+o->pal*n;
+        VCE(2)=second*16;VCE(3)=0;
+        VC=0xc000|(second<<5);VC=0;
+        for(unsigned i=0;i<n;i++){
+            const u16 *pair=BATTLE_RAMPS+2*(keys[i]+t);
+            u16 v=pair[0];
+            VCE(4)=v;VCE(5)=v>>8;VD=pair[1];
+        }
+        if(++o->subtick==r->delay){
+            o->subtick=0;
+            if(++o->pal>=r->period)o->pal=0;
+        }
     }
     if(o->remaining&&!--o->remaining){
         o->track=(o->track^1)&r->paired;
@@ -132,49 +148,49 @@ static void raster_layer(const Raster *r,Oscillator *o,int second,int dual){
     o->old_phase=phase;o->old_base=base;
     const signed char *wave=(const signed char *)(BATTLE_BASE+r->wave);
     u16 inc=r->frequency;
+    if(!second){
+        /* The first layer always updates on the first tick. The HuC6280
+         * streams its rows through VWR while we prepare Genesis plane B. */
+        PCERAM(0x2b)=vertical?dx:base;
+        PCERAM(0x2c)=(vertical?base:dy)+1;
+        PCERAM(0x2d)=phase;
+        PCERAM(0x2e)=inc;PCERAM(0x2f)=inc>>8;
+        PCERAM(0x30)=r->style;
+        video_request(6);
+        return;
+    }
     u16 p16=(u16)(phase<<8);
-    volatile u16 *dest=(volatile u16 *)0x22f800;
-    if(second)vram(0xf800);
+    vram(0xf800);
     /* Keep the sign and the wrap of the source even at -1. Both
        outputs have one coordinate in each byte, but opposite endian.
        Use 8.8 phase stepping to match the US 65816 HDMA loop at C0:ACC2. */
-    if(second){
-        unsigned sy=(dy+1)<<8;
-        u16 step=flat?0:inc;
-        if(flat)p16=0;
-        if(vertical){
-            unsigned pos=((base+1)<<8)|dx;
-            for(unsigned y=0;y<224;y++,pos+=256,p16+=step)
-                VD=pos+(int)wave[p16>>8]*256;
-        }else if(flip){
-            for(unsigned y=0;y<112;y++){
-                int w=wave[p16>>8];p16+=step;
-                VD=sy|((base+w)&255);sy+=256;
-                w=wave[p16>>8];p16+=step;
-                VD=sy|((base-w)&255);sy+=256;
-            }
-        }else{
-            for(unsigned y=0;y<224;y++,sy+=256,p16+=step)
-                VD=sy|((base+wave[p16>>8])&255);
-        }
-    }else if(vertical){
-        unsigned pos=base+1;
-        for(unsigned y=0;y<224;y++,pos++,p16+=inc)
-            *dest++=(dx<<8)|((pos+wave[p16>>8])&255);
-    }else{
-        unsigned pos=dy+1;
+    unsigned sy=(dy+1)<<8;
+    u16 step=flat?0:inc;
+    if(flat)p16=0;
+    if(vertical){
+        unsigned pos=((base+1)<<8)|dx;
+        for(unsigned y=0;y<224;y++,pos+=256,p16+=step)
+            VD=pos+(int)wave[p16>>8]*256;
+    }else if(flip){
         for(unsigned y=0;y<112;y++){
-            int w=wave[p16>>8];p16+=inc;
-            *dest++=((base+w)<<8)|(pos++&255);
-            w=wave[p16>>8];p16+=inc;
-            *dest++=((base+(flip?-w:w))<<8)|(pos++&255);
+            int w=wave[p16>>8];p16+=step;
+            VD=sy|((base+w)&255);sy+=256;
+            w=wave[p16>>8];p16+=step;
+            VD=sy|((base-w)&255);sy+=256;
         }
+    }else{
+        for(unsigned y=0;y<224;y++,sy+=256,p16+=step)
+            VD=sy|((base+wave[p16>>8])&255);
     }
+}
+static void raster_layers(const Raster *r,int dual){
+    raster_layer(r,waves,0,dual);
+    if(r[1].size)raster_layer(r+1,waves+1,1,dual);
+    while(PCERAM(0x2a)){} /* Both origin tables must precede publication. */
 }
 static void raster_tick(void){
     const Raster *r=BATTLES[foe].layers;
-    raster_layer(r,waves,0,r[1].size!=0);
-    if(r[1].size)raster_layer(r+1,waves+1,1,1);
+    raster_layers(r,r[1].size!=0);
     INFO(19)=foe;W(0x100014)=raster_clock;INFO(22)=stock;INFO(23)=viewer;
     ++raster_clock;
 }

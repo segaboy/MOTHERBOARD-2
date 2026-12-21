@@ -47,10 +47,13 @@ def compare(rom, sid, trace):
             hz = ((high & 7)*256 + low)*53267.04 / 2**(20 - (high >> 3))
             keys.append((ns*1e-9, 69 + 12*log2(hz / 440)))
     assert 20 <= len(keys) <= len(notes), (sid, len(keys))
-    # Align the start of the board's first audible frame. Each later
-    # attack must stay within one musical tag of its original interval.
+    # Field loading can straddle a display boundary. Align to the first
+    # actual music request and keep checking all later note intervals.
+    with trace.open(encoding='utf-8') as fh:
+        request = next(row['time_ns'] for row in map(json.loads, fh)
+                       if row['op'] == 'm68k_to_z80_cmd') * 1e-9
     start = keys[0][0] - notes[0].start
-    assert .11 < start < .20, (sid, start)
+    assert .11 < request < .20 + 1/60 and abs(start-request) < 1/60, (sid, request, start)
     timing = max(abs(t-start-e.start) for (t, _), e in zip(keys, notes))
     cents = max(abs(p-e.pitch)*100 for (_, p), e in zip(keys, notes))
     assert timing <= 1/30 and cents < 30, (sid, timing, cents)
@@ -58,7 +61,7 @@ def compare(rom, sid, trace):
           f'{timing*1000:.1f} ms and {cents:.1f} cents.')
 
 
-def battle_pitch(trace):
+def battle_pitch(trace, probe):
     """Measure both halves of the lead and the low answer in the first fill."""
     fm, wave, answer = [], [], []
     high = channel = low = period = 0
@@ -72,7 +75,7 @@ def battle_pitch(trace):
     with trace.open(encoding='utf-8') as stream:
         for row in map(json.loads, stream):
             ns = row['time_ns']
-            if ns >= 5_100_000_000:
+            if ns >= 160_000_000:
                 break
             if row['op'] != 'wave_psg_write':
                 continue
@@ -85,15 +88,26 @@ def battle_pitch(trace):
                 elif addr == 0xe803:
                     period = low + (v << 8)
                 elif addr == 0xe804 and v & 31:
-                    if ns < 160_000_000:
-                        wave.append(111860 / period)
-                    elif ns > 4_940_000_000:
-                        answer.append(111860 / period)
+                    wave.append(111860 / period)
+    # The VDC worker's 224 rows per tick fill the 65,536-event trace
+    # before the reply at 5 s. Sample the HuC6280's acknowledged channel
+    # 3 periods and gates on each musical tick, including the note-off.
+    for tick in range(284, 291, 2):
+        # This viewer entry spends 14 frames loading. Stop just before
+        # the boundary following the requested raster tick.
+        ms = ((tick + 15) * 1_000_000 // 60 - 100) // 1000
+        work, _, ram = probe(f'dog-{tick}', 40, ms, voice=True)
+        assert int.from_bytes(work[20:22], 'big') == tick and work[5] == ram[0x26]
+        if tick == 290:
+            assert not ram[0x4b] & 31
+        else:
+            assert ram[0x4b] & 0x80 and ram[0x4b] & 31
+            answer.append(111860 / (ram[0x43] + (ram[0x5b] << 8)))
     # The two chips resolve the intermediate pitch at different precision.
     for line in (fm, wave):
         assert len(line) == 3 and 245 < line[0] < 250, line
         assert line[0] < line[1] < line[2] and 260 < line[2] < 263, line
-    assert len(answer) == 3 and all(102 < f < 112 for f in answer), answer
+    assert 102 < answer[0] < answer[1] < answer[2] < 112, answer
     print(f'PASS - Runaway Dog lead {fm[0]:.1f} to {fm[-1]:.1f} Hz on FM, '
           f'{wave[0]:.1f} to {wave[-1]:.1f} Hz on PSG, low answer {answer[-1]:.1f} Hz.')
 
@@ -105,16 +119,24 @@ def battle_dac(name, trace):
     active = False
     last = None
     gaps = []
+    first_hit = None
     for ns, reg, data in writes(trace):
         if reg == 0x2b:
             active = bool(data & 0x80)
             if not active:
+                if last is not None and first_hit is None:
+                    first_hit = len(gaps) + 1
                 last = None
         elif reg == 0x2a and active:
             if last is not None:
                 gaps.append(ns-last)
             last = ns
-    assert len(gaps) > 1000, (name, len(gaps))
+    if name == 'frank':
+        # Frank's hits are 1.4 s apart. Only one fits in the VDC-heavy
+        # trace. Require its full 698 samples and a subsequent DAC stop.
+        assert first_hit == 698, (name, first_hit)
+    else:
+        assert len(gaps) > 1000, (name, len(gaps))
     assert max(gaps) < 2_000_000, (name, max(gaps))
     print(f'PASS - {name}, longest active DAC gap {max(gaps)/1000:.1f} us.')
 
@@ -123,7 +145,7 @@ def check(game, rom, out):
     out.mkdir(parents=True, exist_ok=False)
     exe = game / ('boothush.exe' if sys.platform == 'win32' else 'boothush')
 
-    def play(name, entry, ms, keys=(), save=None, menu=False):
+    def play(name, entry, ms, keys=(), save=None, menu=False, voice=False):
         args = [exe, '--machine', 'custom', '--strict-full',
                 '--board', game/'Phase-Distorter.bhm', '--images', game/'images.json',
                 '--coalesce-polls', '--warp-idle', '--idle-labels', game/'dashboard.json',
@@ -132,6 +154,8 @@ def check(game, rom, out):
                 '--evidence', out/name, '--inspect-bank', 'genesis.work_ram_64k:0:56',
                 '--inspect-bank', 'genesis.z80_sram_8k:8128:10',
                 '--overlay', f'genesis.work_ram_64k:48:{entry:02x}']
+        if voice:
+            args += ['--inspect-bank', 'pce.ram_8k:0:96']
         if save:
             args += ['--overlay', 'pce.cd_work_ram_64k:0:'+save.hex()]
         if menu:
@@ -171,7 +195,7 @@ def check(game, rom, out):
         if name in ('dog', 'frank'):
             battle_dac(name, out/name/'trace.jsonl')
         if name == 'dog':
-            battle_pitch(out/name/'trace.jsonl')
+            battle_pitch(out/name/'trace.jsonl', play)
     print('PASS - six field mixes and three battles, FM and wavetable active, no clipping.')
 
     shark = [*taps(800, F, BACK), (2200, F)]

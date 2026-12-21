@@ -54,9 +54,9 @@ an existing Town Map save.
 ## Compare the battle motion
 
 - **Battle-Viewer.cmd** starts with Starman Junior and runs the same background code as combat. **Left / Right** cycle fifty-five encounters (through Ness's Nightmare and Giygas!). **F** adds or removes the enemies.
-- **R** switches between alternating and simultaneous distortion updates on Starman Junior, Titanic Ant, Frank, Frankystein Mark II, Cop, Captain Strong, Everdred, Insane Cultist, Mondo Mole, Boogey Tent, Foppy, Slimy Little Pile, Master Belch, Trillionage Sprout, Robo-pump, Shrooom!, Plague Rat of Doom, Kraken, Master Barf, Thunder and Storm, Electro Specter and Carbon Dog. Watch the interlaced bubbling layers on Master Belch, Slimy Little Pile and Master Barf, Kraken's ocean surge, or Electro Specter and Carbon Dog's dual-layer sanctuary boss backdrops. The switch keeps both effects moving at their original speed. Each label disappears after two seconds.
-- **E** shows or hides help in the viewer. In a real fight, **E** hides the command windows until the next button press. **R** also switches cadence in dual-layer fights.
-- The six single-layer scenes already update their distortion every tick. Their palette timing, alternation of odd rows, vertical warp and letterbox windows come from their respective cartridge records.
+- **R** compares Enhanced and Original in combat or the viewer. Try **Starman** to see the contrast between smooth and stepped colors. Each cycle lasts 112 ticks. **Starman Junior** and **Kraken** also show the difference between simultaneous and alternating distortion updates.
+- **E** shows or hides help in the viewer. In a fight, **E** hides the command windows until the next button press.
+- The scroll and palette clocks keep running when you switch. Uniform stretches, including the solid field in **Skelpion**, can look still while the wave continues.
 - These scenes contain moving stripes, spinning shapes and changing colors. The reduced-flash opening option does not suppress battle motion.
 
 ## Play
@@ -225,11 +225,11 @@ The picture uses all 256 columns and 224 lines of the game. BootHush maps them d
 
 The TurboGrafx-16 draws the main background. The Genesis draws the second
 one on Plane B and keeps the enemies and windows separate. On each 60 Hz
-tick the 68000 uses the cartridge's waveform and scroll programs to build
-224 row origins per layer. The original schedule alternated which of the
-two distortion tables was published. The enhanced setting publishes both
-each tick, preserving the scroll speeds, palette clocks and RGB555 half-add
-rule. The screen updates at 60 Hz in both modes.
+tick the HuC6280 writes 224 row positions to the VDC while the 68000
+builds the second table for the Genesis. Enhanced mode fills in colors
+between palette keys and publishes both tables every tick. Original mode
+holds each key and alternates the distortion updates on two-layer scenes.
+Both modes preserve the scroll speeds, palette clocks and RGB555 half-add rule.
 
 The custom BootHush mixer combines three high bits from one chip's palette
 with two low bits from the other for each background channel. That restores
