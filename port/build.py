@@ -66,7 +66,7 @@ def compile_guest(stage, tools):
     symbols={r[2]:int(r[0],16) for r in (l.split() for l in table.splitlines()) if len(r)==3}
     labels=json.loads((stage/'dashboard.json').read_text())
     labels['genesis.cpu_m68000'].update(idle_begin=symbols['idle_begin'],idle_end=symbols['idle_end'])
-    for cpu,path,needle,base in [('pce.cpu_huc6280','huc6280.bin','ad00e9c526f0f9',512),
+    for cpu,path,needle,base in [('pce.cpu_huc6280','huc6280.bin','ad00e9c505f0f9',512),
                                    ('genesis.cpu_z80a','z80.bin','3af81f473a0060b8ca',0)]:
         code=(stage/path).read_bytes()
         begin=base+code.index(bytes.fromhex(needle))

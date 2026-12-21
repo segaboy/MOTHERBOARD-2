@@ -41,7 +41,7 @@ def install(bh, base, out, *, rompath=None):
                           'FILES','NAMING','ONETT','METEOR','DEMO'])}
     for i,(key,sys,name,role,reply) in enumerate([
         (cpu,'GEN','68000','World / raster',''),
-        ('pce.cpu_huc6280','TG16','HuC6280','Scroll / wave','pce.ram_8k:0x26:1'),
+        ('pce.cpu_huc6280','TG16','HuC6280','Inks / scroll / PSG','pce.ram_8k:0x26:1'),
         ('genesis.cpu_z80a','GEN','Z80A','DAC / FM / FX','genesis.z80_sram_8k:0x1ff8:1')]):
         labels[key]=dict(system=sys,name=name,role=role,priority=9-i)
         if reply: labels[key].update(request='genesis.work_ram_64k:5:1',reply=reply,depends='68000')

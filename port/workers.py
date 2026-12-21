@@ -301,6 +301,111 @@ class _Program:
         return bytes(self.code)
 
 
+def _opening_pages():
+    """HuC6280 opening jobs. $0C00..0FFF code, $1000..13FF exchange,
+    $1400/1500 the low/high halves of one normalized card envelope.
+    The field's waveform, effects and story pages remain resident.
+    """
+    p = _Program(0xc00)
+    put = p.put
+    a, b = 0x30, 0x31
+    put(0xc9, 5)                                  # Title RGB
+    p.jump(0xf0, 'title', True)
+    put(0xc9, 1)
+    p.jump(0xf0, 'card', True)
+    p.jump(0x4c, 'ramp')
+    p.label('card')
+    # Multiply both peak gains by this frame's unsigned Q0.16 ease.
+    # The 24-bit product is rounded just once, before DAC submission.
+    put(0xa6, 0x2d, 0xa0, 1)                       # X envelope tick, Y layer
+    p.label('scale')
+    put(0xb9, 0x2b, 0, 0x85, 0x32)                 # multiplier
+    put(0xa9, 0, 0x85, 0x33, 0x85, 0x34)
+    put(0xa9, 8, 0x85, 0x35)
+    p.label('product')
+    put(0x46, 0x32)                               # LSR gain
+    p.jump(0x90, 'shift', True)
+    put(0x18, 0xa5, 0x33, 0x7d, 0, 0x14, 0x85, 0x33,
+        0xa5, 0x34, 0x7d, 0, 0x15, 0x85, 0x34)
+    p.label('shift')
+    put(0x66, 0x34, 0x66, 0x33, 0xc6, 0x35)
+    p.jump(0xd0, 'product', True)
+    put(0x06, 0x33, 0xa5, 0x34, 0x69, 0, 0x99, a, 0, 0x88)
+    p.jump(0x10, 'scale', True)
+    put(0x60)
+
+    p.label('title')
+    # X walks the R,G,B triples. Y walks two banks of little-endian
+    # color words. The raster uses 3+2 bits, sprites use 3+3 bits.
+    put(0xa0, 0)
+    for batch, end in enumerate((32,128,192)):
+        if batch != 1:
+            put(0xa2, 0)
+        # The VDC color encoder uses GGG RRR BBB, the Genesis uses
+        # 0BBB 0GGG 0RRR 0. Sprite slots 4/5 use the VCE for both words.
+        label = 'ink'+str(batch)
+        p.label(label)
+        for k in range(3):
+            put(0xbd, 0, 0x10+(batch==2), 0xe8)  # LDA source,X / INX
+            put(0x85, 0x32+k)
+            put(*([0x4a]*(3 if batch else 2)))
+            put(0x85, 0x35+k)
+            put(0xa5, 0x32+k, 0x29, 7 if batch else 3, 0x85, 0x32+k)
+        for part in range(2):
+            r = 0x32 if (part==0)==(batch!=0) else 0x35
+            g, blue = r+1, r+2
+            if part == 0 or batch == 2:
+                put(0xa5, g, 0x0a,0x0a,0x0a, 0x05,r, 0x0a,0x0a,0x0a, 0x05,blue)
+                put(0x99, 0, 0x12+part)
+                put(0xa5, g, 0x4a, 0x4a)
+            else:
+                put(0xa5, g, 0x0a,0x0a,0x0a,0x0a, 0x05,r, 0x0a)
+                put(0x99, 0, 0x13)
+                put(0xa5, blue, 0x0a)
+            put(0x99, 1, 0x12+part)
+        put(0xc8, 0xc8, 0xc0, end)
+        p.jump(0xd0, label, True)
+    put(0x60)
+
+    p.label('ramp')
+    # Divide round(255*x/n) using eight quotient bits. The high part
+    # starts at x, and the low part carries floor(n/2)-x with its borrow.
+    x, n, lo, hi, half = 0x2b, 0x2d, 0x32, 0x33, 0x34
+    put(0xa5, n+1, 0x4a, 0xa5, n, 0x6a, 0x85, half)
+    put(0x38, 0xe5, x, 0x85, a, 0xa9, 0, 0xe5, x+1, 0x85, lo)
+    put(0xa9, 0, 0xe9, 0, 0x85, hi, 0x18, 0xa5, lo, 0x65, x, 0x85, lo,
+        0xa5, hi, 0x65, x+1, 0x85, hi, 0xa2, 8)
+    p.label('bit')
+    put(0x06, a, 0x26, lo, 0x26, hi, 0x38, 0xa5, lo, 0xe5, n,
+        0xa8, 0xa5, hi, 0xe5, n+1)
+    p.jump(0x90, 'keep', True)
+    put(0x84, lo, 0x85, hi, 0xe6, a)
+    p.label('keep')
+    put(0xca)
+    p.jump(0xd0, 'bit', True)
+    put(0xa5, 0x2a, 0xc9, 3)
+    p.jump(0xf0, 'cross', True)
+    p.jump(0xb0, 'out', True)
+    put(0xa5, a, 0x85, b, 0xa9, 0, 0x85, a, 0x60)
+    p.label('out')
+    put(0xa5, a, 0x49, 255, 0x85, a, 0xa9, 255, 0x85, b, 0x60)
+    p.label('cross')
+    # The opposing DAC uses floor rather than round. Carry from the
+    # remainder comparison staggers the transitions by half a quantizer.
+    put(0xa5, lo, 0xc5, half, 0xa5, hi, 0xe9, 0,
+        0xa5, a, 0xe9, 0, 0x49, 255, 0x85, b, 0x60)
+    code = p.finish({})
+    assert len(code) <= 1024
+    pages = {12+i//256: code[i:i+256] for i in range(0,len(code),256)}
+    curve = []
+    for tick in range(120):
+        u = max(0., min(1., (tick-4)/28, (120-tick)/29))
+        curve.append(min(65535,round(65536*u*(0.25+0.75*u*(3-2*u)))))
+    pages[20] = bytes(v&255 for v in curve)
+    pages[21] = bytes(v>>8 for v in curve)
+    return pages
+
+
 def pce(score_pages=None):
     """HuC6280 at $0200. Apply X/Y scroll, reply, then play harmony and cues."""
     p = _Program(0x200)
@@ -325,9 +430,20 @@ def pce(score_pages=None):
     score, active_score, position = range(7, 10)
     put(0x78, 0xD8, 0xA9, 15, 0x85, effect)
     p.label("poll")
-    put(0xAD, 0, 0xE9, 0xC5, 0x26)                # LDA $E900 / CMP ack
+    # Match the last request privately. $26 always describes the last
+    # published frame, even while the host is applying a palette reply.
+    put(0xAD, 0, 0xE9, 0xC5, tag)                 # LDA $E900 / CMP tag
     p.jump(0xF0, "poll", True)
     put(0x85, tag)
+    # Opening work uses its own request, before the ordinary frame tag.
+    # Do not consume a score tick or acknowledge work before it is done.
+    put(0xa5, 0x2a)
+    p.jump(0xf0, 'scroll', True)
+    put(0x20, 0, 0x0c, 0xa5, tag)
+    sta(0xe900)
+    put(0xa9, 0, 0x85, 0x2a)
+    p.jump(0x4c, 'poll')
+    p.label('scroll')
     for index, source in ((7, 0x20), (8, 0x22)):
         put(0xA9, index)
         sta(0xE000)
@@ -546,7 +662,7 @@ def pce(score_pages=None):
     # Restore the original soft tone for the dedicated story scores.
     from math import sin, tau
     pages[11] = bytes(round(16+15*(sin(i*tau/32)+.30*sin(3*i*tau/32))) for i in range(32))
-    return p.finish(pages | _pad_tables())
+    return p.finish(pages | _opening_pages() | _pad_tables())
 
 
 def z80(score_pages=None):

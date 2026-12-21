@@ -9,26 +9,83 @@ static unsigned pre_buttons(void){
     unsigned edge=k&~prev;prev=k;
     return edge;
 }
-static void pre_palette(int frame){
+/* Send a separate work tag on the existing 68000-to-HuC6280 bridge.
+ * It differs from both the last frame and the next, even at wraparound.
+ * The worker clears the command after committing its response. */
+static void pre_request(unsigned job){
+    PCERAM(0x2a)=job;
+    B(0x400065)=tag^128;
+}
+static COLD void pre_job(unsigned job){
+    pre_request(job);
+    while(PCERAM(0x2a)){}
+}
+static COLD void pre_ramp(unsigned kind,unsigned x,unsigned n){
+    PCERAM(0x2b)=x;PCERAM(0x2c)=x>>8;
+    PCERAM(0x2d)=n;PCERAM(0x2e)=n>>8;
+    pre_job(kind);
+}
+/* The VCE and CRAM apertures are on the 68000 side. The HuC6280 packs
+ * both halves of every raster and sprite pen in local byte-addressed RAM. */
+static void pre_letters(int t);
+static COLD void pre_vce(const volatile u8 *src){
+    volatile u8 *data=&VCE(4);
+    __asm__ volatile (".rept 16\n move.b (%0)+,(%1)\n move.b (%0)+,1(%1)\n .endr"
+                      : "+&a"(src) : "a"(data) : "memory","cc");
+}
+static COLD void pre_inks(const u16 *keys,int move){
+    for(int i=0;i<6;i++){
+        const u8 *ink=PRE_TITLE_INKS+48*keys[i];
+        volatile u8 *dst=&PCERAM(0x1000+48*i+(i>=4?64:0));
+        /* The bridge requires byte transfers, including adjacent bytes. */
+        __asm__ volatile (".rept 48\n move.b (%0)+,(%1)+\n .endr"
+                          : "+&a"(ink), "+&a"(dst) :: "memory","cc");
+    }
+    pre_request(5);
+    if(move>=0)pre_letters(move);
+    while(PCERAM(0x2a)){}
+    for(int i=0;i<6;i++){
+        unsigned slot=i?256+i*16:0;
+        const volatile u8 *src=&PCERAM(0x1200+i*32);
+        VCE(2)=slot;VCE(3)=slot>>8;
+        pre_vce(src);
+        src+=256;
+        if(i<4){
+            VC=0xc000|(i<<5);VC=0;
+            volatile u16 *data=&VD;
+            unsigned pen;
+            __asm__ volatile (".rept 16\n move.b 1(%0),%1\n lsl.w #8,%1\n"
+                              " move.b (%0),%1\n move.w %1,(%2)\n addq.l #2,%0\n .endr"
+                              : "+&a"(src),"=&d"(pen) : "a"(data) : "memory","cc");
+        }else{
+            VCE(2)=slot+128;VCE(3)=1;
+            pre_vce(src);
+        }
+    }
+}
+static void pre_palette(int frame,int move){
     const u8 *point=smooth_fades?PRE_SMOOTH+6*frame:
         (pre_steady?PRE_STEADY:PRE_TIMELINE)+4*frame;
     int index=(point[0]<<8)|point[1];
     if(smooth_fades&&frame>=2600){
-        /* Slot 0 pairs the VDC halo with the low CRAM bits. Slots 1
-         * and 2 carry both halves of each six-bit sprite channel. */
-        const u16 *keys=PRE_TITLE_KEYS+3*(frame-2600);
-        for(int i=0;i<3;i++){
-            const u16 *ink=PRE_TITLE_INKS+32*keys[i];
-            palette(i?256+i*16:0,ink,16);
-            cram_write(16*i,ink+16,16);
-        }
+        pre_inks(PRE_TITLE_KEYS+6*(frame-2600),move);
     }else if(index!=pre_key){
         const u16 *key=PRE_PALETTES+index*2;
         palette(0,PRE_VCE+key[0]*256,frame<660?16:256);
         cram_write(0,PRE_CRAM+key[1]*16,16);
         pre_key=index;
     }
-    if(smooth_fades)gains(point[4],point[5]);
+    if(smooth_fades){
+        if(frame<658){
+            PCERAM(0x2b)=point[4];PCERAM(0x2c)=point[5];
+            PCERAM(0x2d)=(frame-58)%120;
+            pre_job(1);
+        }else if(frame<984)pre_ramp(2,frame-814,169);
+        else if(frame>=1050&&frame<1550)pre_ramp(3,frame-1050,500);
+        else if(frame>=2197&&frame<2497)pre_ramp(4,frame-2197,300);
+        else {gains(point[4],point[5]);BTN(3)=point[2];return;}
+        gains(PCERAM(0x30),PCERAM(0x31));
+    }
     BTN(3)=point[2];
 }
 static void pre_mark(const u32 *p,int size,const u32 *md){
@@ -52,7 +109,6 @@ static void pre_title(void){
     no_sprites();clear();
     vram(0);
     for(int i=0;i<16;i++)VD=0;
-    putdata(PRE_LETTERS,LEN_LETTERS>>2);
     if(smooth_fades){
         putdata(PRE_TITLE_EXTRA,LEN_TITLE_EXTRA>>2);
         sprite_shade(1,PRE_TITLE_TONES,LEN_TITLE_TONES>>4);
@@ -60,36 +116,42 @@ static void pre_title(void){
         W(0x22f7fe)=0;
         for(int i=0;i<224;i++)W(0x22f800+2*i)=i;
         VCE(6)=0xa1;
-    }else copy32((volatile u32*)0x220000,PRE_TITLE,LEN_TITLE>>2);
+    }else{
+        putdata(PRE_LETTERS,LEN_LETTERS>>2);
+        copy32((volatile u32*)0x220000,PRE_TITLE,LEN_TITLE>>2);
+    }
     pre_key=-1;camx=camy=0;
 }
 static void pre_letters(int t){
+    /* Independent 16-line bands let all letters share one continuous
+     * reflection. The two narrow ends of the B share the fifth bank. */
+    static const u8 inks[]={5,1,3,4,5};
     if(t<0)t=0;
     count=0;
     for(int i=0;i<9;i++){
         int left=(t>=151?PRE_END[i]:smooth_fades?PRE_GLIDE[9*t+i]:
                   PRE_START[i]+((PRE_STEP[i]*t+128)>>8))-12;
         if(left<=-24||left>=256)continue;
-        for(int part=0;part<2;part++){
+        for(int part=0;part<(smooth_fades?3:2);part++){
             u16 *p=sat[count++];
-            p[0]=smooth_fades?SPR_Y(203+part*24,1):203u+part*24;
-            p[1]=0xa00|count;
-            p[2]=(smooth_fades?0x2000:0)+1+18*i+part*9;
+            p[0]=smooth_fades?SPR_Y(203+part*16,inks[part+1]):203u+part*24;
+            p[1]=(smooth_fades?0x900:0xa00)|count;
+            p[2]=1+18*i+(smooth_fades?part*6+((inks[part+1]&3)<<13):part*9);
             p[3]=128+left;
         }
     }
     if(smooth_fades){
         /* The tall B never changes layer during the halo fade. Five
          * 32x24 pieces carry the original two lines of fine print. */
-        for(int i=0;i<3;i++){
+        for(int i=0;i<5;i++){
             u16 *p=sat[count++];
-            p[0]=SPR_Y(192+24*i,1);p[1]=0xa00|count;
-            p[2]=0x2000+163+9*i;p[3]=128+126;
+            p[0]=SPR_Y(187+16*i,inks[i]);p[1]=0x900|count;
+            p[2]=163+6*i+((inks[i]&3)<<13);p[3]=128+126;
         }
         for(int i=0;i<5;i++){
             u16 *p=sat[count++];
             p[0]=SPR_Y(308,2);p[1]=0xe00|count;
-            p[2]=0x4000+190+12*i;p[3]=128+48+32*i;
+            p[2]=0x4000+193+12*i;p[3]=128+48+32*i;
         }
     }
     flush_actors();
@@ -142,8 +204,9 @@ static int pre_run(void){
            (t>=658&&t<815)||(t>=2497&&t<2600))
             BTN(3)=63;
         else {
-            if(t>=2600)pre_letters(t-2675);
-            pre_palette(t);
+            int move=t<2675?0:t-2675;
+            if(t>=2600&&!smooth_fades)pre_letters(move);
+            pre_palette(t,move);
         }
         publish(t<660?6:t<2497?7:8,t,0);
         pre_tick();
@@ -175,12 +238,12 @@ static int pre_short(int kind){
             BTN(3)=63;
             if(!prepared){
                 publish(8,t,0);pre_title();pre_letters(151);
-                pre_palette(3491);BTN(3)=63;prepared=1;
+                pre_palette(3491,-1);BTN(3)=63;prepared=1;
             }
         }else{
             int n=t-begin;
             if(smooth_fades){
-                pre_palette(3306+n%186);
+                pre_palette(3306+n%186,-1);
                 exposure(n>=764?255-rise(n-763,57):kind==3?255:rise(n+1,7));
             }else{
                 BTN(3)=(n<6&&kind!=3)?(3-n/2)*16:0;

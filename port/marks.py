@@ -48,13 +48,7 @@ def layers(colors):
 
 
 def card(tick, cards):
-    """Five holds on the existing music cue, with five dark ticks for each load."""
+    """Select the art and peak gains. The HuC6280 handles the fade."""
     index = max(0, (tick-58)//120)
-    first = 63+120*index
-    last = first+115
     scene, (record, a, b) = cards[index]
-    # A small linear component leaves a visible step at either end of
-    # the smoothstep. Quantize once, directly to the two gain registers.
-    x = max(0., min(1., (tick-first+1)/28, (last-tick)/29))
-    light = x*(0.25+0.75*x*(3-2*x))
-    return scene, record, round(a*light), round(b*light)
+    return scene, record, a, b

@@ -204,13 +204,14 @@ seconds. The Z80 and HuC6280 play an original four-second phrase. A quieter
 loop accompanies Buzz Buzz's farewell. The photo uses an instant-print
 frame in place of a bright flash.
 
-The 68000 sets separate brightness levels for the two video inputs every
-60 Hz tick. The publisher marks use two aligned copies of the same tiles.
+The HuC6280 calculates the opening fades and the 68000 applies a separate
+brightness level to each video input. The publisher marks use two aligned copies of the same tiles.
 The gas station and Giygas use different images and fade in opposite
 directions. At the title, the letters ease into place around the B.
 The two chips combine their nine-bit palettes for 18-bit lettering and
-a 15-bit glow. The reflection, glow and credits change independently
-at 60 Hz. The opening music and Onett camera keep their original timing.
+a 15-bit glow. The reflection sweeps up and down in 54 steps over 0.90
+seconds. Look for the soft pulse around the corners once the halo settles.
+The opening music and Onett camera keep their original timing.
 
 Use the bundled BootHush executable. Its virtual board supports paired
 sprite colors and two gain controls. The machine description and RAM

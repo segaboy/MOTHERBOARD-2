@@ -100,14 +100,41 @@ def arrange(indices,states,common):
     bat[:,:32]=((mapping<<12)|(256+where.reshape(-1))).reshape(28,32)
     return bat.tobytes()+bytes(8192-bat.nbytes)+pce_patterns(art),pool[banks].flatten()
 
-def title_inks(colors, raster=False):
-    """The single VDC raster takes RGB555. Sprite slots take RGB666."""
-    bits=2 if raster else 3
-    assert colors.shape==(16,3) and colors.min()>=0 and colors.max()<(8<<bits)
-    a,d=(colors>>bits,colors&3) if raster else (colors&7,colors>>3)
-    vce=(a[:,1]<<6)|(a[:,0]<<3)|a[:,2]
-    md=(d[:,2]<<9)|(d[:,1]<<5)|(d[:,0]<<1)
-    return np.concatenate((vce,md)).astype('>u2').tobytes()
+# Each sprite band reserves pens 0 and 1 for transparency and the gold
+# edge. Map the remaining pens to absolute rows, including the parts of
+# the B above and below its neighbors. Avoid seams at tile boundaries.
+_METAL_ROWS = np.array([
+    [75,76.5,78.5,80,81,82,83,84,85,86,87,88,89,90],
+    [91,92,93,94.5,96,97,98,99,100,101,102,103.5,105,106],
+    [107,108,109,110,111,112,113,114,115,116,117,118,120,122],
+    [67,68,69.5,71,72,73,74,123,124,125,126.5,128,129.5,131.5]
+])
+
+def metal_colors(o):
+    """Sample the authored plum/copper gradient at each new pen center."""
+    old=rgb(o.sweep[-1])
+    # The original middle stops repeat their neighbors. Interpolate
+    # through them to give the wide strokes a continuous vertical grade.
+    stops=[2,3,4,5,7,8,9,10,12,13,14,15]
+    y=[67,77,83,89.5,95,98,101,104,110,116,121,132]
+    return np.stack([np.interp(_METAL_ROWS,y,c) for c in old[stops].T],axis=-1)*63/31
+
+def reflection(base,t,span,strength):
+    """One pass up and back down. The returning light is wider and softer."""
+    u=t/span
+    if u<=0 or u>=1:
+        return base
+    # Move the crest in pixel space. The warm shoulder is broader than
+    # the white reflection and picks up the underlying copper tone.
+    up=u<.46
+    phase=u/.46 if up else (1-u)/.54
+    center=139-78*phase
+    d=(_METAL_ROWS-center)[...,None]
+    peak=np.exp(-.5*(d/(3.9 if up else 5.0))**2)
+    skirt=np.exp(-.5*(d/8.5)**2)
+    amplitude=strength*(1 if up else .81)*min(1.,u*10,(1-u)*10)
+    glass=base+amplitude*.38*skirt*(np.array([63,54,35])-base)
+    return glass+amplitude*peak*(np.array([63,63,61])-glass)
 
 def title_keys(o):
     """Interpolate the original sweep and the halo separately at 60 Hz."""
@@ -123,30 +150,34 @@ def title_keys(o):
         i,f=divmod(max(0,min(t,n*(len(keys)-1))),n)
         return mix(keys[i],keys[min(i+1,len(keys)-1)],f,n)
 
-    final=six(o.sweep[-1])
-    # Keep the glint, omit the inverted and blackout poses. Let the
-    # silhouette warm toward the author's plum-to-gold gradient first.
-    sweep=[final]+[six(p) for p in o.sweep[1:9]]+[final]
+    metal=metal_colors(o)
+    final=np.zeros((4,16,3))
+    final[:,1]=six(o.sweep[-1])[1]
+    final[:,2:]=metal
     white=np.full_like(final,61)
-    white[0]=0
+    white[:,0]=0
     glow=rgb(o.glow)
     credits=six(o.palettes['title'][:16])
     rows,lookup=bytearray(),{}
     for frame in range(2600,3552):
-        letters=mix(white,final,frame-2825,31)
+        letters=white+(final-white)*np.clip((frame-2825)/31,0.,1.)
         if 2856<=frame<2910:
-            letters=between(sweep,frame-2856,6)
-        if 3306<=frame<3492:
-            # A much softer second reflection travels down the fill. End
-            # on the normal inks so the short title can loop seamlessly.
-            distance=np.abs(np.arange(16)*6-(frame-3342))
-            weight=np.maximum(0,17-distance)[:,None]
-            weight[:2]=0
-            letters=final+((63-final)*weight+24)//48
+            letters[:,2:]=reflection(metal,frame-2856,54,1.)
         halo=between(glow,frame-3154,8)
+        if 3306<=frame<3492:
+            # One seamless breath in 186 display ticks. Stagger the
+            # thresholds from ring to ring, leaving the purple field still.
+            n=frame-3306
+            gain=np.sin(np.pi*n/185)**2
+            response=np.linspace(.56,1.4,12)[:,None]*[1.,1.,.58]
+            halo[4:]+=np.rint(gain*response).astype(int)
+            if 12<=n<139:
+                letters[:,2:]=reflection(metal,n-12,127,.42)
         halo[1]=halo[0]
         text=mix(np.zeros_like(credits),credits,frame-2960,202)
-        for data in (title_inks(halo,True),title_inks(letters),title_inks(text)):
+        # HuC6280 splits the raw RGB triples into each chip's DAC format.
+        for ink in (halo,letters[0],text,letters[1],letters[2],letters[3]):
+            data=np.rint(ink).astype('u1').tobytes()
             rows.extend(struct.pack('>H',lookup.setdefault(data,len(lookup))))
     return bytes(rows),b''.join(lookup)
 
@@ -155,13 +186,14 @@ def title_art(o,layer,add):
     from sprites import shades,tone_tiles
     # Raster pen 0 is black. Fold the outermost ring into the violet
     # backdrop so all fourteen visible inner rings have their own inks.
-    aura=np.where((layer>=114)&(layer<=127),layer-112,1)
+    from halo import soften
+    aura=soften(layer)
     pixels,mapping=np.unique(tiles(aura),axis=0,return_inverse=True)
     bat=(mapping+56).astype('<u2').tobytes()
     assert len(bat)==56*32
     add('aura',bat+pce_patterns(pixels),'u32')
     b=np.where(layer>=129,layer&15,0)
-    center=b[64:136,126:150]
+    center=b[59:139,126:150]
     fine=np.where(layer<16,layer,0)
     credits=fine[180:204,48:208]
     assert np.count_nonzero(center)==np.count_nonzero(b)
@@ -173,10 +205,14 @@ def title_art(o,layer,add):
         glyph=np.asarray(im)
         height,width=glyph.shape
         depth=shades(glyph.tobytes(),o.sweep[-1],width,height)
-        for y in range(0,height,24):
-            tone.extend(tone_tiles(depth[y*width:(y+24)*width],width,24))
-            if im is center:
-                art.extend(vdp_patterns(glyph[y:y+24].reshape(3,8,3,8).transpose(2,0,1,3)))
+        start=59 if im is center else 75
+        for y in range(0,height,16):
+            tone.extend(tone_tiles(depth[y*width:(y+16)*width],width,16))
+            rows=_METAL_ROWS[{59:3,75:0,91:1,107:2,123:3}[start+y]]
+            pens=np.abs(rows-(start+y+np.arange(16)[:,None])).argmin(1)+2
+            band=glyph[y:y+16]
+            band=np.where(band>1,pens[:,None],band)
+            art.extend(vdp_patterns(band.reshape(2,8,3,8).transpose(2,0,1,3)))
     for x in range(0,160,32):
         art.extend(vdp_patterns(credits[:,x:x+32].reshape(3,8,4,8).transpose(2,0,1,3)))
         tone.extend(bytes(12*16))
@@ -192,7 +228,7 @@ def title_art(o,layer,add):
     add('glide',np.array(poses,'>i2').tobytes(),'int16_t')
     keys,inks=title_keys(o)
     add('title_keys',keys)
-    add('title_inks',inks)
+    add('title_inks',inks,'u8')
 
 def export(rom,trace,stage):
     o=Opening(rom)

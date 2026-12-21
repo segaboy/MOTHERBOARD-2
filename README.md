@@ -31,10 +31,10 @@
 ## Why this port is special
 
 The opening gives **BootHush** and **Stingfeld** their own spots between
-APE and HALKEN. The five logos fade in and out at 60 Hz. Watch the
-letters ease into place around the central B, then catch the second
-reflection across the gold fill. The paired chips draw the lettering
-in 18-bit color and the halo in 15-bit color.
+APE and HALKEN. The TurboGrafx-16 CPU handles the five logo fades and
+packs colors for both video chips. Watch the reflection travel up and
+back down the 18-bit lettering in 54 steps over 0.90 seconds. A softer
+reflection follows as the rounded yellow halo settles into a slow pulse.
 
 ### 1. Two consoles, one sunrise — and buttery 60 Hz paired-gain fades
 Watch the sun rise over Onett. The **Genesis VDP** draws the town at night while the **TurboGrafx-16 VDC/VCE** brings in warm morning light. At the exact midpoint of the four-second pan, the Genesis quietly swaps in its daytime palette while its layer is invisible — so it literally takes **two rival 16-bit consoles** to get Ness out of bed.
@@ -144,8 +144,8 @@ From the game checkout with the [build environment](BUILD.md) configured, check 
 python -B "$env:BOOTHUSH_SDK/project.py" check .
 python -B tools/game.py doctor
 $run = Join-Path $env:BOOTHUSH_BUILDS "org.segaboy.motherboard-2/$([guid]::NewGuid())"
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.10.bhc'
-python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements" --out-dir $run --output $cart --channel dev --build 10
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.11.bhc'
+python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements" --out-dir $run --output $cart --channel dev --build 11
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ```

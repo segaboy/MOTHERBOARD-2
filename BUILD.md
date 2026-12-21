@@ -95,8 +95,8 @@ verify and test that closed archive headlessly:
 
 ~~~powershell
 python -B tools/game.py doctor
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.10.bhc'
-python -B tools/game.py pack game --output $cart --build 10 --channel dev
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.11.bhc'
+python -B tools/game.py pack game --output $cart --build 11 --channel dev
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ~~~
@@ -515,10 +515,15 @@ use 227 and 28 to resolve the finer color steps against black.
 `port/marks/` holds the [indexed artwork and its provenance](port/marks/README.md).
 `marks.bin` starts at cartridge offset `0x050000` (68000 address `0x670000`).
 
-The Giygas dissolve staggers the two rounding thresholds by half a step.
-At the title, paired RGB666 sprites carry the letters and credits while
-an RGB555 raster supplies the glow. The 68000 updates the moving letters
-and palette keys at 60 Hz. All transitions run on the board before capture.
+The HuC6280 scales each logo's two gains and calculates the station and
+Giygas ramps, staggering the dissolve thresholds by half a step. At the
+title, the 68000 sends 96 RGB colors per tick and positions the sprites.
+The HuC6280 packs them into 192 palette words for the 68000 to upload.
+The letters use four RGB666 banks for 56 interior shades. The main
+reflection runs from tick 2856 to 2910, one new step per 60 Hz tick.
+The RGB555 background softens the corners of the halo by up to two
+palette steps. Its 186-tick pulse starts at tick 3306 and repeats on
+the quick title. The classic modes retain their original title frames.
 
 ### Record the opening
 
@@ -539,7 +544,7 @@ The custom board player and dashboard screenshot accept --scanlines off, --scanl
 | Genesis Z80A, SRAM and YM2612 | Banked opening samples and later FM sequencing |
 | Genesis SVP and DRAM | Rotated interaction point and sprite cache |
 | Genesis cartridge and work RAM | Program, opening assets, live state and mailboxes |
-| HuC6280 and local RAM | Camera scroll, button sounds, wavetable music and acknowledgments |
+| HuC6280 and local RAM | Opening fades and title palette packing, camera scroll, button sounds, wavetable music and acknowledgments |
 | HuC6270, HuC6260 and VRAM | Scrolling background, battle tiles, paired palettes and sprite tones |
 | Arcade RAM, Super System RAM and CD work RAM | Field, actors, dialogue, encounters, nighttime colors and saves |
 
