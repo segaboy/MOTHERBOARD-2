@@ -9,6 +9,10 @@ output root and --candidate NAME to compare another build to the same baseline.
 When the art has changed since OLD_GAME, supply a separate released build with
 the same art. Every captured frame must then match that release byte for byte.
 OLD_GAME still provides the stepped fade curves and historical differences.
+
+Use --five-cards with a three-card baseline to compare the redesigned
+opening. Match each shared mark by its own fade anchors. Check the new
+marks independently and count displayed colors on the settled title.
 """
 import argparse
 import hashlib
@@ -20,8 +24,8 @@ import numpy as np
 
 
 # Inclusive 60 Hz sample windows. Include the last held frame and the first
-# frame at the target. Each range is the same for both games, with no search
-# for a better alignment. Onett's first sample corresponds to source tick 8506.
+# frame at the target. Use fixed anchors, with no search for better alignment.
+# Onett's first sample corresponds to source tick 8506.
 OPENING = {
     'nintendo_in': (62, 90), 'nintendo_out': (269, 298),
     'ape_in': (302, 330), 'ape_out': (449, 478),
@@ -29,6 +33,9 @@ OPENING = {
     'giygas_in': (814, 983), 'station_out': (2197, 2497),
     'title_out': (3379, 3436), 'files_in': (3460, 3489),
 }
+MARKS = ('nintendo', 'ape', 'boothush', 'stingfeld', 'halken')
+OLD_HOLDS = {'nintendo': 150, 'ape': 391, 'halken': 571}
+CARDS = {mark: (63+120*i, 178+120*i) for i, mark in enumerate(MARKS)}
 ONETT = {}
 for n, (field, field_out, field_end, card) in enumerate([
         (8640, 8947, 9059, 9074), (9450, 9775, 9887, 9904),
@@ -93,13 +100,47 @@ def capture(game, root, name):
     return [s['sha256'] for s in video['samples']]
 
 
+def pixels(folder, hashes, i):
+    data = (folder/'frames'/f'frame_{i:04d}.ppm').read_bytes()
+    if not data.startswith(HEADER) or hashlib.sha256(data).hexdigest() != hashes[i]:
+        raise ValueError(f'Damaged frame {i} in {folder}')
+    return np.frombuffer(data, dtype='u1', offset=len(HEADER)).reshape(240, 320, 3)[Y, X]
+
+
+def colors(rgb):
+    return int(np.unique(rgb.reshape(-1, 3), axis=0).shape[0])
+
+
+def check_cards(folder, hashes, issues):
+    """The new marks have no historical counterpart. Check all five holds."""
+    from marks import load
+
+    cards = {}
+    for mark, (start, end) in CARDS.items():
+        middle = (start+end)//2
+        art = hashes[middle]
+        if art == BLACK or any(h != art for h in hashes[start+27:end-28]):
+            issues.append(f'{mark}: blank or unstable full-brightness hold')
+        rgb = pixels(folder, hashes, middle)
+        count = int(np.any(rgb, axis=2).sum())
+        if mark not in OLD_HOLDS:
+            if rgb[::223, ::255].any() or count < 400 or not (np.ptp(rgb, axis=2) > 32).any():
+                issues.append(f'{mark}: missing color mark or black surround')
+            page, inks = load({'boothush': 'BootHush', 'stingfeld': 'Stingfeld'}[mark])
+            # On this board the paired DAC steps are at most five codes
+            # apart. A correctly placed sprite stays within half that gap.
+            if np.abs(rgb.astype(int) - inks[page]).max() > 2:
+                issues.append(f'{mark}: wrong placement, missing pixels or incorrect inks')
+        cards[mark] = dict(sample=middle, sha256=art, colors=colors(rgb), lit_pixels=count)
+    if len({c['sha256'] for c in cards.values()}) != len(CARDS):
+        issues.append('Duplicate publisher cards')
+    return cards
+
+
 def curve(folder, hashes, start, end, rising):
     luma, peak, pedestal = [], [], []
     for i in range(start, end+1):
-        data = (folder/'frames'/f'frame_{i:04d}.ppm').read_bytes()
-        if not data.startswith(HEADER) or hashlib.sha256(data).hexdigest() != hashes[i]:
-            raise ValueError(f'Damaged frame {i} in {folder}')
-        rgb = np.frombuffer(data, dtype='u1', offset=len(HEADER)).reshape(240, 320, 3)[Y, X]
+        rgb = pixels(folder, hashes, i)
         # Luma is a weighted mean of displayed code values. Motion can change
         # that mean independently of the fade. Track the brightest channel too.
         mean = [rgb[:, :, c].mean() for c in range(3)]
@@ -120,13 +161,34 @@ def curve(folder, hashes, start, end, rising):
                 peak=peak, mean_luma=luma)
 
 
-def compare(old, new, root, candidate, render_reference=None):
+def compare(old, new, root, candidate, render_reference=None, five_cards=False):
     result = {'sample_rate': 60, 'cases': {}, 'issues': []}
     issues = result['issues']
     for name, (_, _, windows, dark, holds) in CASES.items():
         before, after = root/'before', root/candidate
         a, b = capture(old, before, name), capture(new, after, name)
-        historical = [i for i in holds if a[i] != b[i]]
+        original = windows
+        anchors = {i: i for i in holds}
+        redesigned = five_cards and name == 'opening'
+        if redesigned:
+            cards = check_cards(after/name, b, issues)
+            windows = {}
+            for mark, (start, end) in CARDS.items():
+                windows[mark+'_in'] = (start-1, start+27)
+                windows[mark+'_out'] = (end-29, end)
+            windows.update({key: span for key, span in original.items() if span[0] >= 658})
+            dark = [(0, 61), *((end, end+4) for _, end in CARDS.values()),
+                    *[(lo, hi) for lo, hi in dark if lo >= 658]]
+            anchors = {cards[mark]['sample']: index for mark, index in OLD_HOLDS.items()}
+            anchors.update({i: i for i in holds if i >= 658 and i != 3360})
+            # The redesigned title deliberately changes the settled picture.
+            title = [colors(pixels(path/name, hashes, 3360))
+                     for path, hashes in ((before, a), (after, b))]
+            print('Title colors at frame 3360:', *title)
+            if title[1] <= title[0]:
+                issues.append('No increase in visible title colors')
+            holds = [card['sample'] for card in cards.values()] + [i for i in holds if i >= 658]
+        historical = [i for i, old_index in anchors.items() if a[old_index] != b[i]]
         reference = a
         if render_reference is not None:
             reference = capture(render_reference, root/'release', name)
@@ -137,7 +199,7 @@ def compare(old, new, root, candidate, render_reference=None):
                 issues.append(f'{name}: {len(changed)} frames differ from release, first at {changed[0]}')
             print(f'{name}: checked {len(reference)} release frames, {len(changed)} changed, '
                   f'legacy plateau differences {historical}', flush=True)
-        mismatch = [i for i in holds if reference[i] != b[i]]
+        mismatch = [i for i in holds if reference[i] != b[i]] if render_reference else historical
         flashes = [i for lo, hi in dark for i in range(lo, hi+1) if b[i] != BLACK]
         if mismatch:
             issues.append(f'{name}: changed plateau frames {mismatch}')
@@ -145,15 +207,29 @@ def compare(old, new, root, candidate, render_reference=None):
             issues.append(f'{name}: nonblack frames during blanking {flashes}')
         case = dict(full_frame_checks=holds, changed_full_frames=mismatch, lit_during_blank=flashes,
                     captured_frames=[len(a), len(b)], fades={})
+        if redesigned:
+            case.update(publishers=cards, baseline_samples=anchors, title_colors=title)
         if render_reference is not None:
             case.update(legacy_plateau_differences=historical,
                         release_frames=len(reference), changed_release_frames=changed)
         result['cases'][name] = case
         for key, (start, end) in windows.items():
             rising = key.endswith('_in')
-            x = curve(before/name, a, start, end, rising)
             y = curve(after/name, b, start, end, rising)
+            if redesigned and key.split('_')[0] in CARDS:
+                if (y['peak_levels'] < 24 or y['max_peak_step'] > 18
+                        or y['peak_reversals'] or y['largest_luma_reversal'] > .1
+                        or y['peak'][0 if rising else -1] > 4):
+                    issues.append(f'{key}: missed, uneven or reversed publisher fade')
+            if key not in original:
+                case['fades'][key] = dict(window=[start, end], before=None, after=y)
+                print(f"{key:16} new mark, peak levels {y['peak_levels']:3}   "
+                      f"max step {y['max_peak_step']:2}", flush=True)
+                continue
+            x = curve(before/name, a, *original[key], rising)
             case['fades'][key] = dict(window=[start, end], before=x, after=y)
+            if redesigned:
+                case['fades'][key]['baseline_window'] = original[key]
             print(f"{key:16} peak levels {x['peak_levels']:3} -> {y['peak_levels']:3}   "
                   f"max step {x['max_peak_step']:2} -> {y['max_peak_step']:2}   "
                   f"reversals {y['peak_reversals']:2}   "
@@ -168,13 +244,22 @@ def compare(old, new, root, candidate, render_reference=None):
                 issues.append(f'{key}: reverse luma step above 0.1')
             if y['peak'][0 if rising else -1] > 4:
                 issues.append(f'{key}: black endpoint missed')
-    ramps = [r for case in result['cases'].values() for r in case['fades'].values()]
+    ramps = [r for case in result['cases'].values() for r in case['fades'].values() if r['before']]
     result['more_peak_levels'] = sum(r['after']['peak_levels'] > r['before']['peak_levels'] for r in ramps)
     result['smaller_worst_luma_step'] = sum(r['after']['max_luma_step'] < r['before']['max_luma_step']
                                              for r in ramps)
     print('More peak levels:', result['more_peak_levels'], 'of', len(ramps),
           'Smaller peak luma change:', result['smaller_worst_luma_step'], 'of', len(ramps))
-    if not (result['more_peak_levels'] or result['smaller_worst_luma_step']):
+    # With a smooth 60 Hz baseline both builds can already have one
+    # distinct level per frame. Easing softens the steps at both ends.
+    if five_cards:
+        def edges(c):
+            return abs(c['peak'][1] - c['peak'][0]) + abs(c['peak'][-1] - c['peak'][-2])
+        result['softer_edges'] = sum(edges(r['after']) < edges(r['before'])
+                                     for key, r in result['cases']['opening']['fades'].items()
+                                     if key.split('_')[0] in OLD_HOLDS)
+        print('Softer publisher fade endpoints:', result['softer_edges'], 'of 6')
+    if not (result['more_peak_levels'] or result['smaller_worst_luma_step'] or result.get('softer_edges')):
         issues.append('No measured fade improvement')
     out = root/(candidate + '-fades.json')
     out.write_text(json.dumps(result, indent=2), encoding='utf8')
@@ -188,6 +273,8 @@ if __name__ == '__main__':
     for arg in ('old_game', 'new_game', 'evidence'):
         parser.add_argument(arg, type=Path)
     parser.add_argument('--candidate', default='after')
+    parser.add_argument('--five-cards', action='store_true',
+                        help='compare five new publisher cards and enhanced title to a three-card build')
     parser.add_argument('--render-reference', type=Path,
                         help='compare every frame against a previous release with matching art')
     args = parser.parse_args()
@@ -200,4 +287,4 @@ if __name__ == '__main__':
         if images(reference) == images(args.new_game) or images(reference) == images(args.old_game):
             parser.error('the rendering reference must be an independent release')
     compare(args.old_game.resolve(), args.new_game.resolve(), args.evidence.resolve(),
-            args.candidate, reference)
+            args.candidate, reference, args.five_cards)

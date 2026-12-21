@@ -95,8 +95,8 @@ verify and test that closed archive headlessly:
 
 ~~~powershell
 python -B tools/game.py doctor
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.9.bhc'
-python -B tools/game.py pack game --output $cart --build 9 --channel dev
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.10.bhc'
+python -B tools/game.py pack game --output $cart --build 10 --channel dev
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ~~~
@@ -109,6 +109,7 @@ Use new evidence folders for each run. These checks use generated fixtures, sche
 cmake --build native --target boothush_board_api boothush_board_api_test boothush_pce_test boothush_board_activity_test boothush_board_scheduler_test boothush_board_look_test boothush_board_window_test
 ctest --test-dir native -R '^(board_present|board_public_api|board_activity|board_scheduler|board_look.*|machine_.*|pce_video)$' --output-on-failure
 python -B port/verify_title.py $rom measurements/snes/trace
+python -B port/test_title_motion.py game checks/title-motion
 python -B port/test_pcm.py game checks/pcm
 python -B port/test_score.py $rom
 python -B port/test_soundtrack.py game $rom checks/soundtrack
@@ -481,18 +482,24 @@ python -B port/record_homecoming.py game checks/morning morning.mp4
 
 ### Compare the fade curves
 
-Use an extracted 0.3 build in `old` for the original stepped fades and
-a separate, unmodified 1.2.0 game folder in `released` for the current
-artwork. Each build runs the opening and Onett at 60 Hz. Allow 6 GB for
-captures and video export. The release check compares every captured frame
-and reports the historical plateau differences separately. Omit
-`--render-reference released` for strict comparison of the full-brightness
-frames with 0.3, which differs at Onett frames 1100, 2200 and 3100.
+Use a three-card build such as dev.9 in `previous` to check the new
+five-card opening. Each build runs the opening and Onett at 60 Hz.
+Allow 6 GB for captures and video export. The check compares each
+returning logo with its original artwork at full brightness, verifies
+the new marks against the indexed sources and measures the title colors.
 
 ~~~powershell
-python -B port/test_fades.py old game checks/fades --render-reference released
-python -B port/compare_fades.py game/boothush.exe checks/fades comparison.mp4
+python -B port/test_fades.py previous game checks/fades --five-cards
+python -B port/compare_fades.py game/boothush.exe checks/fades comparison.mp4 --intro
 ~~~
+
+For historical three-card comparisons, omit `--five-cards`. Add
+`--render-reference released` to check every frame against a separate
+reference build with matching artwork.
+
+The comparison movie plots the brightest channel during the logos and
+counts distinct RGB colors per frame during the title. Omit `--intro`
+for the longer sequence of fade comparisons, including the Onett flyover.
 
 The test compares fixed time windows. It counts distinct values of the
 brightest R, G or B channel in each frame and measures the largest change
@@ -500,13 +507,18 @@ in frame-average luma. The report includes both curves. The measurements
 use published pixels before scanlines and compression. The comparison
 movie shows selected real-time excerpts and uses the new build's audio.
 
-In the three publisher scenes, the VCE holds the base and a second tile
-map in VDP Plane A carries the remaining tones. The two full-scale gain
-codes, 116 and 242, reproduce all eight former logo levels including the
-dark gray pedestal. The Giygas dissolve staggers the two rounding thresholds
-by half a step. At the title, a 4 by 9 tile patch of Plane A holds the B
-while the background rises. The guest supplies both gain bytes each tick.
-No frame blending is applied after capture.
+The publisher cards share the original 658-tick window. Each card comes
+up over 28 ticks and fades out over 29. The next pair of tile maps loads
+during five black ticks. The VCE and VDP gains reach 116 and 242 on the
+three original marks, preserving the gray pedestal. The two new marks
+use 227 and 28 to resolve the finer color steps against black.
+`port/marks/` holds the [indexed artwork and its provenance](port/marks/README.md).
+`marks.bin` starts at cartridge offset `0x050000` (68000 address `0x670000`).
+
+The Giygas dissolve staggers the two rounding thresholds by half a step.
+At the title, paired RGB666 sprites carry the letters and credits while
+an RGB555 raster supplies the glow. The 68000 updates the moving letters
+and palette keys at 60 Hz. All transitions run on the board before capture.
 
 ### Record the opening
 

@@ -24,11 +24,17 @@
 **MOTHERBOARD 2** boots an entire playable *EarthBound* campaign — from Ness's bedroom on meteor night through Onett's Sharks and Mayor Pirkle, all **eight Sound Stone Sanctuaries**, all **four playable Chosen Heroes**, Magicant, the Phase Distorter Mark II, and **Giygas's 4-Prayer Climax** — on a single virtual motherboard uniting a **Sega Genesis** (Motorola 68000, VDP, Z80A, YM2612) and a **TurboGrafx-16** (HuC6280, HuC6270 VDC, HuC6260 VCE, PSG) with **zero SNES emulation at runtime**.
 
 > **v1.2.0 · Complete Playable Campaign + Portable BootHush `.bhc` Cartridge · Windows x64**  
-> Bring your own US *EarthBound* cartridge image to [build the game](BUILD.md). This repository holds the guest code, board definition, cartridge packager, 56 test scripts and two additional verification scripts. All ROM data, derived builds, saves and `.bhc` cartridges stay private on your machine.
+> Bring your own US *EarthBound* cartridge image to [build the game](BUILD.md). This repository holds the guest code, board definition, cartridge packager, tests and verification scripts. All ROM data, derived builds, saves and `.bhc` cartridges stay private on your machine.
 
 ---
 
 ## Why this port is special
+
+The opening gives **BootHush** and **Stingfeld** their own spots between
+APE and HALKEN. The five logos fade in and out at 60 Hz. Watch the
+letters ease into place around the central B, then catch the second
+reflection across the gold fill. The paired chips draw the lettering
+in 18-bit color and the halo in 15-bit color.
 
 ### 1. Two consoles, one sunrise — and buttery 60 Hz paired-gain fades
 Watch the sun rise over Onett. The **Genesis VDP** draws the town at night while the **TurboGrafx-16 VDC/VCE** brings in warm morning light. At the exact midpoint of the four-second pan, the Genesis quietly swaps in its daytime palette while its layer is invisible — so it literally takes **two rival 16-bit consoles** to get Ness out of bed.
@@ -138,8 +144,8 @@ From the game checkout with the [build environment](BUILD.md) configured, check 
 python -B "$env:BOOTHUSH_SDK/project.py" check .
 python -B tools/game.py doctor
 $run = Join-Path $env:BOOTHUSH_BUILDS "org.segaboy.motherboard-2/$([guid]::NewGuid())"
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.9.bhc'
-python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements" --out-dir $run --output $cart --channel dev --build 9
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.10.bhc'
+python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements" --out-dir $run --output $cart --channel dev --build 10
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ```

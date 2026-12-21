@@ -13,11 +13,19 @@ static void pre_palette(int frame){
     const u8 *point=smooth_fades?PRE_SMOOTH+6*frame:
         (pre_steady?PRE_STEADY:PRE_TIMELINE)+4*frame;
     int index=(point[0]<<8)|point[1];
-    if(index!=pre_key){
-        const u16 *key=PRE_PALETTES+index*272;
-        palette(0,key,frame<660?16:256);
-        VC=0xc000;VC=0;
-        for(int i=0;i<16;i++)VD=key[256+i];
+    if(smooth_fades&&frame>=2600){
+        /* Slot 0 pairs the VDC halo with the low CRAM bits. Slots 1
+         * and 2 carry both halves of each six-bit sprite channel. */
+        const u16 *keys=PRE_TITLE_KEYS+3*(frame-2600);
+        for(int i=0;i<3;i++){
+            const u16 *ink=PRE_TITLE_INKS+32*keys[i];
+            palette(i?256+i*16:0,ink,16);
+            cram_write(16*i,ink+16,16);
+        }
+    }else if(index!=pre_key){
+        const u16 *key=PRE_PALETTES+index*2;
+        palette(0,PRE_VCE+key[0]*256,frame<660?16:256);
+        cram_write(0,PRE_CRAM+key[1]*16,16);
         pre_key=index;
     }
     if(smooth_fades)gains(point[4],point[5]);
@@ -45,34 +53,50 @@ static void pre_title(void){
     vram(0);
     for(int i=0;i<16;i++)VD=0;
     putdata(PRE_LETTERS,LEN_LETTERS>>2);
-    if(smooth_fades){vram(192*32);putdata(PRE_CENTER,LEN_CENTER>>2);}
-    copy32((volatile u32*)0x220000,PRE_TITLE,LEN_TITLE>>2);
+    if(smooth_fades){
+        putdata(PRE_TITLE_EXTRA,LEN_TITLE_EXTRA>>2);
+        sprite_shade(1,PRE_TITLE_TONES,LEN_TITLE_TONES>>4);
+        copy32((volatile u32*)0x220000,PRE_AURA,LEN_AURA>>2);
+        W(0x22f7fe)=0;
+        for(int i=0;i<224;i++)W(0x22f800+2*i)=i;
+        VCE(6)=0xa1;
+    }else copy32((volatile u32*)0x220000,PRE_TITLE,LEN_TITLE>>2);
     pre_key=-1;camx=camy=0;
-}
-static void pre_center(int visible){
-    for(int row=0;row<9;row++){
-        cell(15,8+row);
-        for(int i=0;i<4;i++)VD=visible?192+row*4+i:0;
-    }
 }
 static void pre_letters(int t){
     if(t<0)t=0;
     count=0;
     for(int i=0;i<9;i++){
-        int left=(t>=151?PRE_END[i]:PRE_START[i]+((PRE_STEP[i]*t+128)>>8))-12;
+        int left=(t>=151?PRE_END[i]:smooth_fades?PRE_GLIDE[9*t+i]:
+                  PRE_START[i]+((PRE_STEP[i]*t+128)>>8))-12;
         if(left<=-24||left>=256)continue;
         for(int part=0;part<2;part++){
             u16 *p=sat[count++];
-            p[0]=75+part*24+128;
+            p[0]=smooth_fades?SPR_Y(203+part*24,1):203u+part*24;
             p[1]=0xa00|count;
-            p[2]=1+18*i+part*9;
+            p[2]=(smooth_fades?0x2000:0)+1+18*i+part*9;
             p[3]=128+left;
+        }
+    }
+    if(smooth_fades){
+        /* The tall B never changes layer during the halo fade. Five
+         * 32x24 pieces carry the original two lines of fine print. */
+        for(int i=0;i<3;i++){
+            u16 *p=sat[count++];
+            p[0]=SPR_Y(192+24*i,1);p[1]=0xa00|count;
+            p[2]=0x2000+163+9*i;p[3]=128+126;
+        }
+        for(int i=0;i<5;i++){
+            u16 *p=sat[count++];
+            p[0]=SPR_Y(308,2);p[1]=0xe00|count;
+            p[2]=0x4000+190+12*i;p[3]=128+48+32*i;
         }
     }
     flush_actors();
 }
 static void pre_black(void){
     BTN(3)=63;
+    VCE(6)=0;
     exposure(255);
     VC=0x8f02;VC=0x8b00;VC=0x857e;VC=0x8230;
     camx=camy=0;no_sprites();clear();pre_key=-1;
@@ -86,37 +110,39 @@ static void pre_tick(void){
     pre_elapsed+=(u8)(now-pre_last);pre_last=now;
 }
 static int pre_run(void){
-    int scene=-1,playing=0,noise=1,center=0;
+    int scene=-1,playing=0,noise=1;
     cue(0);pre_black();pre_reset();
     while(pre_elapsed<3552){
         int t=pre_elapsed;
         unsigned edge=pre_buttons();
-        if(edge&&((t>=328&&t<=447)||(t>=508&&t<=627)||(t>=802&&t<=2494))){
+        int skip_mark=smooth_fades?(t>=183&&t<=627):
+            ((t>=328&&t<=447)||(t>=508&&t<=627));
+        if(edge&&(skip_mark||(t>=802&&t<=2494))){
             return t<660?1:2;
         }
         if((edge&(MENU_KEY|OK|BACK))&&t>=2673&&t<3490)return t<3321?3:4;
         int next=t<298?0:t<478?1:t<658?2:t<2497?3:4;
+        /* The enhanced timeline schedules each upload in the blackout
+         * before its first gain step. Keep the three reference cuts intact. */
+        if(smooth_fades&&t<658)next=PRE_SMOOTH[6*t+3];
         if(next!=scene){
             if(scene>=0){BTN(3)=63;publish(t<658?6:t<2497?7:8,t,0);}
             if(next==0)pre_mark(PRE_NINTENDO,LEN_NINTENDO,PRE_NINTENDO_MD);
             if(next==1)pre_mark(PRE_APE,LEN_APE,PRE_APE_MD);
             if(next==2)pre_mark(PRE_HALKEN,LEN_HALKEN,PRE_HALKEN_MD);
+            if(next==5)pre_mark(PRE_BOOTHUSH,LEN_BOOTHUSH,PRE_BOOTHUSH_MD);
+            if(next==6)pre_mark(PRE_STINGFELD,LEN_STINGFELD,PRE_STINGFELD_MD);
             if(next==3)pre_station();
             if(next==4)pre_title();
             scene=next;
         }
         if(t>=720&&!playing){cue(1);playing=1;}
         if(t>=1550&&noise){VC=0x8b00;clear();noise=0;}
-        if((t<63)||(t>=298&&t<303)||(t>=478&&t<483)||(t>=658&&t<815)||(t>=2497&&t<2600))
+        if(t<63||(!smooth_fades&&((t>=298&&t<303)||(t>=478&&t<483)))||
+           (t>=658&&t<815)||(t>=2497&&t<2600))
             BTN(3)=63;
         else {
-            if(t>=2600){
-                pre_letters(t-2675);
-                if(smooth_fades&&center!=(t>=2960&&t<3162)){
-                    center=!center;
-                    pre_center(center);
-                }
-            }
+            if(t>=2600)pre_letters(t-2675);
             pre_palette(t);
         }
         publish(t<660?6:t<2497?7:8,t,0);
@@ -154,7 +180,7 @@ static int pre_short(int kind){
         }else{
             int n=t-begin;
             if(smooth_fades){
-                BTN(3)=0;
+                pre_palette(3306+n%186);
                 exposure(n>=764?255-rise(n-763,57):kind==3?255:rise(n+1,7));
             }else{
                 BTN(3)=(n<6&&kind!=3)?(3-n/2)*16:0;

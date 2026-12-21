@@ -1,13 +1,15 @@
 """Build tile banks, line scroll, palette keys and VDP sprites for the opening.
 
-Only palettes and register values come from the offline PPU trace. All layer
-pixels, including individual moving letters, are decoded from cartridge art.
-No RGB frames enter the guest. All tables are big-endian except VDC VRAM.
+Only palettes and register values come from the offline PPU trace. Decode
+the original layers and moving letters from cartridge art and the two new
+marks from indexed sprites. No RGB frames enter the guest. All tables are
+big-endian except VDC VRAM.
 """
 import csv
 from pathlib import Path
 import struct
 import numpy as np
+import marks
 from opening import Opening, LETTER_START, LETTER_VEL, LETTER_END
 
 def rgb(c):
@@ -98,6 +100,100 @@ def arrange(indices,states,common):
     bat[:,:32]=((mapping<<12)|(256+where.reshape(-1))).reshape(28,32)
     return bat.tobytes()+bytes(8192-bat.nbytes)+pce_patterns(art),pool[banks].flatten()
 
+def title_inks(colors, raster=False):
+    """The single VDC raster takes RGB555. Sprite slots take RGB666."""
+    bits=2 if raster else 3
+    assert colors.shape==(16,3) and colors.min()>=0 and colors.max()<(8<<bits)
+    a,d=(colors>>bits,colors&3) if raster else (colors&7,colors>>3)
+    vce=(a[:,1]<<6)|(a[:,0]<<3)|a[:,2]
+    md=(d[:,2]<<9)|(d[:,1]<<5)|(d[:,0]<<1)
+    return np.concatenate((vce,md)).astype('>u2').tobytes()
+
+def title_keys(o):
+    """Interpolate the original sweep and the halo separately at 60 Hz."""
+    def six(p):
+        channels=rgb(p)
+        return (channels<<1)|(channels>>4)
+
+    def mix(a,b,t,n):
+        u=max(0,min(n,t))
+        return (a*(n-u)+b*u+n//2)//n
+
+    def between(keys,t,n):
+        i,f=divmod(max(0,min(t,n*(len(keys)-1))),n)
+        return mix(keys[i],keys[min(i+1,len(keys)-1)],f,n)
+
+    final=six(o.sweep[-1])
+    # Keep the glint, omit the inverted and blackout poses. Let the
+    # silhouette warm toward the author's plum-to-gold gradient first.
+    sweep=[final]+[six(p) for p in o.sweep[1:9]]+[final]
+    white=np.full_like(final,61)
+    white[0]=0
+    glow=rgb(o.glow)
+    credits=six(o.palettes['title'][:16])
+    rows,lookup=bytearray(),{}
+    for frame in range(2600,3552):
+        letters=mix(white,final,frame-2825,31)
+        if 2856<=frame<2910:
+            letters=between(sweep,frame-2856,6)
+        if 3306<=frame<3492:
+            # A much softer second reflection travels down the fill. End
+            # on the normal inks so the short title can loop seamlessly.
+            distance=np.abs(np.arange(16)*6-(frame-3342))
+            weight=np.maximum(0,17-distance)[:,None]
+            weight[:2]=0
+            letters=final+((63-final)*weight+24)//48
+        halo=between(glow,frame-3154,8)
+        halo[1]=halo[0]
+        text=mix(np.zeros_like(credits),credits,frame-2960,202)
+        for data in (title_inks(halo,True),title_inks(letters),title_inks(text)):
+            rows.extend(struct.pack('>H',lookup.setdefault(data,len(lookup))))
+    return bytes(rows),b''.join(lookup)
+
+def title_art(o,layer,add):
+    """Keep the central B and the credit lines independent of the halo."""
+    from sprites import shades,tone_tiles
+    # Raster pen 0 is black. Fold the outermost ring into the violet
+    # backdrop so all fourteen visible inner rings have their own inks.
+    aura=np.where((layer>=114)&(layer<=127),layer-112,1)
+    pixels,mapping=np.unique(tiles(aura),axis=0,return_inverse=True)
+    bat=(mapping+56).astype('<u2').tobytes()
+    assert len(bat)==56*32
+    add('aura',bat+pce_patterns(pixels),'u32')
+    b=np.where(layer>=129,layer&15,0)
+    center=b[64:136,126:150]
+    fine=np.where(layer<16,layer,0)
+    credits=fine[180:204,48:208]
+    assert np.count_nonzero(center)==np.count_nonzero(b)
+    assert np.count_nonzero(credits)==np.count_nonzero(fine)
+
+    tone=bytearray()
+    art=bytearray()
+    for im in [*o.letters,center]:
+        glyph=np.asarray(im)
+        height,width=glyph.shape
+        depth=shades(glyph.tobytes(),o.sweep[-1],width,height)
+        for y in range(0,height,24):
+            tone.extend(tone_tiles(depth[y*width:(y+24)*width],width,24))
+            if im is center:
+                art.extend(vdp_patterns(glyph[y:y+24].reshape(3,8,3,8).transpose(2,0,1,3)))
+    for x in range(0,160,32):
+        art.extend(vdp_patterns(credits[:,x:x+32].reshape(3,8,4,8).transpose(2,0,1,3)))
+        tone.extend(bytes(12*16))
+    add('title_extra',art,'u32')
+    add('title_tones',tone,'u32')
+    # Ease the last part of the approach without changing the first or
+    # last frame. All nine objects reach their exact published centers.
+    poses=[]
+    for t in range(151):
+        u=t/150
+        phase=u+0.8*(1-u)*u**6
+        poses.extend(round(a+(b-a)*phase) for a,b in zip(LETTER_START,LETTER_END))
+    add('glide',np.array(poses,'>i2').tobytes(),'int16_t')
+    keys,inks=title_keys(o)
+    add('title_keys',keys)
+    add('title_inks',inks)
+
 def export(rom,trace,stage):
     o=Opening(rom)
     c=np.fromfile(trace/'cgram.bin','<u2').reshape(-1,256)[:3552]
@@ -113,17 +209,39 @@ def export(rom,trace,stage):
         labels.append(f'#define LEN_{name.upper()} {len(data)}')
         payload.extend(data)
     def layer(k):return np.array(o.layers[k])[1:225]
-    for k in ('nintendo','ape','halken'):
+    def logo(page):
         # Small company marks use a sparse map. The top blank tile is shared.
-        a,i=np.unique(tiles(layer(k)),axis=0,return_inverse=True)
+        a,i=np.unique(tiles(page),axis=0,return_inverse=True)
         bat=np.zeros((28,64),'<u2')
         bat[:,:32]=i.reshape(28,32)+256
-        add(k,bat.tobytes()+pce_patterns(a),'u32')
+        pce=bat.tobytes()+pce_patterns(a)
         # The paired image uses exactly the same tile indices and coverage.
         # Tile zero is transparent on the VDP and exposes the VCE pedestal.
         assert a[0].max()==0
         bat[:,:32]=i.reshape(28,32)
-        add(k+'_md',bat.astype('>u2').tobytes()+vdp_patterns(a),'u32')
+        return pce,bat.astype('>u2').tobytes()+vdp_patterns(a)
+    for k in ('nintendo','ape','halken'):
+        pce,md=logo(layer(k))
+        add(k,pce,'u32')
+        add(k+'_md',md,'u32')
+    # The 64 KiB between town map and setup holds the two new pairs.
+    # Keep the source opening's three art banks and timing independent.
+    bank=bytearray()
+    inks={}
+    for k in ('BootHush','Stingfeld'):
+        page,colors=marks.load(k)
+        inks[k]=marks.layers(colors)
+        pce,md=logo(page)
+        name=k.upper()
+        labels.append(f'#define PRE_{name} ((const u32*)0x{0x670000+len(bank):x}UL)')
+        labels.append(f'#define LEN_{name} {len(pce)}')
+        labels.append(f'#define PRE_{name}_MD (PRE_{name}+LEN_{name}/4)')
+        bank.extend(pce+md)
+    if len(bank)>65536:
+        raise ValueError('Publisher art overlaps file setup')
+    (stage/'marks.bin').write_bytes(bank)
+    cards=[(0,(logo_layers(c[150]),116,242)), (1,(logo_layers(c[391]),116,242)),
+           (5,inks['BootHush']), (6,inks['Stingfeld']), (2,(logo_layers(c[571]),116,242))]
     gas,pg=arrange(layer('gas'),c[[1550,1678,2280]],61)
     title,pt=arrange(layer('title'),c[[2770,2856,2968,3120,3210,3350,3491]],0)
     add('gas',gas,'u32')
@@ -139,21 +257,22 @@ def export(rom,trace,stage):
         for half in np.split(np.array(im),2):
             slices.append(half.reshape(3,8,3,8).transpose(2,0,1,3))
     add('letters',vdp_patterns(np.array(slices)),'u32')
-    # Keep the central B lit while the VDC reveals the title behind it.
-    # Only this four-by-nine rectangle of Plane A needs to duplicate it.
-    center=layer('title')
-    b=np.where(center>=129,center&15,0)
-    box=b[64:136,120:152]
-    assert np.count_nonzero(box)==np.count_nonzero(b)
-    add('center',vdp_patterns(box.reshape(9,8,4,8).transpose(0,2,1,3)),'u32')
+    title_art(o,layer('title'),add)
     for k,ar in [('start',LETTER_START),('step',LETTER_VEL),('end',LETTER_END)]:
         add(k,struct.pack('>9h',*ar),'int16_t')
     # Deduplicate palette states. Short sequences share keys across holds.
     records,look=[],{}
+    vce,cram={},{}
     def key(data):
         offset=look.get(data)
         if offset is None:
-            offset=len(records);records.append(data);look[data]=offset
+            offset=len(records)
+            # A long stretch of the dissolve only changes Genesis CRAM.
+            # Share the unchanged 256-word VCE keys across all its frames.
+            assert len(data)==544
+            records.append(struct.pack('>HH',vce.setdefault(data[:512],len(vce)),
+                                       cram.setdefault(data[512:],len(cram))))
+            look[data]=offset
         return offset
     black=np.zeros(256,np.uint16)
     table=bytearray()
@@ -196,12 +315,9 @@ def export(rom,trace,stage):
         # Optional guest-controlled crossfades. Both full-brightness banks
         # stay resident. Two byte writes set their levels before publication.
         a=b=255
-        if 63<=i<=657:
-            first=63 if i<298 else 303 if i<478 else 483
-            last=298 if i<298 else 478 if i<478 else 658
-            data=struct.pack('>HBB',key(logo_layers(row)),64,0)
-            a=min(ramp(i,first-1,first+27,116),ramp(last-i,0,29,116))
-            b=min(ramp(i,first-1,first+27,242),ramp(last-i,0,29,242))
+        if i<658:
+            scene,record,a,b=marks.card(i,cards)
+            data=struct.pack('>HBB',key(record),64,scene)
         if 815<=i<1550:
             still=rgb(c[999,32:48])//2
             still=still[:,0]|(still[:,1]<<5)|(still[:,2]<<10)
@@ -214,22 +330,22 @@ def export(rom,trace,stage):
         if 1550<=i<2497:
             data=entry(c[1550,pg],black[:16],0)
             a=255-ramp(i,2197,2497)
-        if 2600<=i<2675:
-            data=entry(c[2674,pt],c[2674,128:144],0)
-            a=b=ramp(i,2614,2674)
-        if 2960<=i<3162:
-            # The foreground palette stays at full scale.
-            data=entry(c[3162,pt],c[i,128:144],0)
+        if i>=2600:
+            # Keep the halo dark until the letters have landed. The
+            # foreground includes the copyright lines on their own ramp.
+            data=bytes(4)
             a=ramp(i,2960,3162)
-        if i>=3492:
-            data=entry(c[3491,pt],c[3491,128:144],0)
-            a=b=255-ramp(i,3491,3548)
+            b=ramp(i,2614,2674)
+            if i>=3492:a=b=255-ramp(i,3491,3548)
         smooth+=data+bytes([a,b])
     add('palettes',b''.join(records))
+    add('vce',b''.join(vce))
+    add('cram',b''.join(cram))
     add('timeline',table,'u8')
     add('steady',safe,'u8')
     add('smooth',smooth,'u8')
-    assert len(payload)<=0x100000
+    if len(payload)>0x60000:
+        raise ValueError('Opening exceeds its 384 KiB cartridge bank')
     (stage/'prelude.bin').write_bytes(payload)
     (stage/'prelude_data.h').write_text('\n'.join(labels)+'\n')
     print('Intro cartridge bytes',len(payload),'palette records',len(records),flush=True)

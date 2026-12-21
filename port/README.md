@@ -65,7 +65,8 @@ Open the game folder created by the build. Leave the two lock files, images and 
 
 **Flashing imagery.** Play.cmd and Source-Colors.cmd use a reduced-flash opening. They retain light changes and screen shaking. Original-Flashes.cmd restores the intense flicker, repeated lightning and white title flash. Choose Play.cmd to avoid the original strobe sequence.
 
-* **Play.cmd** starts with the three publisher marks, the gas station and the title. Wait at the title to see all eight attract scenes. Press E during the APE or HALKEN hold to skip to the title. Let it settle for one second, then press E or F to enter file selection. During the moving letters the first press finishes assembly and the next opens the file screen.
+* **Play.cmd** opens with Nintendo, APE, BootHush, Stingfeld and HALKEN. Press E from the APE reveal through the HALKEN hold to skip to the title. Let it settle for one second, then press E or F to enter file selection. During the moving letters the first press finishes assembly and the next opens the file screen. Wait at the title to see all eight attract scenes.
+* **Classic-Fades.cmd** keeps the original three marks and the earlier title animation with reduced flashes.
 * **Original-Flashes.cmd** uses the same controls and saves. It waits for a key before starting.
 * Choose an empty slot, text speed, sound and window flavor. F advances each question. For the default names, press F to bring up the keyboard, Up to highlight Don't Care, F to pick a suggestion, then E to accept. R accepts one suggested name immediately. Let each character walk off before starting the next name. Confirm Yep to begin the Onett flyovers. After the meteor, movement becomes available automatically.
 
@@ -206,10 +207,10 @@ frame in place of a bright flash.
 The 68000 sets separate brightness levels for the two video inputs every
 60 Hz tick. The publisher marks use two aligned copies of the same tiles.
 The gas station and Giygas use different images and fade in opposite
-directions. At the title, the Genesis holds the central B while the
-TurboGrafx-16 reveals the background. The Onett camera and title cards
-follow their original time windows. Their in-between shades intentionally
-differ from the SNES. Both hardware palettes remain nine-bit.
+directions. At the title, the letters ease into place around the B.
+The two chips combine their nine-bit palettes for 18-bit lettering and
+a 15-bit glow. The reflection, glow and credits change independently
+at 60 Hz. The opening music and Onett camera keep their original timing.
 
 Use the bundled BootHush executable. Its virtual board supports paired
 sprite colors and two gain controls. The machine description and RAM

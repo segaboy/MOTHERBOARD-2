@@ -5,6 +5,10 @@ python -B port/compare_fades.py game/boothush.exe checks/fades fades.mp4
 Use one BootHush presenter for both tracks. The chart measures the highest
 RGB channel in each raw game frame, before scaling, scanlines or encoding.
 The count is the number of distinct peaks in the whole displayed excerpt.
+If test_fades.py ran with --five-cards, the first chapter covers the
+entire publisher sequence so all five marks are visible on their own clock.
+Use --intro for just the publisher cards and title. The title chart counts
+distinct RGB triplets in each unfiltered game frame.
 """
 import argparse
 from contextlib import contextmanager
@@ -22,6 +26,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 
 # Half-open sample ranges. The two capture origins come from test_fades.py.
+TITLE = ('opening', 2600, 3459, 'EarthBound title')
 CLIPS = [
     ('opening', 437, 545, 'Publisher logos'),
     ('opening', 805, 1030, 'Giygas appears'),
@@ -59,7 +64,8 @@ def subset(root, target, clips):
     dst.mkdir(parents=True)
     captures = {kind: load_capture(root, kind) for kind in {c[0] for c in clips}}
     samples, curves = [], []
-    for kind, first, stop, _ in clips:
+    for clip in clips:
+        kind, first, stop, _ = clip
         folder, video = captures[kind]
         peaks = []
         for index in range(first, stop):
@@ -71,7 +77,12 @@ def subset(root, target, clips):
                 raise ValueError(f'Invalid frame {path}')
             # The 320x240 publication only duplicates rows and columns.
             # Its maximum is identical to that of the 256x224 source.
-            peaks.append(int(np.frombuffer(data, 'u1', offset=len(HEADER)).max()))
+            rgb = np.frombuffer(data, 'u1', offset=len(HEADER))
+            if clip == TITLE:
+                r,g,b = rgb.reshape(-1,3).astype(np.uint32).T
+                peaks.append(len(np.unique((r << 16) | (g << 8) | b)))
+            else:
+                peaks.append(int(rgb.max()))
             name = f'frame_{len(samples):04d}.ppm'
             (dst / name).write_bytes(data)
             samples.append(dict(file=name, sha256=info['sha256']))
@@ -130,50 +141,52 @@ def heading(clip, curves):
     for i, fill in enumerate(('#18484c','#25736e','#36a99c',COLORS[1])):
         x = 40+i*13
         d.rectangle((x, 55-i*7, x+8, 66), fill=fill)
-    label(d, 112, 46, 'PHASE DISTORTER', 25)
+    label(d, 112, 46, 'MOTHERBOARD 2', 25)
     label(d, W, 44, clip[3], 40, anchor='mm')
     label(d, 1880, 46, 'BOOTHUSH   /   60 FPS', 25, SUB, 'mono', 'rm')
     d.line((0,91,2*W,91), fill=LINE, width=2)
-    for side, (version, color, peak) in enumerate(zip(('Before   /   0.3','After   /   0.4'), COLORS, curves)):
+    for side, (version, color, peak) in enumerate(zip(('Before', 'After'), COLORS, curves)):
         x = side*W
         d.rectangle((x+40,114,x+46,137), fill=color)
         label(d, x+63, 123, version, 31)
-        label(d, x+W-40, 124, f'{len(set(peak))} distinct peak levels', 27, color, 'bold','rm')
+        metric = (f'{max(peak)} colors at peak' if clip == TITLE
+                  else f'{len(set(peak))} distinct peak levels')
+        label(d, x+W-40, 124, metric, 27, color, 'bold','rm')
         d.rectangle((x, TOP-4, x+W-1, TOP-1), fill=color)
     d.line((W,92,W,TOP-5), fill=LINE,width=2)
     return image.tobytes('raw','BGRX')
 
 
-def plot_xy(side, i, peaks):
-    return side*W + 309 + round(610*i/(len(peaks)-1)), 158 - round(121*peaks[i]/255)
+def plot_xy(side, i, peaks, maximum):
+    return side*W + 309 + round(610*i/(len(peaks)-1)), 158 - round(121*peaks[i]/maximum)
 
 
-def graph(curves):
+def graph(curves, unit, maximum):
     image = Image.new('RGB', (2*W, FOOT), CANVAS)
     d = ImageDraw.Draw(image)
     d.line((W,0,W,FOOT), fill=LINE, width=2)
     for side, (peaks, color) in enumerate(zip(curves, COLORS)):
         x = side*W
-        label(d,x+40,56,'PEAK RGB',23,SUB,'mono')
-        for y, value in ((37, '255'), (98, ''), (158, '0')):
+        label(d,x+40,56,unit,23,SUB,'mono')
+        for y, value in ((37, str(maximum)), (98, ''), (158, '0')):
             label(d,x+293,y,value,22,SUB,'mono','rm')
             d.line((x+309,y,x+919,y),width=2,fill=LINE)
         # Hold each actual sample until its successor. No interpolation of
         # measured levels, even when only two columns separate the ticks.
-        path = [plot_xy(side,0,peaks)]
+        path = [plot_xy(side,0,peaks,maximum)]
         for i in range(1,len(peaks)):
-            a,b = plot_xy(side,i,peaks)
+            a,b = plot_xy(side,i,peaks,maximum)
             path.extend(((a,path[-1][1]),(a,b)))
         d.line(path, fill=color,width=3,joint='curve')
     return image
 
 
-def footer(static, curves, frame):
+def footer(static, curves, frame, maximum):
     image = static.copy()
     d = ImageDraw.Draw(image)
     for side, (peaks, color) in enumerate(zip(curves, COLORS)):
         label(d,side*W+38,118,str(peaks[frame]),66,color,'mono')
-        x,y = plot_xy(side,frame,peaks)
+        x,y = plot_xy(side,frame,peaks,maximum)
         d.line((x,25,x,169),fill=SUB,width=2)
         d.ellipse((x-9,y-9,x+9,y+9),fill=color,outline=CANVAS,width=3)
         d.ellipse((x-3,y-3,x+3,y+3),fill=INK)
@@ -218,9 +231,12 @@ def encode(exe, root, candidate, dest, clips):
             with subprocess.Popen(cmd,stdin=subprocess.PIPE) as writer:
                 try:
                     for clip,a,b in zip(clips,left,right):
-                        print(clip[3],len(a),'frames, peak levels',len(set(a)),len(set(b)),flush=True)
+                        unit, maximum = 'PEAK RGB', 255
+                        if clip == TITLE:
+                            unit, maximum = 'COLORS', 10*((max(max(a),max(b))+9)//10)
+                        print(clip[3],len(a),'frames',unit,max(a),max(b),flush=True)
                         header = heading(clip,(a,b))
-                        chart = graph((a,b))
+                        chart = graph((a,b),unit,maximum)
                         for i in range(len(a)):
                             for side,source in enumerate((before,after)):
                                 if source.readinto(buffer) != len(buffer):
@@ -228,7 +244,7 @@ def encode(exe, root, candidate, dest, clips):
                                 pair[:,side*W:(side+1)*W] = raster
                             writer.stdin.write(header)
                             writer.stdin.write(pair)
-                            writer.stdin.write(footer(chart,(a,b),i))
+                            writer.stdin.write(footer(chart,(a,b),i,maximum))
                 finally:
                     writer.stdin.close()
                 if writer.wait(timeout=60):
@@ -253,9 +269,18 @@ if __name__ == '__main__':
     cli.add_argument('evidence',type=Path)
     cli.add_argument('output',type=Path)
     cli.add_argument('--candidate',default='after')
-    cli.add_argument('--chapter',type=int,choices=range(1,len(CLIPS)+1))
+    selection = cli.add_mutually_exclusive_group()
+    selection.add_argument('--chapter',type=int,choices=range(1,len(CLIPS)+1))
+    selection.add_argument('--intro',action='store_true')
     args = cli.parse_args()
     if not args.candidate.replace('-', '').replace('_', '').isalnum():
         cli.error('choose a comparison folder by name')
-    clips = [CLIPS[args.chapter-1]] if args.chapter else CLIPS
+    clips = CLIPS.copy()
+    report = args.evidence/(args.candidate+'-fades.json')
+    if report.exists() and 'publishers' in json.loads(report.read_bytes())['cases']['opening']:
+        clips[0] = ('opening', 62, 659, 'Publisher logos')
+    if args.intro:
+        clips = [('opening', 62, 659, 'Publisher logos'), TITLE]
+    elif args.chapter:
+        clips = [clips[args.chapter-1]]
     encode(args.exe.resolve(),args.evidence.resolve(),args.candidate,args.output.resolve(),clips)
