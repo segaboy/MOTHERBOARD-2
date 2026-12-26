@@ -42,7 +42,7 @@ TO_GATE = [
 SOUTH = TO_GATE + [
     # Stay west of the mushroom patrol and turn above the trees.
     (7767, RUN|LEFT, 1100), (9033, RUN|DOWN, 4133),
-    (13333, RUN|LEFT, 1833), (15333, RUN|DOWN, 1100),
+    (13333, RUN|LEFT, 1767), (15333, RUN|DOWN, 1100),
     # Follow the road into Twoson. Stop just above the guide.
     (17200, RUN|DOWN, 667), (18033, RUN|RIGHT, 267),
     (18467, RUN|DOWN, 1800), (20433, RUN|RIGHT, 200),

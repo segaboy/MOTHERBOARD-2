@@ -18,14 +18,14 @@ static const TownSheet town_sheets[]={
 };
 static const TownSheet *town_sheet;
 static int town_focus,town_clock,town_here;
-static void townmap_label(int pos,int id){
+static COLD void townmap_label(int pos,int id){
     const u16 *src=town_sheet->labels+64*id;
     for(int row=0;row<2;row++){
         cell(0,pos+row);
         for(int i=0;i<32;i++)VD=UI|(TOWN_LABEL+*src++);
     }
 }
-static void townmap_cycle(int delta){
+static COLD void townmap_cycle(int delta){
     int first=town_here?0:1;
     town_focus+=delta;
     if(town_focus<first)town_focus=town_sheet->total-1;
@@ -37,7 +37,7 @@ static void townmap_pin(int px,int py,int attr){
     p[0]=128+py;p[1]=0x500|count;
     p[2]=UI|attr;p[3]=128+px-8;
 }
-static int townmap_point(int wx,int wy,int *px,int *py){
+static COLD int townmap_point(int wx,int wy,int *px,int *py){
     unsigned area=atlas_sector(wx,wy);
     if((int)(area>>3)==town_sheet->city){
         *px=(wx-town_sheet->ox)>>3;*py=(wy-town_sheet->oy)>>3;
@@ -67,7 +67,7 @@ static void townmap_tick(int wx,int wy){
     }
     flush_actors();
 }
-static void townmap_show(int wx,int wy){
+static COLD void townmap_show(int wx,int wy){
     unsigned sector=atlas_sector(wx,wy);
     int outside=(sector>>3)==2&&wx>=768&&wx<2816&&wy>=5888&&wy<7680;
     int inside=wx>=6400&&wy>=7040&&wy<8960&&TOWN_TWO_EXITS[sector*2];

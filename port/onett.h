@@ -170,8 +170,8 @@ static const char *sharks_goal_text(void);
 static void shops_load(void);
 static void shops_save(void);
 static void shops_reset(void);
-static int hotel_asks(int event);
-static void hotel_event(int event);
+static int service_asks(int event);
+static void service_event(int event);
 static int hero_off(int who);
 static int hero_def(int who);
 static void road_goal(void);
@@ -281,7 +281,7 @@ static COLD void next_event(void){
     if(a==22){pending=23;say(night_event(3));return;}
     if(a==23){pending=VISITOR;say(night_event(4));return;}
     if(a==24){boss=1;hp=maxhp();pp=10;fight(3);return;}
-    if(a==290){hotel_event(a);return;}
+    if(a>=290){service_event(a);return;}
     if(a>=280){sharks_event(a);return;}
     if(a>=270){finale_event(a);return;}
     if(a>=260){lumine_event(a);return;}

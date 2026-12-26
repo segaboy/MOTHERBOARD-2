@@ -1,18 +1,21 @@
-/* ROM-backed shops, town hotels, real presents, per-hero equipment and
- * authentic EarthBound window flavors (Plain, Mint, Strawberry, Banana, Peanut).
- * Persistent state occupies 9 previously unused save bytes at 0x5f0030..38,
- * preserving all existing 256-byte chapter saves and 2048-byte opening slots. */
+/* ROM-backed shops, town hotels, telephones (Dad save & EXP), ATMs,
+ * hospital doctors/healers, hint shops, real presents, per-hero equipment,
+ * field PSI Lifeup fallback and all five EarthBound window flavors.
+ * Persistent state occupies 13 previously unused save bytes at 0x5f0030..38
+ * and 0x5f003a..3d (SAVE[29..30]), preserving all 256-byte chapter saves
+ * and 2048-byte opening slots. */
 #pragma once
 #include "shops_data.h"
 
-enum { HOTEL_ASK=290 };
-static u8 eq_weapon[4], eq_armor[4];
+enum { HOTEL_ASK=290, MEDIC_ASK=291, HINT_ASK=292 };
+static u8 eq_weapon[4], eq_armor[4], atm_sel, last_service;
 static int shop_cur_id, shop_cur_sell, shop_sel;
-static u16 hotel_price;
+static u16 service_price, bank_cash, bank_wins;
 static char shop_msg[40], item_buf[160];
 
 static COLD void shops_reset(void){
     for(int i=0;i<4;i++){eq_weapon[i]=0;eq_armor[i]=0;}
+    bank_cash=0;bank_wins=0;last_service=0;
     int sf=B(0x5f0123);
     ui_flavor=sf<5?sf:0;
 }
@@ -22,6 +25,9 @@ static COLD void shops_load(void){
         eq_weapon[i]=w<SHOP_ITEM_COUNT?w:0;
         eq_armor[i]=a<SHOP_ITEM_COUNT?a:0;
     }
+    bank_cash=SAVE[29]<=65000u?SAVE[29]:0;
+    bank_wins=SAVE[30];
+    last_service=0;
     if(INFO(49)){
         u8 sf=B(0x5f0123);
         ui_flavor=sf<5?sf:0;
@@ -37,6 +43,8 @@ static COLD void shops_save(void){
     }
     if(INFO(49))B(0x5f0123)=ui_flavor;
     else if(ui_flavor||B(0x5f0038))B(0x5f0038)=ui_flavor+1;
+    if(bank_cash||SAVE[29])SAVE[29]=bank_cash;
+    if(bank_wins||SAVE[30])SAVE[30]=bank_wins;
 }
 static inline const ShopItem *shop_item(unsigned id){
     return id<SHOP_ITEM_COUNT?&SHOP_ITEMS[id]:&SHOP_ITEMS[0];
@@ -184,17 +192,25 @@ static COLD int shop_stock_count(void){
 }
 static COLD void shop_draw(void){
     clear();
-    box(1,1,30,4);
-    text(3,2,"Shop");text(10,2,"Cash $");number(16,2,cash);
-    text(23,2,"Snk");number(27,2,goods);
-    text(3,3,"Off+");number(7,3,hero_off(0));
-    text(12,3,"Def+");number(16,3,hero_def(0));
-    text(21,3,"Spc Exit");
-
     int count=shop_stock_count();
     int total=count+(shop_cur_sell&&goods>0?1:0);
     if(shop_sel>=total)shop_sel=total?total-1:0;
     const u8 *st=SHOP_STOCKS+(shop_cur_id-1)*7;
+    int stat_who=0;
+    if(shop_sel<count){
+        const ShopItem *cur=shop_item(st[shop_sel]);
+        if(cur->kind==ITEM_WEAPON||cur->kind==ITEM_ARMOR){
+            int t=find_gear_target(cur);
+            if(t>=0)stat_who=t;
+        }
+    }
+    box(1,1,30,4);
+    text(3,2,"Shop");text(10,2,"Cash $");number(16,2,cash);
+    text(23,2,"Snk");number(27,2,goods);
+    text(3,3,"Off+");number(7,3,hero_off(stat_who));
+    text(12,3,"Def+");number(16,3,hero_def(stat_who));
+    text(21,3,"Spc Exit");
+
     box(1,5,30,17);
     for(int i=0;i<count;i++){
         unsigned id=st[i];
@@ -257,8 +273,62 @@ static COLD void shop_control(unsigned pressed){
     }
     shop_draw();
 }
+static COLD unsigned dad_sync(void){
+    unsigned bonus=0;
+    if((unsigned)victories>bank_wins){
+        bonus=((unsigned)victories-bank_wins)*25u;
+        unsigned next=(unsigned)bank_cash+bonus;
+        bank_cash=next>65000u?65000u:next;
+        bank_wins=victories;
+    }
+    return bonus;
+}
+static COLD void atm_draw(void){
+    clear();
+    box(1,1,30,5);
+    text(3,2,"ATM Card");text(15,2,"Cash $");number(21,2,cash);
+    text(3,4,"Bank $");number(9,4,bank_cash);text(21,4,"Spc Exit");
+    static const char *const opts[4]={
+        "Withdraw $100","Withdraw All","Deposit $100","Deposit All"
+    };
+    box(1,7,30,11);
+    for(int i=0;i<4;i++){
+        text(3,9+i*2,i==atm_sel?">":" ");
+        text(5,9+i*2,opts[i]);
+    }
+    box(1,19,30,6);
+    text(3,21,shop_msg[0]?shop_msg:"Choose an ATM action.");
+    text(3,23,"F Confirm      Space Leave");
+}
+static COLD void atm_control(unsigned pressed){
+    if(pressed&(BACK|MENU_KEY)){sub=0;clear();mode=WALK;return;}
+    if(pressed&(UP|LEFT)){atm_sel=(atm_sel+3)&3;shop_msg[0]=0;}
+    else if(pressed&(DOWN|RIGHT)){atm_sel=(atm_sel+1)&3;shop_msg[0]=0;}
+    else if(pressed&OK){
+        char *p=shop_msg,*end=shop_msg+sizeof(shop_msg)-1;*p=0;
+        if(atm_sel<=1){
+            unsigned want=atm_sel==0&&bank_cash>100u?100u:bank_cash;
+            unsigned room=cash<65000?65000u-(unsigned)cash:0u;
+            unsigned amt=want<room?want:room;
+            if(!amt){str_put(p,end,bank_cash?"Wallet is full.":"Bank account is empty.");}
+            else{
+                bank_cash-=amt;cash+=amt;autosave=1;
+                p=str_put(p,end,"Withdrew $");p=str_num(p,end,amt);str_put(p,end,"!");
+            }
+        }else{
+            unsigned want=atm_sel==2&&(unsigned)cash>100u?100u:(unsigned)cash;
+            unsigned room=bank_cash<65000u?65000u-bank_cash:0u;
+            unsigned amt=want<room?want:room;
+            if(!amt){str_put(p,end,cash?"Bank account is full.":"No cash on hand.");}
+            else{
+                cash-=amt;bank_cash+=amt;autosave=1;
+                p=str_put(p,end,"Deposited $");p=str_num(p,end,amt);str_put(p,end,"!");
+            }
+        }
+    }
+    atm_draw();
+}
 static COLD int shop_talk(int npc){
-    if(night_time())return 0;
     for(unsigned i=0;i<SHOP_NPC_COUNT;i++){
         if(SHOP_NPCS[i].npc==npc){
             shop_cur_id=SHOP_NPCS[i].shop_id;
@@ -271,10 +341,9 @@ static COLD int shop_talk(int npc){
     return 0;
 }
 static COLD int hotel_talk(int npc){
-    if(night_time())return 0;
     for(unsigned i=0;i<SHOP_HOTEL_COUNT;i++){
         if(SHOP_HOTELS[i].npc==npc){
-            hotel_price=SHOP_HOTELS[i].price;
+            service_price=SHOP_HOTELS[i].price;
             pending=HOTEL_ASK;
             const char *line=dialogue(npc);
             say(line?line:"Would you like to stay the night?");
@@ -283,14 +352,153 @@ static COLD int hotel_talk(int npc){
     }
     return 0;
 }
-static COLD int hotel_asks(int event){return event==HOTEL_ASK;}
-static COLD void hotel_event(int event){
-    if(event!=HOTEL_ASK)return;
-    if(answer){say("Please come again!");return;}
-    if((unsigned)cash<hotel_price){say("You don't have enough money.");return;}
-    scene_change();
-    cash-=hotel_price;
-    party_full_heal();
-    autosave=1;
-    say("Good morning! You look refreshed!");
+static COLD int phone_talk(int npc){
+    for(unsigned i=0;i<SHOP_PHONE_COUNT;i++){
+        if(SHOP_PHONES[i]==npc){
+            unsigned bonus=dad_sync();
+            int lv=level();
+            char *p=item_buf,*end=item_buf+sizeof(item_buf)-1;*p=0;
+            p=str_put(p,end,"Ring! It's Dad! I saved\nyour progress");
+            if(bonus){
+                p=str_put(p,end," and sent\n$");
+                p=str_num(p,end,bonus);
+                p=str_put(p,end," to your ATM!\n");
+            }else{
+                p=str_put(p,end,"!\nATM balance: $");
+                p=str_num(p,end,bank_cash);
+                p=str_put(p,end,".\n");
+            }
+            if(lv<20&&(unsigned)xp<xp_table[lv]){
+                p=str_put(p,end,"Next LV in ");
+                p=str_num(p,end,xp_table[lv]-(unsigned)xp);
+                str_put(p,end," EXP.");
+            }else{
+                str_put(p,end,"You reached max level!");
+            }
+            last_service=1;
+            autosave=1;
+            say(item_buf);
+            return 1;
+        }
+    }
+    return 0;
+}
+static COLD int atm_talk(int npc){
+    for(unsigned i=0;i<SHOP_ATM_COUNT;i++){
+        if(SHOP_ATMS[i]==npc){
+            unsigned bonus=dad_sync();
+            shop_msg[0]=0;
+            if(bonus){
+                char *p=shop_msg,*end=shop_msg+sizeof(shop_msg)-1;
+                p=str_put(p,end,"Dad sent $");p=str_num(p,end,bonus);str_put(p,end," to ATM!");
+                autosave=1;
+            }
+            atm_sel=0;last_service=2;
+            mode=MENU;sub=11;atm_draw();++serial;
+            return 1;
+        }
+    }
+    return 0;
+}
+static COLD int medic_talk(int npc){
+    for(unsigned i=0;i<SHOP_MEDIC_COUNT;i++){
+        if(SHOP_MEDICS[i].npc==npc){
+            service_price=SHOP_MEDICS[i].price;
+            pending=MEDIC_ASK;
+            const char *line=dialogue(npc);
+            say(line?line:"Would you like treatment?");
+            return 1;
+        }
+    }
+    return 0;
+}
+static COLD int hint_talk(int npc){
+    for(unsigned i=0;i<SHOP_HINT_COUNT;i++){
+        if(SHOP_HINTS[i].npc==npc){
+            service_price=SHOP_HINTS[i].price;
+            pending=HINT_ASK;
+            const char *line=dialogue(npc);
+            say(line?line:"Would you like a hint?");
+            return 1;
+        }
+    }
+    return 0;
+}
+static COLD int service_talk(int npc){
+    if(night_time())return 0;
+    return shop_talk(npc)||hotel_talk(npc)||phone_talk(npc)||
+           atm_talk(npc)||medic_talk(npc)||hint_talk(npc);
+}
+static COLD int service_asks(int event){return event>=HOTEL_ASK&&event<=HINT_ASK;}
+static COLD void service_event(int event){
+    if(event==HOTEL_ASK){
+        if(answer){say("Please come again!");return;}
+        if((unsigned)cash<service_price){say("You don't have enough money.");return;}
+        scene_change();
+        cash-=service_price;
+        party_full_heal();
+        autosave=1;
+        say("Good morning! You look refreshed!");
+        return;
+    }
+    if(event==MEDIC_ASK){
+        if(answer){say("Take care of yourself!");return;}
+        if((unsigned)cash<service_price){say("You don't have enough money.");return;}
+        scene_change();
+        cash-=service_price;
+        party_full_heal();
+        autosave=1;
+        last_service=service_price?3:4;
+        say(service_price?"You're all patched up!\nTake care out there!":
+                          "A warm light restores\nthe whole party!");
+        return;
+    }
+    if(event==HINT_ASK){
+        if(answer){say("Suit yourself, youngster!");return;}
+        if((unsigned)cash<service_price){say("Come back with enough cash!");return;}
+        cash-=service_price;
+        autosave=1;
+        last_service=5;
+        char *p=item_buf,*end=item_buf+sizeof(item_buf)-1;*p=0;
+        if(story){
+            const char *gt=story==TWOSON?twoson_goal_text():sharks_goal_text();
+            p=str_put(p,end,"Hint: ");
+            p=str_put(p,end,gt?gt:goals[story]);
+            str_put(p,end,"\nUpgrade gear at town shops\nor call Dad to save!");
+        }else{
+            str_put(p,end,"Hint: Visit town shops for\nweapons and armor, or press\nR to spar and earn cash!");
+        }
+        say(item_buf);
+    }
+}
+static COLD void field_heal_action(void){
+    if(goods){
+        if(hp<maxhp()){goods--;hp+=24;if(hp>maxhp())hp=maxhp();autosave=1;say("Ness ate a snack.");}
+        else if(paula_in_party()&&paula_hp<paula_maxhp()){goods--;paula_hp+=24;if(paula_hp>paula_maxhp())paula_hp=paula_maxhp();autosave=1;say("Paula ate a snack.");}
+        else if(jeff_in_party()&&jeff_hp<jeff_maxhp()){goods--;jeff_hp+=24;if(jeff_hp>jeff_maxhp())jeff_hp=jeff_maxhp();autosave=1;say("Jeff ate a snack.");}
+        else if(poo_in_party()&&poo_hp<poo_maxhp()){goods--;poo_hp+=24;if(poo_hp>poo_maxhp())poo_hp=poo_maxhp();autosave=1;say("Poo ate a snack.");}
+        else say("Everyone is already healthy.");
+        return;
+    }
+    int hurt=(hp<maxhp())||(paula_in_party()&&paula_hp<paula_maxhp())||
+             (jeff_in_party()&&jeff_hp<jeff_maxhp())||(poo_in_party()&&poo_hp<poo_maxhp());
+    if(hurt&&pp>=4){
+        pp-=4;
+        if(hp<maxhp()){hp+=36;if(hp>maxhp())hp=maxhp();}
+        else if(paula_in_party()&&paula_hp<paula_maxhp()){paula_hp+=36;if(paula_hp>paula_maxhp())paula_hp=paula_maxhp();}
+        else if(jeff_in_party()&&jeff_hp<jeff_maxhp()){jeff_hp+=36;if(jeff_hp>jeff_maxhp())jeff_hp=jeff_maxhp();}
+        else if(poo_in_party()&&poo_hp<poo_maxhp()){poo_hp+=36;if(poo_hp>poo_maxhp())poo_hp=poo_maxhp();}
+        last_service=6;autosave=1;say("Ness cast PSI Lifeup!");
+        return;
+    }
+    if(hurt&&poo_in_party()&&poo_pp>=5){
+        poo_pp-=5;
+        hp+=36;if(hp>maxhp())hp=maxhp();
+        if(paula_in_party()){paula_hp+=36;if(paula_hp>paula_maxhp())paula_hp=paula_maxhp();}
+        if(jeff_in_party()){jeff_hp+=36;if(jeff_hp>jeff_maxhp())jeff_hp=jeff_maxhp();}
+        poo_hp+=36;if(poo_hp>poo_maxhp())poo_hp=poo_maxhp();
+        last_service=6;autosave=1;say("Poo cast PSI Lifeup!");
+        return;
+    }
+    say("There are no snacks left.");
 }

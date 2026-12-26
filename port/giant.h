@@ -31,7 +31,7 @@ static int giant_rope(void){
     return 0;
 }
 
-static void giant_ant(void){
+static COLD void giant_ant(void){
     /* This is the guardian's first Sanctuary dialogue at US C6:6670. */
     if(story<GIANT_CLEAR){
         pending=50;
@@ -39,7 +39,7 @@ static void giant_ant(void){
     }
 }
 
-static int giant_enter(const AtlasDoor *d){
+static COLD int giant_enter(const AtlasDoor *d){
     if(story<TOWN_MAP)return 0;
     /* Walking and checking the approach must enforce the same key. */
     if(story==TOWN_MAP&&sharks_door(d))return 1;
@@ -63,7 +63,7 @@ static int giant_enter(const AtlasDoor *d){
 /* Two optional contacts on opposite levels. A creature leaves its patrol
  * after contact, so running away can never immediately restart a fight. */
 static unsigned giant_met;
-static int giant_patrol(int reach){
+static COLD int giant_patrol(int reach){
     if(story!=GIANT_CAVE)return 0;
     int phase=(frames>>1)&63;
     int delta=(phase<32?phase:63-phase)-16;
@@ -82,7 +82,7 @@ static int giant_patrol(int reach){
     }
     return 0;
 }
-static void giant_cast(void){
+static COLD void giant_cast(void){
     if(story<GIANT_CLEAR)
         giant_pose(GPOSE_STAR+((frames>>2)&3),GIANT_GUARD_X,GIANT_GUARD_Y);
     giant_patrol(0);
@@ -96,7 +96,7 @@ static int giant_touch(int reach){
     }
     return giant_patrol(reach);
 }
-static int giant_talk(void){
+static COLD int giant_talk(void){
     if(giant_touch(28))return 1;
     /* A check also reaches the door one tile beyond the usual talk range
      * when standing on its approach. Do not check through a wall. */
@@ -110,7 +110,7 @@ static int giant_talk(void){
     }
     return 0;
 }
-static void giant_events(void){
+static COLD void giant_events(void){
     if(giant_touch(12))return;
     /* The center of a two-cell-wide rope lies on a tile edge. Snap only
      * while intentionally climbing, including from just beside its foot. */
@@ -125,7 +125,7 @@ static void giant_events(void){
     }
 }
 
-static void giant_goal(void){
+static COLD void giant_goal(void){
     /* Advance through scenic checkpoints. There is no shortcut around the
      * guardian. Walking through the same doors advances the same flags. */
     int a,b;

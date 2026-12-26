@@ -1,10 +1,10 @@
-"""Extract US EarthBound items, shops, hotels and window flavors for the 68000 guest.
+"""Extract US EarthBound items, shops, hotels, phones, ATMs, hospitals, hints and window flavors.
 
 Reads only the user's supplied US cartridge image:
 - Window flavor palettes (Plain, Mint, Strawberry, Banana, Peanut) at 0x201fb9 / 0x201fc8
 - 254 item records (39 bytes each) at 0x155000
 - 66 shop inventories (7 bytes each) at 0x1576b9 and shopkeeper dispatch stubs at 0x05d24b..0x05df00
-- Town hotel clerks and nightly rates from their ROM dialogue scripts
+- Town hotel clerks, telephones, ATMs, hospital doctors/healers and hint shops from ROM placements
 
 Packs everything big-endian into shops.bin (mapped at SHOPS_BASE = 0x6e4000, max 16 KiB)
 and writes shops_data.h with exact struct definitions and offsets.
@@ -168,26 +168,50 @@ def _extract_shops_and_hotels(rom):
                 break
         return None
 
-    # 3. Scan field NPC placements for shopkeepers and town hotel clerks
+    # 3. Scan field NPC placements for shopkeepers, hotels, phones, ATMs, medics and hint shops
     actors = Actors(rom)
     words = dialogue._dictionary(rom)
     seen = {}
     for cy in range(40):
         for cx in range(32):
             for p in actors.placements(cx << 8, cy << 8, 256, 256, None):
-                if p.npc not in seen and p.kind == 1 and p.text:
+                if p.npc not in seen and p.kind in (1, 3) and p.text:
                     seen[p.npc] = p
 
     shop_npcs = []
     hotels = []
+    phones = []
+    atms = []
+    medics = []
+    hints = []
     for nid, p in sorted(seen.items()):
-        res = find_stub(p.text)
-        if res:
-            sid, can_sell = res
-            shop_npcs.append((nid, sid, can_sell))
-            continue
+        if p.kind == 1:
+            res = find_stub(p.text)
+            if res:
+                sid, can_sell = res
+                shop_npcs.append((nid, sid, can_sell))
+                continue
         txt = dialogue._read(rom, words, p.text, p.argument)
         low = txt.lower()
+        if p.kind == 3 and 'atm' in low:
+            atms.append(nid)
+            continue
+        if p.kind != 1:
+            continue
+        if p.sprite == 215:
+            phones.append(nid)
+            continue
+        if p.sprite == 139 and ('examine' in low or 'heal' in low or 'hospital' in low or '$' in txt):
+            m = re.search(r'\$(\d+)', txt)
+            medics.append((nid, int(m.group(1)) if m else 20))
+            continue
+        if p.sprite == 189:
+            medics.append((nid, 0))
+            continue
+        if p.sprite in (136, 446) and ('hint' in low or '$' in txt):
+            m = re.search(r'\$(\d+)', txt)
+            hints.append((nid, int(m.group(1)) if m else 35))
+            continue
         if (('hotel' in low or 'sleep period' in low or 'running an inn' in low
              or 'monkeys run the inn' in low)
                 and ('stay' in low or 'sleep' in low or 'night' in low)):
@@ -200,14 +224,18 @@ def _extract_shops_and_hotels(rom):
     stocks = [list(rom[0x1576B9 + s * 7:0x1576B9 + (s + 1) * 7]) for s in range(SHOP_COUNT)]
     assert len(shop_npcs) >= 50, len(shop_npcs)
     assert len(hotels) >= 7, hotels
-    return stocks, shop_npcs, hotels
+    assert len(phones) >= 16, phones
+    assert len(atms) >= 20, atms
+    assert len(medics) >= 18, medics
+    assert len(hints) >= 6, hints
+    return stocks, shop_npcs, hotels, phones, atms, medics, hints
 
 
 def export(rom, stage):
     stage = Path(stage)
     flavors = _flavor_palettes(rom)
     items = _extract_items(rom)
-    stocks, shop_npcs, hotels = _extract_shops_and_hotels(rom)
+    stocks, shop_npcs, hotels, phones, atms, medics, hints = _extract_shops_and_hotels(rom)
 
     pool = bytearray(b'\0')
     strings = {'': 0}
@@ -234,6 +262,22 @@ def export(rom, stage):
     for nid, price in hotels:
         hotel_table.extend(pack('>HH', nid, price))
 
+    phone_table = bytearray()
+    for nid in phones:
+        phone_table.extend(pack('>H', nid))
+
+    atm_table = bytearray()
+    for nid in atms:
+        atm_table.extend(pack('>H', nid))
+
+    medic_table = bytearray()
+    for nid, price in medics:
+        medic_table.extend(pack('>HH', nid, price))
+
+    hint_table = bytearray()
+    for nid, price in hints:
+        hint_table.extend(pack('>HH', nid, price))
+
     data = bytearray()
     def append_aligned(chunk, align=4):
         data.extend(bytes((-len(data)) % align))
@@ -245,6 +289,10 @@ def export(rom, stage):
     shops_off = append_aligned(shop_table, 2)
     npcs_off = append_aligned(npc_table, 4)
     hotels_off = append_aligned(hotel_table, 4)
+    phones_off = append_aligned(phone_table, 2)
+    atms_off = append_aligned(atm_table, 2)
+    medics_off = append_aligned(medic_table, 4)
+    hints_off = append_aligned(hint_table, 4)
     strings_off = append_aligned(pool, 2)
 
     if len(data) > SHOPS_LIMIT:
@@ -263,6 +311,10 @@ def export(rom, stage):
 #define SHOP_STOCK_COUNT {SHOP_COUNT}u
 #define SHOP_NPC_COUNT {len(shop_npcs)}u
 #define SHOP_HOTEL_COUNT {len(hotels)}u
+#define SHOP_PHONE_COUNT {len(phones)}u
+#define SHOP_ATM_COUNT {len(atms)}u
+#define SHOP_MEDIC_COUNT {len(medics)}u
+#define SHOP_HINT_COUNT {len(hints)}u
 enum {{
     ITEM_MISC=0, ITEM_WEAPON=1, ITEM_ARMOR=2, ITEM_FOOD=3,
     ITEM_PP=4, ITEM_ROCKET=5, ITEM_CURE=6
@@ -278,11 +330,16 @@ typedef struct {{
 }} ShopNpc;
 typedef struct {{
     uint16_t npc, price;
-}} HotelNpc;
+}} ServiceNpc;
+typedef ServiceNpc HotelNpc;
 #define SHOP_ITEMS ((const ShopItem *)(SHOPS_BASE + {items_off}UL))
 #define SHOP_STOCKS ((const uint8_t *)(SHOPS_BASE + {shops_off}UL))
 #define SHOP_NPCS ((const ShopNpc *)(SHOPS_BASE + {npcs_off}UL))
-#define SHOP_HOTELS ((const HotelNpc *)(SHOPS_BASE + {hotels_off}UL))
+#define SHOP_HOTELS ((const ServiceNpc *)(SHOPS_BASE + {hotels_off}UL))
+#define SHOP_PHONES ((const uint16_t *)(SHOPS_BASE + {phones_off}UL))
+#define SHOP_ATMS ((const uint16_t *)(SHOPS_BASE + {atms_off}UL))
+#define SHOP_MEDICS ((const ServiceNpc *)(SHOPS_BASE + {medics_off}UL))
+#define SHOP_HINTS ((const ServiceNpc *)(SHOPS_BASE + {hints_off}UL))
 #define SHOP_STRINGS ((const char *)(SHOPS_BASE + {strings_off}UL))
 static const uint16_t shop_flavors[5][7] = {{
     {flavor_rows}
@@ -290,5 +347,6 @@ static const uint16_t shop_flavors[5][7] = {{
 static const char *const shop_flavor_names[5] = {{"Plain","Mint","Strawberry","Banana","Peanut"}};
 """
     (stage / 'shops_data.h').write_text(header, encoding='ascii')
-    print(f'Shops: {ITEM_COUNT} items, {len(shop_npcs)} clerks, {len(hotels)} hotels, {len(data)} bytes')
+    print(f'Shops: {ITEM_COUNT} items, {len(shop_npcs)} clerks, {len(hotels)} hotels, '
+          f'{len(phones)} phones, {len(atms)} ATMs, {len(medics)} medics, {len(hints)} hints, {len(data)} bytes')
     return data

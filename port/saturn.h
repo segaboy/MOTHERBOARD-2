@@ -96,7 +96,7 @@ static int saturn_visible(int n){
     return 1;
 }
 
-static int saturn_patrol(int reach){
+static COLD int saturn_patrol(int reach){
     if(story<JEFF_CRASH)return 0;
     int phase=(frames>>1)&63;
     int drift=(phase<32?phase:63-phase)-16;
@@ -122,7 +122,7 @@ static int saturn_patrol(int reach){
     return 0;
 }
 
-static void saturn_cast(void){
+static COLD void saturn_cast(void){
     if(story<THREED_TENT_CLEAR)return;
     if(group==3&&variant==0&&(threed_flags&TF_HONEY)){
         saturn_pose(SA_POSE_SKYRUNNER,SKY_RUNNER_X,SKY_RUNNER_Y);
@@ -132,7 +132,7 @@ static void saturn_cast(void){
     saturn_patrol(0);
 }
 
-static void sanctuary_milky(void){
+static COLD void sanctuary_milky(void){
     if(saturn_flags&SF_MELODY3)return;
     saturn_flags|=SF_MELODY3;
     if(story<MILKY_SONG)story=MILKY_SONG;
@@ -141,7 +141,7 @@ static void sanctuary_milky(void){
     play_melody_id(2);
 }
 
-static int saturn_door(const AtlasDoor *d){
+static COLD int saturn_door(const AtlasDoor *d){
     /* The approach to the Sky Runner triggers Jeff, not unrelated doors. */
     if(story<JEFF_CRASH)return 0;
     if(d->tx==7448&&d->ty==7112&&!(saturn_flags&SF_BELCH)){
@@ -200,7 +200,7 @@ static COLD int saturn_talk(int n){
     return 0;
 }
 
-static void saturn_events(void){
+static COLD void saturn_events(void){
     if(story==THREED_TENT_CLEAR&&(threed_flags&TF_HONEY)&&group==3&&variant==0&&
        mag(x-5960)<96&&mag(y-8584)<96){
         story=JEFF_CRASH;autosave=1;

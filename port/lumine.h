@@ -49,7 +49,7 @@ static int lumine_visible(int n){
     return 1;
 }
 
-static int lumine_patrol(int reach){
+static COLD int lumine_patrol(int reach){
     if(story<LUMINE_TALK)return 0;
     int phase=(frames>>1)&63;
     int drift=(phase<32?phase:63-phase)-16;
@@ -66,7 +66,7 @@ static int lumine_patrol(int reach){
     return 0;
 }
 
-static void lumine_cast(void){
+static COLD void lumine_cast(void){
     if(story<LUMINE_TALK)return;
     lumine_patrol(0);
 }
@@ -88,7 +88,7 @@ static COLD void sanctuary_fire(void){
     play_melody_id(7);
 }
 
-static int lumine_door(const AtlasDoor *d){
+static COLD int lumine_door(const AtlasDoor *d){
     if(story<LUMINE_TALK)return 0;
     if(d->tx==7320&&d->ty==4792&&!(lumine_flags&LF_SPECTER)){
         lumine_say(LM_SPECTER_PRE,LM_EV_SPECTER_FIGHT);return 1;
@@ -131,7 +131,7 @@ static COLD int lumine_talk(int n){
     return 0;
 }
 
-static void lumine_events(void){
+static COLD void lumine_events(void){
     if(story<LUMINE_TALK)return;
     if(group==26&&variant==2&&!(lumine_flags&LF_MELODY7)&&x<=7288){
         sanctuary_lumine();return;

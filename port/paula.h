@@ -100,7 +100,7 @@ static int paula_visible(int n){
     return 1;
 }
 
-static int paula_patrol(int reach){
+static COLD int paula_patrol(int reach){
     if(story<VALLEY_PATH||group!=6||variant!=0)return 0;
     int phase=(frames>>1)&63;
     int drift=(phase<32?phase:63-phase)-16;
@@ -116,7 +116,7 @@ static int paula_patrol(int reach){
     return 0;
 }
 
-static void paula_cast(void){
+static COLD void paula_cast(void){
     if(story<TWOSON)return;
     if(group==12&&variant==4)
         paula_actor(0,EVERDRED_X,EVERDRED_Y,6,0);
@@ -196,7 +196,7 @@ static COLD int paula_talk(int n){
     return 0;
 }
 
-static void paula_events(void){
+static COLD void paula_events(void){
     if(story<TWOSON)return;
     if(story==TWOSON&&twoson_phone&&motion&&group==2&&variant==0){
         story=PARK_CALL;autosave=1;

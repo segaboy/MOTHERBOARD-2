@@ -121,7 +121,7 @@ static void su_print(int a,int b,int id,int highlight){
         su_put(a+i,b+1,*line++,p);
     }
 }
-static COLD void su_dynamic(int a,int b,const char *s,int pad,int width,int hi){
+static void su_dynamic(int a,int b,const char *s,int pad,int width,int hi){
     /* Each row keeps a rolling 16-bit glyph mask spanning adjacent cells. */
     u8 strips[9][16];
     for(int i=0;i<9;i++)for(int j=0;j<16;j++)strips[i][j]=0;
@@ -184,7 +184,7 @@ static void su_move(int dx,int dy){
     }
     su_focus=selected;
 }
-static COLD void su_pointer_draw(void){
+static void su_pointer_draw(void){
     int phase=(su_tick/6)&1?2:0;
     switch(su_state){
     case SU_FILES:su_arrow(2,3+su_slot*2,phase);break;
@@ -233,7 +233,7 @@ static void su_join(void){
         su_put(8,15+7*i,tile,7);
     }
 }
-static COLD void su_files(void){
+static void su_files(void){
     su_box(19);
     for(int i=0;i<3;i++){
         int row=3+i*2,selected=su_state!=SU_FILES&&su_slot==i;
@@ -273,7 +273,7 @@ static COLD void su_files(void){
         for(int i=0;i<5;i++)su_print(16,16+2*i,SU_PLAIN+i,0);
     }
 }
-static COLD void su_naming(void){
+static void su_naming(void){
     if(su_state==SU_FINAL||su_state==SU_HOLD){
         for(int i=0;i<5;i++){
             su_box(29+i);
@@ -305,7 +305,7 @@ static COLD void su_naming(void){
     su_print(3,18,SU_CAP,0);su_print(10,18,SU_LOWER,0);
     su_print(3,22,SU_DONT,0);su_print(20,22,SU_BACK,0);su_print(28,22,SU_OK,0);
 }
-static COLD void su_redraw(void){
+static void su_redraw(void){
     su_clear();
     if(su_state<SU_QUESTION)su_files();else su_naming();
     su_pointer_draw();su_refresh();
@@ -335,7 +335,7 @@ static void su_sprite(int a,int b,int w,int tile){
     u16 *s=sat[count++];
     s[0]=SPR_Y(128+b,0);s[1]=((w-1)<<10)|(3<<8)|count;s[2]=tile;s[3]=a+128;
 }
-static COLD void su_preview(void){
+static void su_preview(void){
     if(su_state<SU_QUESTION){no_sprites();return;}
     if(su_state>=SU_FINAL){
         int stance=(su_age>>3)&1;
@@ -376,7 +376,7 @@ static void su_enter(int stage){
     }
     su_redraw();su_preview();
 }
-static COLD void setup_begin(void){
+static void setup_begin(void){
     if(SU_ACTIVE>0&&SU_ACTIVE<4&&SAVE[0]==0x5044)su_copy(SU_RECORD(SU_ACTIVE-1),SU_WORK);
     SU_ACTIVE=0;
     su_slot=su_flavor=su_sound=su_who=su_names_active=su_age=0;su_speed=1;

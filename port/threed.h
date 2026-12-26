@@ -48,7 +48,7 @@ static void threed_say(unsigned id,int next){
 
 /* Load one of the eight decoded US Sound Stone melodies (0..7) into the
  * HuC6280 and Z80 score pages. */
-static void threed_load_melody(int which){
+static COLD void threed_load_melody(int which){
     if(which<0||which>7)which=0;
     active_melody=which;
     /* A replay can interrupt a pickup on the same music command.
@@ -87,7 +87,7 @@ static int threed_visible(int n){
     return 1;
 }
 
-static int threed_patrol(int reach){
+static COLD int threed_patrol(int reach){
     if(story<PAULA_HOME)return 0;
     int phase=(frames>>1)&63;
     int drift=(phase<32?phase:63-phase)-16;
@@ -116,7 +116,7 @@ static int threed_patrol(int reach){
     return 0;
 }
 
-static void threed_cast(void){
+static COLD void threed_cast(void){
     if(story<TWOSON)return;
     if(performance==BUS_RIDE){
         threed_bus(x,y+((frames>>2)&1),2);
@@ -142,7 +142,7 @@ static void threed_cast(void){
 
 static void play_melody_id(int which);
 
-static void sanctuary_lilliput(void){
+static COLD void sanctuary_lilliput(void){
     if(!(threed_flags&TF_MONDO)||(threed_flags&TF_MELODY2))return;
     threed_flags|=TF_MELODY2;
     if(story<CHAOS_DEBT)story=CHAOS_DEBT;
@@ -152,7 +152,7 @@ static void sanctuary_lilliput(void){
     play_melody_id(1);
 }
 
-static int threed_door(const AtlasDoor *d){
+static COLD int threed_door(const AtlasDoor *d){
     if(story<PAULA_HOME)return 0;
     if(d->tx==3128&&d->ty==1672&&story<LILLIPUT_CAVE){
         story=LILLIPUT_CAVE;autosave=1;
@@ -220,7 +220,7 @@ static COLD int threed_talk(int n){
     return 0;
 }
 
-static void threed_events(void){
+static COLD void threed_events(void){
     if(story<PAULA_HOME)return;
     if(story==PAULA_HOME&&group==28&&variant==4){
         story=LILLIPUT_CAVE;autosave=1;
@@ -278,7 +278,7 @@ static COLD void threed_event(int event){
     }
 }
 
-static void threed_step(void){
+static COLD void threed_step(void){
     int t=++action_tick;
     if(performance==BUS_RIDE){
         x=6240+t*4;y=10196;

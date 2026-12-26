@@ -56,7 +56,7 @@ static int scaraba_visible(int n){
     return 1;
 }
 
-static int scaraba_patrol(int reach){
+static COLD int scaraba_patrol(int reach){
     if(story<SCARABA_SAIL)return 0;
     int phase=(frames>>1)&63;
     int drift=(phase<32?phase:63-phase)-16;
@@ -73,7 +73,7 @@ static int scaraba_patrol(int reach){
     return 0;
 }
 
-static void scaraba_cast(void){
+static COLD void scaraba_cast(void){
     if(story<SCARABA_SAIL)return;
     if(group==6&&variant==3&&!(scaraba_flags&SCF_BARF))
         scaraba_pose(SC_POSE_BARF,5368,7168);
@@ -89,7 +89,7 @@ static COLD void sanctuary_pink(void){
     play_melody_id(5);
 }
 
-static int scaraba_door(const AtlasDoor *d){
+static COLD int scaraba_door(const AtlasDoor *d){
     if(story<SCARABA_SAIL)return 0;
     if(d->tx==3632&&d->ty==6192&&!(scaraba_flags&SCF_THUNDER)){
         scaraba_say(SC_THUNDER_PRE,SC_EV_THUNDER_FIGHT);return 1;
@@ -157,7 +157,7 @@ static COLD int scaraba_talk(int n){
     return 0;
 }
 
-static void scaraba_events(void){
+static COLD void scaraba_events(void){
     if(story<SCARABA_SAIL)return;
     if(group==9&&variant==3&&!(scaraba_flags&SCF_MELODY6)&&x<=3584){
         sanctuary_pink();return;

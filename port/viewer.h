@@ -6,7 +6,7 @@ static const char *motion_label(void){
 static void viewer_erase(void){
     for(int j=1;j<6;j++){cell(2,j);for(int k=0;k<28;k++)VD=0;}
 }
-static void viewer_title(void){
+static COLD void viewer_title(void){
     legend=120;
     box(2,1,28,5);
     text(4,2,battle_name(&BATTLES[foe]));
@@ -20,7 +20,7 @@ static void viewer_title(void){
         text(4,24,"E   Hide controls");
     }
 }
-static void viewer_tick(unsigned edge){
+static COLD void viewer_tick(unsigned edge){
     if(edge&(LEFT|RIGHT)){
         int next=foe+((edge&LEFT)?-1:1);
         if(next<0)next=BATTLE_COUNT-1;

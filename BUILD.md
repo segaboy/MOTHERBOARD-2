@@ -95,8 +95,8 @@ verify and test that closed archive headlessly:
 
 ~~~powershell
 python -B tools/game.py doctor
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.12.bhc'
-python -B tools/game.py pack game --output $cart --build 12 --channel dev
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.14.bhc'
+python -B tools/game.py pack game --output $cart --build 14 --channel dev
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ~~~
@@ -296,6 +296,7 @@ and mixer implementation to run the game.
 | --- | --- | --- |
 | `0x0b8000` | `0x6d8000` | Jeff, Sky Runner, Saturn Valley, Belch's Base and Milky Well poses & scripts (`saturn.bin`) |
 | `0x0c0000` | `0x6e0000` | Dusty Dunes, Fourside, Moonside and Monotoli Building poses & scripts (`fourside.bin`) |
+| `0x0c4000` | `0x6e4000` | ROM items, 66 shops, 54 clerks, 8 hotels, 17 phones, 21 ATMs, 19 medics, 6 hint shops & 5 window flavors (`shops.bin`) |
 | `0x0c8000` | `0x6e8000` | Winters, Summers, Dalaam, Prince Poo and Fourside Sewers poses & scripts (`dalaam.bin`) |
 | `0x0d0000` | `0x6f0000` | 68000 read-only tables and strings split from boot ROM (`rodata.bin`) |
 | `0x140000` | `0x760000` | Day and night field palettes by sector, followed by tone data for the two sets of actor tiles |

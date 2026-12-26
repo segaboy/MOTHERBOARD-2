@@ -65,7 +65,7 @@ static int fourside_visible(int n){
     return 1;
 }
 
-static int fourside_patrol(int reach){
+static COLD int fourside_patrol(int reach){
     if(story<DESERT_MINE)return 0;
     int phase=(frames>>1)&63;
     int drift=(phase<32?phase:63-phase)-16;
@@ -87,7 +87,7 @@ static int fourside_patrol(int reach){
     return 0;
 }
 
-static void fourside_cast(void){
+static COLD void fourside_cast(void){
     if(story<DESERT_MINE)return;
     if(group==8&&variant==0)
         fourside_pose(FS_POSE_GEORGE,GEORGE_X,GEORGE_Y);
@@ -100,7 +100,7 @@ static void fourside_cast(void){
     fourside_patrol(0);
 }
 
-static int fourside_door(const AtlasDoor *d){
+static COLD int fourside_door(const AtlasDoor *d){
     if(story<DESERT_MINE)return 0;
     /* Entering Fourside Dept. Store top floor triggers the blackout & Paula's abduction. */
     if(d->x==4368&&d->y==6240&&story>=DEPT_BLACKOUT&&!(fourside_flags&FF_PAULA_LOST)){
@@ -191,7 +191,7 @@ static COLD int fourside_talk(int n){
     return 0;
 }
 
-static void fourside_events(void){
+static COLD void fourside_events(void){
     if(story<DESERT_MINE)return;
     if(group==17&&variant==4&&!(fourside_flags&FF_SPOOK)&&
        mag(x-SPOOK_X)<40&&mag(y-SPOOK_Y)<40){

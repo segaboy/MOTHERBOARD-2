@@ -1,4 +1,4 @@
-"""Verify ROM-backed shops, hotels, real presents, equipment stats and all 5 window flavors.
+"""Verify ROM-backed shops, hotels, phones, ATMs, hospitals, hints, presents, gear, PSI heal and window flavors.
 
     python -B port/test_shops_and_flavors.py GAME NEW_EVIDENCE
 """
@@ -23,13 +23,14 @@ def taps(t0, *buttons, gap=300):
 
 def seed_save(x, y, direction=0, *, story=0, hp=30, pp=10, goods=3, xp=240,
               cash=200, victories=5, location=0, bat=0, has_map=0,
-              eq_w=0, eq_a=0, flavor_ov=0):
+              eq_w=0, eq_a=0, flavor_ov=0, bank_cash=0, bank_wins=0):
     block = bytearray(256)
     block[:32] = pack('>16H', 0x5044, x, y, direction, hp, pp, goods, xp,
                       cash, victories, location, 0, story, 0, bat, has_map)
     block[0x30] = eq_w
     block[0x34] = eq_a
     block[0x38] = flavor_ov
+    block[0x3A:0x3E] = pack('>2H', bank_cash, bank_wins)
     return block.hex()
 
 
@@ -43,7 +44,7 @@ def read_ui_cram(game, out, name, *, keys=(), ms=1600, overlay=None, extra_overl
             '--coalesce-polls', '--warp-idle', '--idle-labels', game / 'dashboard.json',
             '--skip-media', '--ticks', '300000000', '--timeout-ms', '60000',
             '--until-us', str(ms * 1000), '--input', script,
-            '--inspect-bank', f'{RAM}:0:64',
+            '--inspect-bank', f'{RAM}:0:68',
             '--inspect-bank', f'{SAVE}:0:256',
             '--inspect-bank', f'{CRAM}:96:14']
     if overlay:
@@ -91,7 +92,7 @@ def test(game, out):
         game, out, 'flavor-opening-continue', keys=cont_keys, ms=14200,
         extra_overlays=(f'{RAM}:49:01', f'{SAVE}:0:{slot.hex()}'))
     assert info_s[57] == 2 and cram_s == palettes[2], (info_s[57], cram_s.hex(), palettes[2].hex())
-    print('PASS 1/6 - All 5 ROM window flavors render, persist and carry over from File Select.', flush=True)
+    print('PASS 1/11 - All 5 ROM window flavors render, persist and carry over from File Select.', flush=True)
 
     # 2. Onett Drugstore (NPC 9 at 7872, 1480): open shop, buy Tee ball bat ($48)
     #    and Baseball cap ($19), sell 1 snack (+$10), verify stats & save persistence.
@@ -110,7 +111,7 @@ def test(game, out):
     assert sv_d[8] == 143 and sv_d[6] == 3, f'Expected cash=$143 goods=3, got {sv_d[8]}, {sv_d[6]}'
     assert sv_d[14] == 1 and save_d[0x30] == 18 and save_d[0x34] == 74, (sv_d[14], save_d[0x30], save_d[0x34])
     assert info_d[58] == 18 and info_d[59] == 74, (info_d[58], info_d[59])
-    print('PASS 2/6 - Onett Drugstore shop buy (Tee ball bat + Baseball cap) & snack sell verified.', flush=True)
+    print('PASS 2/11 - Onett Drugstore shop buy (Tee ball bat + Baseball cap) & snack sell verified.', flush=True)
 
     # 3. Onett Burger Shop (NPC 33 at 7560, 448): buy Hamburger ($14 -> goods +1).
     #    Stock: [0] Fruit juice $4, [1] Coffee $6, [2] Bag of fries $8, [3] Hamburger $14
@@ -119,7 +120,7 @@ def test(game, out):
     info_b, save_b, _ = read_ui_cram(game, out, 'burgershop', keys=burger_keys, ms=3400, overlay=burger_seed)
     sv_b = unpack_from('>16H', save_b, 0)
     assert info_b[4] == 1 and sv_b[8] == 36 and sv_b[6] == 3, (info_b[4], sv_b[8], sv_b[6])
-    print('PASS 3/6 - Onett Burger Shop (Hamburger purchase) verified.', flush=True)
+    print('PASS 3/11 - Onett Burger Shop (Hamburger purchase) verified.', flush=True)
 
     # 4. Hotel Onett (NPC 58 at 8024, 1472): injured Ness stays for $35 -> full HP & PP.
     hotel_seed = seed_save(8024, 1492, 0, hp=12, pp=2, cash=100, xp=240)
@@ -127,7 +128,7 @@ def test(game, out):
     info_h, save_h, _ = read_ui_cram(game, out, 'hotel-onett', keys=hotel_keys, ms=3600, overlay=hotel_seed)
     sv_h = unpack_from('>16H', save_h, 0)
     assert sv_h[8] == 65 and sv_h[4] > 12 and sv_h[5] == 10, (sv_h[8], sv_h[4], sv_h[5])
-    print(f'PASS 4/6 - Hotel Onett ($35 stay -> cash=${sv_h[8]}, HP={sv_h[4]}, PP={sv_h[5]}) verified.', flush=True)
+    print(f'PASS 4/11 - Hotel Onett ($35 stay -> cash=${sv_h[8]}, HP={sv_h[4]}, PP={sv_h[5]}) verified.', flush=True)
 
     # 5. Real ROM presents:
     #    (a) Equipment present NPC 1449 (5240, 176) -> Cheap bracelet (item 64, +5 Def)
@@ -140,7 +141,7 @@ def test(game, out):
     _, save_p2, _ = read_ui_cram(game, out, 'present-cash', keys=taps(600, OK, OK), ms=2200, overlay=cash_seed)
     sv_p2 = unpack_from('>16H', save_p2, 0)
     assert sv_p2[8] == 1050, f'Expected $1050 after opening $1000 present, got ${sv_p2[8]}'
-    print('PASS 5/6 - Real ROM equipment present (Cheap bracelet) & cash present ($1000) verified.', flush=True)
+    print('PASS 5/11 - Real ROM equipment present (Cheap bracelet) & cash present ($1000) verified.', flush=True)
 
     # 6. Combat balance & battle window flavor:
     #    Start a Banana-flavor battle against Starman Junior (victories=3 -> R launches foe 3)
@@ -159,7 +160,58 @@ def test(game, out):
         f'got bare={info_bare[4]} gear={info_gear[4]}')
     assert info_gear[25] > info_bare[25], (
         f'Expected Diamond band (+50 Def) to preserve more HP: gear={info_gear[25]} vs bare={info_bare[25]}')
-    print(f'PASS 6/6 - Equipped gear won in 2 turns (HP {info_gear[25]} vs bare {info_bare[25]}) with Banana battle flavor.', flush=True)
+    print(f'PASS 6/11 - Equipped gear won in 2 turns (HP {info_gear[25]} vs bare {info_bare[25]}) with Banana battle flavor.', flush=True)
+
+    # 7. Telephone (Hotel Onett NPC 60 at 8000, 1472): call Dad -> saves game,
+    #    deposits $25 * (victories - bank_wins) allowance into ATM bank account.
+    phone_seed = seed_save(8000, 1486, 0, xp=240, cash=50, victories=6, bank_cash=100, bank_wins=2)
+    info_ph, save_ph, _ = read_ui_cram(game, out, 'phone-dad', keys=taps(600, OK, OK), ms=2400, overlay=phone_seed)
+    bank_ph, bwins_ph = unpack_from('>2H', save_ph, 0x3A)
+    assert info_ph[62] == 1 and bank_ph == 200 and bwins_ph == 6, (info_ph[62], bank_ph, bwins_ph)
+    assert (info_ph[60] << 8) | info_ph[61] == 200, (info_ph[60], info_ph[61])
+    print(f'PASS 7/11 - Telephone call to Dad saved & deposited $100 allowance (bank=${bank_ph}).', flush=True)
+
+    # 8. ATM (Onett Drugstore NPC 12 at 7784, 1472): open ATM, withdraw $100,
+    #    then deposit All (into bank), verify cash/bank persistence and exit.
+    atm_seed = seed_save(7784, 1486, 0, cash=50, victories=5, location=10, bank_cash=250, bank_wins=5)
+    atm_keys = taps(600,
+                    OK,                   # Open ATM (sub=11)
+                    OK,                   # Withdraw $100 -> cash=150, bank=150
+                    DOWN, DOWN, OK,       # Deposit $100 -> cash=50, bank=250
+                    UP, OK,               # Withdraw All -> cash=300, bank=0
+                    BACK)                 # Exit ATM
+    info_a, save_a, _ = read_ui_cram(game, out, 'atm-drugstore', keys=atm_keys, ms=4200, overlay=atm_seed)
+    sv_a = unpack_from('>16H', save_a, 0)
+    bank_a, _ = unpack_from('>2H', save_a, 0x3A)
+    assert info_a[4] == 1 and info_a[62] == 2 and sv_a[8] == 300 and bank_a == 0, (info_a[4], info_a[62], sv_a[8], bank_a)
+    print(f'PASS 8/11 - Onett Drugstore ATM withdraw/deposit/withdraw-all (cash=${sv_a[8]}, bank=${bank_a}) verified.', flush=True)
+
+    # 9. Hospital Doctor (NPC 113 at 7264, 1224, $20) and Hospital Healer (NPC 111 at 7248, 1000, free):
+    doc_seed = seed_save(7264, 1238, 0, hp=10, pp=1, cash=80, xp=240)
+    info_doc, save_doc, _ = read_ui_cram(game, out, 'hospital-doctor', keys=taps(600, OK, OK, OK), ms=3600, overlay=doc_seed)
+    sv_doc = unpack_from('>16H', save_doc, 0)
+    assert info_doc[62] == 3 and sv_doc[8] == 60 and sv_doc[4] > 10 and sv_doc[5] == 10, (info_doc[62], sv_doc[8], sv_doc[4], sv_doc[5])
+
+    heal_seed = seed_save(7248, 1014, 0, hp=11, pp=3, cash=80, xp=240)
+    info_hl, save_hl, _ = read_ui_cram(game, out, 'hospital-healer', keys=taps(600, OK, OK, OK), ms=3600, overlay=heal_seed)
+    sv_hl = unpack_from('>16H', save_hl, 0)
+    assert info_hl[62] == 4 and sv_hl[8] == 80 and sv_hl[4] > 11 and sv_hl[5] == 10, (info_hl[62], sv_hl[8], sv_hl[4], sv_hl[5])
+    print(f'PASS 9/11 - Hospital Doctor ($20 -> cash=${sv_doc[8]}) & Healer (free -> cash=${sv_hl[8]}) full heals verified.', flush=True)
+
+    # 10. Hint Shop (Onett Hint Man NPC 39 at 8048, 1224, $35): pay fee for live contextual hint.
+    hint_seed = seed_save(8048, 1238, 0, story=15, cash=100, xp=240)
+    info_hi, save_hi, _ = read_ui_cram(game, out, 'hint-onett', keys=taps(600, OK, OK, OK), ms=3200, overlay=hint_seed)
+    sv_hi = unpack_from('>16H', save_hi, 0)
+    assert info_hi[62] == 5 and sv_hi[8] == 65, (info_hi[62], sv_hi[8])
+    print(f'PASS 10/11 - Onett Hint Shop ($35 -> cash=${sv_hi[8]}) contextual hint verified.', flush=True)
+
+    # 11. Field PSI Lifeup fallback when snacks == 0 and Ness is injured with PP >= 4.
+    psi_seed = seed_save(1648, 1392, 4, hp=14, pp=10, goods=0, xp=240)
+    psi_keys = taps(600, MENU, DOWN, DOWN, OK, OK)
+    info_ps, save_ps, _ = read_ui_cram(game, out, 'field-psi-lifeup', keys=psi_keys, ms=3400, overlay=psi_seed)
+    sv_ps = unpack_from('>16H', save_ps, 0)
+    assert info_ps[62] == 6 and sv_ps[4] == 50 and sv_ps[5] == 6, (info_ps[62], sv_ps[4], sv_ps[5])
+    print(f'PASS 11/11 - Field PSI Lifeup fallback (HP 14->{sv_ps[4]}, PP 10->{sv_ps[5]}) verified.', flush=True)
 
 
 if __name__ == '__main__':

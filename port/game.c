@@ -303,8 +303,7 @@ static void render_cast(int talk){
     if(n->kind==2){open_present(n);return;}
     if(n->npc==BIKE_CLERK){bike_talk();return;}
     if(story&&road_talk(n->npc))return;
-    if(shop_talk(n->npc))return;
-    if(hotel_talk(n->npc))return;
+    if(service_talk(n->npc))return;
     if(story){story_line(n->npc);return;}
     if(n->npc==14){hp=maxhp();pp=10;autosave=1;}
     const char *line=dialogue(n->npc);
@@ -879,6 +878,7 @@ static COLD void control_menu(unsigned pressed){
     if(!pressed)return;
     ++serial;
     if(sub==10){shop_control(pressed);return;}
+    if(sub==11){atm_control(pressed);return;}
     if(sub>=4){view_control(pressed);return;}
     if(sub==3){
         if((pressed&LEFT)&&story>=GIANT_SONG)stone_screen(0);
@@ -925,12 +925,7 @@ static COLD void control_menu(unsigned pressed){
         if(story&&menu==0){goal();return;}
         if(menu<2)sub=menu+1;
         else if(menu==2){
-            if(!goods)say("There are no snacks left.");
-            else if(hp<maxhp()){goods--;hp+=24;if(hp>maxhp())hp=maxhp();autosave=1;say("Ness ate a snack.");}
-            else if(paula_in_party()&&paula_hp<paula_maxhp()){goods--;paula_hp+=24;if(paula_hp>paula_maxhp())paula_hp=paula_maxhp();autosave=1;say("Paula ate a snack.");}
-            else if(jeff_in_party()&&jeff_hp<jeff_maxhp()){goods--;jeff_hp+=24;if(jeff_hp>jeff_maxhp())jeff_hp=jeff_maxhp();autosave=1;say("Jeff ate a snack.");}
-            else if(poo_in_party()&&poo_hp<poo_maxhp()){goods--;poo_hp+=24;if(poo_hp>poo_maxhp())poo_hp=poo_maxhp();autosave=1;say("Poo ate a snack.");}
-            else say("Everyone is already healthy.");
+            field_heal_action();
             return;
         }else if(menu==3&&bike_rented){bike_toggle();return;}
         else if(menu==3){style^=1;autosave=1;mode=WALK;clear();return;}
@@ -1052,7 +1047,6 @@ static void update(unsigned keys,unsigned edge){
         raster_tick();
     }else{
         field(x,y,restore);restore=0;
-        if(mode==WALK&&!performance&&!take_pan)breeze();
         render_cast(mode==WALK&&check&&!cool&&!performance);
         if(restore){field(x,y,1);restore=0;render_cast(0);}
     }
@@ -1193,10 +1187,12 @@ void start(void){
         INFO(52)=poo_pp;INFO(53)=goods;
         INFO(54)=story==EARTHBOUND_END&&mode==TALK&&!pending&&speech&&!*speech;
         INFO(57)=ui_flavor;INFO(58)=eq_weapon[0];INFO(59)=eq_armor[0];
+        INFO(60)=bank_cash>>8;INFO(61)=bank_cash&255;INFO(62)=last_service;
         cinematic=raster_live;
         if(raster_live&&!(raster_clock&1))music(3);
         publish(mode,x,y);
         if(raster_live)music(0);
+        else if(!viewer&&mode==WALK&&!performance&&!take_pan)breeze();
         wait_frame(last);
         last=BTN(3);
     }

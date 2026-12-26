@@ -13,8 +13,8 @@ def main():
         data=bytearray.fromhex(home(1648,1392,4))
         struct.pack_into('>H',data,20,i)
         key=f'place-{i:02d}'
-        mode,gx,gy,save,res=run(root,root/'boothush.exe',target,key,1700,
-            controls((380,64),(670,128),(920,128)),overlay=data.hex(),dashboard=False)
+        mode,gx,gy,save,res=run(root,root/'boothush.exe',target,key,1850,
+            controls((480,64),(760,128),(1020,128)),overlay=data.hex(),dashboard=False)
         assert (mode,gx,gy)==(1,x,y), (name,gx,gy,x,y)
         check_field_palette(target/key/'field.png')
         image=Image.open(target/key/'field.png')

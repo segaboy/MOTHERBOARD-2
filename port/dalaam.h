@@ -96,7 +96,7 @@ static int dalaam_visible(int n){
     return 1;
 }
 
-static int dalaam_patrol(int reach){
+static COLD int dalaam_patrol(int reach){
     if(story<WINTERS_LAB)return 0;
     int phase=(frames>>1)&63;
     int drift=(phase<32?phase:63-phase)-16;
@@ -121,7 +121,7 @@ static int dalaam_patrol(int reach){
 /* The vendor stands on the pavement above the taxi. Use her actual
  * anchor for the pose, interaction point and north-facing chapter jump. */
 enum { CAKE_X=4504, CAKE_Y=2768 };
-static void dalaam_cast(void){
+static COLD void dalaam_cast(void){
     if(story<WINTERS_LAB)return;
     if(group==7&&variant==0)
         dalaam_pose(DL_POSE_CAKE,CAKE_X,CAKE_Y);
@@ -147,7 +147,7 @@ static COLD void sanctuary_magnet(void){
     play_melody_id(4);
 }
 
-static int dalaam_door(const AtlasDoor *d){
+static COLD int dalaam_door(const AtlasDoor *d){
     if(story<WINTERS_LAB)return 0;
     if(d->tx==208&&d->ty==3848&&!(dalaam_flags&DF_SHROOOM)){
         dalaam_say(DT_SHROOOM_PRE,DA_SHROOOM_FIGHT);return 1;
@@ -225,7 +225,7 @@ static COLD int dalaam_talk(int n){
     return 0;
 }
 
-static void dalaam_events(void){
+static COLD void dalaam_events(void){
     if(story<WINTERS_LAB)return;
     if(group==13&&variant==1&&!(dalaam_flags&DF_MELODY4)&&x>=264){
         sanctuary_rainy();return;

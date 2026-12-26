@@ -9,7 +9,7 @@ static int bike_outside(void){
     unsigned area=atlas_group(x,y);
     return (area==1||area==2)&&(!story||story>=FAREWELL);
 }
-static void bike_patch(int riding){
+static COLD void bike_patch(int riding){
     /* Replace only the WALK effect, never a music page. The next serial
        starts a 16-step cue using the two workers' existing envelopes. */
     const u8 *fx=BIKE_PATCH+96*riding;
@@ -30,7 +30,7 @@ static void bike_park(void){
         bike_riding=0;bike_patch(0);autosave=1;
     }
 }
-static void bike_toggle(void){
+static COLD void bike_toggle(void){
     clear();mode=WALK;motion=0;cool=6;
     if(bike_riding){bike_park();return;}
     if(paula_in_party()){
@@ -46,11 +46,11 @@ static unsigned bike_speed(unsigned inc){
     /* 2.5 times walking speed. Keep the terrain and diagonal factors. */
     return inc*2+(inc>>1);
 }
-static void bike_talk(void){
+static COLD void bike_talk(void){
     pending=bike_rented?BIKE_GIVE_BACK:BIKE_OFFER;
     say(bike_rented?BIKE_RETURN:BIKE_WELCOME);
 }
-static void bike_event(int event){
+static COLD void bike_event(int event){
     if(event==BIKE_GIVE_BACK){
         if(answer){say(BIKE_KEEP);return;}
         bike_park();bike_rented=0;autosave=1;say(BIKE_THANKS);
