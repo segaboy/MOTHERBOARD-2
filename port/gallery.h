@@ -8,7 +8,7 @@ typedef struct {
 } Gallery;
 #include "gallery_data.h"
 enum { GALLERY_SIZE=sizeof gallery/sizeof *gallery };
-static void gallery_label(int col,int row,int bank,const char *label){
+static COLD void gallery_label(int col,int row,int bank,const char *label){
     cell(col,row);
     while(*label)VD=(bank<<13)|*label++;
 }

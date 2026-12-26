@@ -1,4 +1,5 @@
-"""Verify ROM-backed shops, hotels, phones, ATMs, hospitals, hints, presents, gear, PSI heal and window flavors.
+"""Verify ROM-backed shops, hotels, phones, ATMs, hospitals, hints, presents, gear, PSI heal,
+custom names/PSI, Party Status screen, Slow text pacing, SMAAAASH!! crits and all 5 window flavors.
 
     python -B port/test_shops_and_flavors.py GAME NEW_EVIDENCE
 """
@@ -15,6 +16,21 @@ UP, DOWN, LEFT, RIGHT, MENU, OK, DUEL, BACK = 1, 2, 4, 8, 64, 128, 256, 512
 RAM = 'genesis.work_ram_64k'
 SAVE = 'pce.cd_work_ram_64k'
 CRAM = 'genesis.cram_128b'
+VRAM = 'genesis.vram_64k'
+
+
+def plane_a_text(vram_bytes):
+    """Decode Genesis Plane A (0xC000, 32x28 visible tiles) into ASCII text."""
+    lines = []
+    for r in range(28):
+        row = []
+        for c in range(32):
+            off = (r * 64 + c) * 2
+            word = (vram_bytes[off] << 8) | vram_bytes[off + 1]
+            ch = word & 127
+            row.append(chr(ch) if 32 <= ch < 127 else ' ')
+        lines.append(''.join(row))
+    return '\n'.join(lines)
 
 
 def taps(t0, *buttons, gap=300):
@@ -34,7 +50,7 @@ def seed_save(x, y, direction=0, *, story=0, hp=30, pp=10, goods=3, xp=240,
     return block.hex()
 
 
-def read_ui_cram(game, out, name, *, keys=(), ms=1600, overlay=None, extra_overlays=()):
+def read_ui_cram(game, out, name, *, keys=(), ms=1600, overlay=None, extra_overlays=(), want_vram=False):
     p = out / name
     p.mkdir()
     script = p / 'input.json'
@@ -47,6 +63,8 @@ def read_ui_cram(game, out, name, *, keys=(), ms=1600, overlay=None, extra_overl
             '--inspect-bank', f'{RAM}:0:68',
             '--inspect-bank', f'{SAVE}:0:256',
             '--inspect-bank', f'{CRAM}:96:14']
+    if want_vram:
+        args.extend(['--inspect-bank', f'{VRAM}:49152:3584'])
     if overlay:
         args.extend(['--overlay', f'{SAVE}:0:{overlay}'])
     for ov in extra_overlays:
@@ -59,6 +77,9 @@ def read_ui_cram(game, out, name, *, keys=(), ms=1600, overlay=None, extra_overl
     info = bytes.fromhex(m['inspections'][0]['bytes'])
     save = bytes.fromhex(m['inspections'][1]['bytes'])
     cram = bytes.fromhex(m['inspections'][2]['bytes'])
+    if want_vram:
+        vram = bytes.fromhex(m['inspections'][3]['bytes'])
+        return info, save, cram, plane_a_text(vram)
     return info, save, cram
 
 
@@ -92,7 +113,7 @@ def test(game, out):
         game, out, 'flavor-opening-continue', keys=cont_keys, ms=14200,
         extra_overlays=(f'{RAM}:49:01', f'{SAVE}:0:{slot.hex()}'))
     assert info_s[57] == 2 and cram_s == palettes[2], (info_s[57], cram_s.hex(), palettes[2].hex())
-    print('PASS 1/11 - All 5 ROM window flavors render, persist and carry over from File Select.', flush=True)
+    print('PASS 1/15 - All 5 ROM window flavors render, persist and carry over from File Select.', flush=True)
 
     # 2. Onett Drugstore (NPC 9 at 7872, 1480): open shop, buy Tee ball bat ($48)
     #    and Baseball cap ($19), sell 1 snack (+$10), verify stats & save persistence.
@@ -111,7 +132,7 @@ def test(game, out):
     assert sv_d[8] == 143 and sv_d[6] == 3, f'Expected cash=$143 goods=3, got {sv_d[8]}, {sv_d[6]}'
     assert sv_d[14] == 1 and save_d[0x30] == 18 and save_d[0x34] == 74, (sv_d[14], save_d[0x30], save_d[0x34])
     assert info_d[58] == 18 and info_d[59] == 74, (info_d[58], info_d[59])
-    print('PASS 2/11 - Onett Drugstore shop buy (Tee ball bat + Baseball cap) & snack sell verified.', flush=True)
+    print('PASS 2/15 - Onett Drugstore shop buy (Tee ball bat + Baseball cap) & snack sell verified.', flush=True)
 
     # 3. Onett Burger Shop (NPC 33 at 7560, 448): buy Hamburger ($14 -> goods +1).
     #    Stock: [0] Fruit juice $4, [1] Coffee $6, [2] Bag of fries $8, [3] Hamburger $14
@@ -120,7 +141,7 @@ def test(game, out):
     info_b, save_b, _ = read_ui_cram(game, out, 'burgershop', keys=burger_keys, ms=3400, overlay=burger_seed)
     sv_b = unpack_from('>16H', save_b, 0)
     assert info_b[4] == 1 and sv_b[8] == 36 and sv_b[6] == 3, (info_b[4], sv_b[8], sv_b[6])
-    print('PASS 3/11 - Onett Burger Shop (Hamburger purchase) verified.', flush=True)
+    print('PASS 3/15 - Onett Burger Shop (Hamburger purchase) verified.', flush=True)
 
     # 4. Hotel Onett (NPC 58 at 8024, 1472): injured Ness stays for $35 -> full HP & PP.
     hotel_seed = seed_save(8024, 1492, 0, hp=12, pp=2, cash=100, xp=240)
@@ -128,7 +149,7 @@ def test(game, out):
     info_h, save_h, _ = read_ui_cram(game, out, 'hotel-onett', keys=hotel_keys, ms=3600, overlay=hotel_seed)
     sv_h = unpack_from('>16H', save_h, 0)
     assert sv_h[8] == 65 and sv_h[4] > 12 and sv_h[5] == 10, (sv_h[8], sv_h[4], sv_h[5])
-    print(f'PASS 4/11 - Hotel Onett ($35 stay -> cash=${sv_h[8]}, HP={sv_h[4]}, PP={sv_h[5]}) verified.', flush=True)
+    print(f'PASS 4/15 - Hotel Onett ($35 stay -> cash=${sv_h[8]}, HP={sv_h[4]}, PP={sv_h[5]}) verified.', flush=True)
 
     # 5. Real ROM presents:
     #    (a) Equipment present NPC 1449 (5240, 176) -> Cheap bracelet (item 64, +5 Def)
@@ -141,7 +162,7 @@ def test(game, out):
     _, save_p2, _ = read_ui_cram(game, out, 'present-cash', keys=taps(600, OK, OK), ms=2200, overlay=cash_seed)
     sv_p2 = unpack_from('>16H', save_p2, 0)
     assert sv_p2[8] == 1050, f'Expected $1050 after opening $1000 present, got ${sv_p2[8]}'
-    print('PASS 5/11 - Real ROM equipment present (Cheap bracelet) & cash present ($1000) verified.', flush=True)
+    print('PASS 5/15 - Real ROM equipment present (Cheap bracelet) & cash present ($1000) verified.', flush=True)
 
     # 6. Combat balance & battle window flavor:
     #    Start a Banana-flavor battle against Starman Junior (victories=3 -> R launches foe 3)
@@ -160,7 +181,7 @@ def test(game, out):
         f'got bare={info_bare[4]} gear={info_gear[4]}')
     assert info_gear[25] > info_bare[25], (
         f'Expected Diamond band (+50 Def) to preserve more HP: gear={info_gear[25]} vs bare={info_bare[25]}')
-    print(f'PASS 6/11 - Equipped gear won in 2 turns (HP {info_gear[25]} vs bare {info_bare[25]}) with Banana battle flavor.', flush=True)
+    print(f'PASS 6/15 - Equipped gear won in 2 turns (HP {info_gear[25]} vs bare {info_bare[25]}) with Banana battle flavor.', flush=True)
 
     # 7. Telephone (Hotel Onett NPC 60 at 8000, 1472): call Dad -> saves game,
     #    deposits $25 * (victories - bank_wins) allowance into ATM bank account.
@@ -169,7 +190,7 @@ def test(game, out):
     bank_ph, bwins_ph = unpack_from('>2H', save_ph, 0x3A)
     assert info_ph[62] == 1 and bank_ph == 200 and bwins_ph == 6, (info_ph[62], bank_ph, bwins_ph)
     assert (info_ph[60] << 8) | info_ph[61] == 200, (info_ph[60], info_ph[61])
-    print(f'PASS 7/11 - Telephone call to Dad saved & deposited $100 allowance (bank=${bank_ph}).', flush=True)
+    print(f'PASS 7/15 - Telephone call to Dad saved & deposited $100 allowance (bank=${bank_ph}).', flush=True)
 
     # 8. ATM (Onett Drugstore NPC 12 at 7784, 1472): open ATM, withdraw $100,
     #    then deposit All (into bank), verify cash/bank persistence and exit.
@@ -184,7 +205,7 @@ def test(game, out):
     sv_a = unpack_from('>16H', save_a, 0)
     bank_a, _ = unpack_from('>2H', save_a, 0x3A)
     assert info_a[4] == 1 and info_a[62] == 2 and sv_a[8] == 300 and bank_a == 0, (info_a[4], info_a[62], sv_a[8], bank_a)
-    print(f'PASS 8/11 - Onett Drugstore ATM withdraw/deposit/withdraw-all (cash=${sv_a[8]}, bank=${bank_a}) verified.', flush=True)
+    print(f'PASS 8/15 - Onett Drugstore ATM withdraw/deposit/withdraw-all (cash=${sv_a[8]}, bank=${bank_a}) verified.', flush=True)
 
     # 9. Hospital Doctor (NPC 113 at 7264, 1224, $20) and Hospital Healer (NPC 111 at 7248, 1000, free):
     doc_seed = seed_save(7264, 1238, 0, hp=10, pp=1, cash=80, xp=240)
@@ -196,14 +217,14 @@ def test(game, out):
     info_hl, save_hl, _ = read_ui_cram(game, out, 'hospital-healer', keys=taps(600, OK, OK, OK), ms=3600, overlay=heal_seed)
     sv_hl = unpack_from('>16H', save_hl, 0)
     assert info_hl[62] == 4 and sv_hl[8] == 80 and sv_hl[4] > 11 and sv_hl[5] == 10, (info_hl[62], sv_hl[8], sv_hl[4], sv_hl[5])
-    print(f'PASS 9/11 - Hospital Doctor ($20 -> cash=${sv_doc[8]}) & Healer (free -> cash=${sv_hl[8]}) full heals verified.', flush=True)
+    print(f'PASS 9/15 - Hospital Doctor ($20 -> cash=${sv_doc[8]}) & Healer (free -> cash=${sv_hl[8]}) full heals verified.', flush=True)
 
     # 10. Hint Shop (Onett Hint Man NPC 39 at 8048, 1224, $35): pay fee for live contextual hint.
     hint_seed = seed_save(8048, 1238, 0, story=15, cash=100, xp=240)
     info_hi, save_hi, _ = read_ui_cram(game, out, 'hint-onett', keys=taps(600, OK, OK, OK), ms=3200, overlay=hint_seed)
     sv_hi = unpack_from('>16H', save_hi, 0)
     assert info_hi[62] == 5 and sv_hi[8] == 65, (info_hi[62], sv_hi[8])
-    print(f'PASS 10/11 - Onett Hint Shop ($35 -> cash=${sv_hi[8]}) contextual hint verified.', flush=True)
+    print(f'PASS 10/15 - Onett Hint Shop ($35 -> cash=${sv_hi[8]}) contextual hint verified.', flush=True)
 
     # 11. Field PSI Lifeup fallback when snacks == 0 and Ness is injured with PP >= 4.
     psi_seed = seed_save(1648, 1392, 4, hp=14, pp=10, goods=0, xp=240)
@@ -211,7 +232,75 @@ def test(game, out):
     info_ps, save_ps, _ = read_ui_cram(game, out, 'field-psi-lifeup', keys=psi_keys, ms=3400, overlay=psi_seed)
     sv_ps = unpack_from('>16H', save_ps, 0)
     assert info_ps[62] == 6 and sv_ps[4] == 50 and sv_ps[5] == 6, (info_ps[62], sv_ps[4], sv_ps[5])
-    print(f'PASS 11/11 - Field PSI Lifeup fallback (HP 14->{sv_ps[4]}, PP 10->{sv_ps[5]}) verified.', flush=True)
+    print(f'PASS 11/15 - Field PSI Lifeup fallback (HP 14->{sv_ps[4]}, PP 10->{sv_ps[5]}) verified.', flush=True)
+
+    # 12. Custom names (0x5f00f0): Hero / Star / Pizza (Favorite Food) / Gaming (Favorite Thing).
+    #     (a) Daytime Mom (NPC 14 at 7584, 344) heals BOTH Ness & Paula and substitutes "Pizza".
+    #     (b) Ness PSI attack prints "PSI Gaming!" instead of hardcoded "PSI Rockin!".
+    custom_block = bytearray(320)
+    custom_block[:256] = bytes.fromhex(seed_save(7584, 360, 0, hp=15, pp=2, xp=240, victories=3))
+    custom_block[0xE8] = 0x40  # PF_JOINED (Paula in party)
+    custom_block[0xE9] = 10    # Paula injured HP=10
+    custom_block[0xEA] = 1     # Paula low PP=1
+    names = [b'Hero', b'Star', b'Jeff', b'Poo', b'King', b'Pizza', b'Gaming']
+    for idx, nm in enumerate(names):
+        custom_block[240 + idx * 7:240 + idx * 7 + len(nm)] = nm
+    info_mom, save_mom, _, screen_mom = read_ui_cram(
+        game, out, 'custom-mom', keys=taps(600, OK), ms=1800,
+        extra_overlays=(f'{SAVE}:0:{custom_block.hex()}',), want_vram=True)
+    sv_mom = unpack_from('>16H', save_mom, 0)
+    assert sv_mom[4] > 15 and sv_mom[5] == 10 and save_mom[0xE9] > 10 and save_mom[0xEA] > 1, (sv_mom[4:6], save_mom[0xE9], save_mom[0xEA])
+    assert 'Pizza' in screen_mom, screen_mom
+
+    custom_fight = bytearray(custom_block)
+    custom_fight[:32] = bytes.fromhex(seed_save(1648, 1392, 4, hp=60, pp=10, xp=240, victories=3))[:32]
+    custom_fight[0xE8] = 0  # Solo Ness for clean 1-hero PSI check
+    _, _, _, screen_psi = read_ui_cram(
+        game, out, 'custom-psi', keys=[(700, DUEL), (1700, RIGHT), (2100, OK)], ms=2800,
+        extra_overlays=(f'{SAVE}:0:{custom_fight.hex()}',), want_vram=True)
+    assert 'PSI Gaming!' in screen_psi, screen_psi
+    print('PASS 12/15 - Custom names (Mom full-party Pizza heal & PSI Gaming!) verified.', flush=True)
+
+    # 13. Party Status & Equipment screen (sub == 12): shows gear names, Bank balance,
+    #     supports live L/R window flavor switching and returns cleanly to main menu.
+    st_seed = seed_save(1648, 1392, 4, hp=55, pp=8, xp=240, cash=321, bat=1, eq_w=22, eq_a=69, bank_cash=420, bank_wins=5)
+    info_st, save_st, cram_st, screen_st = read_ui_cram(
+        game, out, 'status-screen', keys=taps(600, MENU, UP, OK, RIGHT), ms=2800,
+        overlay=st_seed, want_vram=True)
+    assert info_st[4] == 3 and info_st[17] == 12 and info_st[57] == 1, (info_st[4], info_st[17], info_st[57])
+    assert cram_st == palettes[1], 'Status L/R flavor switch did not update CRAM'
+    assert 'Big league bat' in screen_st and 'Diamond band' in screen_st and 'Bank $420' in screen_st, screen_st
+    print('PASS 13/15 - Party Status & Equipment screen (gear, bank, live flavor) verified.', flush=True)
+
+    # 14. Slow text typewriter pacing (su_speed == 2 at save byte 289 = 0x5f0121):
+    #     streams characters progressively (INFO(64)==1 mid-page), completes instantly on OK.
+    slow_block = bytearray(320)
+    slow_block[:256] = bytes.fromhex(seed_save(7584, 360, 0, hp=30, pp=10, xp=240))
+    slow_block[289] = 2  # Slow text speed
+    info_mid, _, _, screen_mid = read_ui_cram(
+        game, out, 'slow-mid', keys=[(600, OK)], ms=850,
+        extra_overlays=(f'{SAVE}:0:{slow_block.hex()}',), want_vram=True)
+    info_fin, _, _, screen_fin = read_ui_cram(
+        game, out, 'slow-finish', keys=[(600, OK), (850, OK)], ms=1250,
+        extra_overlays=(f'{SAVE}:0:{slow_block.hex()}',), want_vram=True)
+    assert info_mid[4] == 2 and info_mid[64] == 1, (info_mid[4], info_mid[64])
+    assert info_fin[4] == 2 and info_fin[64] == 0 and ('>' in screen_fin or '*' in screen_fin), (info_fin[4], info_fin[64], screen_fin)
+    print('PASS 14/15 - Slow text typewriter pacing (progressive stream + OK instant finish) verified.', flush=True)
+
+    # 15. SMAAAASH!! critical hit in battle: verify deterministic 1/16 critical hit lands
+    #     against Starman Junior over repeated Bash turns and displays "SMAAAASH!!".
+    smash_seed = seed_save(1648, 1392, 4, hp=250, pp=10, xp=0, victories=3)
+    hit_smash = False
+    for turn_count in range(1, 20):
+        keys = [(700, DUEL)] + [(1700 + i * 700, OK) for i in range(turn_count)]
+        info_sm, _, _, screen_sm = read_ui_cram(
+            game, out, f'smash-t{turn_count}', keys=keys, ms=1700 + turn_count * 700 + 300,
+            overlay=smash_seed, want_vram=True)
+        if info_sm[63] == 1 and 'SMAAAASH!!' in screen_sm:
+            hit_smash = True
+            print(f'PASS 15/15 - SMAAAASH!! critical hit verified on turn {turn_count}.', flush=True)
+            break
+    assert hit_smash, 'Expected a deterministic SMAAAASH!! critical hit within 19 Bash turns'
 
 
 if __name__ == '__main__':

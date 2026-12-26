@@ -8,16 +8,18 @@
 #include "shops_data.h"
 
 enum { HOTEL_ASK=290, MEDIC_ASK=291, HINT_ASK=292 };
-static u8 eq_weapon[4], eq_armor[4], atm_sel, last_service;
+static u8 eq_weapon[4], eq_armor[4], atm_sel, last_service, text_speed, last_smash;
 static int shop_cur_id, shop_cur_sell, shop_sel;
 static u16 service_price, bank_cash, bank_wins;
-static char shop_msg[40], item_buf[160];
+static char shop_msg[40], item_buf[160], battle_msg_buf[36];
 
 static COLD void shops_reset(void){
     for(int i=0;i<4;i++){eq_weapon[i]=0;eq_armor[i]=0;}
-    bank_cash=0;bank_wins=0;last_service=0;
+    bank_cash=0;bank_wins=0;last_service=0;last_smash=0;
     int sf=B(0x5f0123);
     ui_flavor=sf<5?sf:0;
+    u8 spd=B(0x5f0121);
+    text_speed=spd<3?spd:1;
 }
 static COLD void shops_load(void){
     for(int i=0;i<4;i++){
@@ -27,7 +29,19 @@ static COLD void shops_load(void){
     }
     bank_cash=SAVE[29]<=65000u?SAVE[29]:0;
     bank_wins=SAVE[30];
-    last_service=0;
+    last_service=0;last_smash=0;
+    if(!su_names_active&&B(0x5f00f0)>=32&&B(0x5f00f0)<=127){
+        for(int w=0;w<7;w++){
+            int k=0,lim=w<4?5:6;
+            const volatile u8 *p=(const volatile u8 *)(0x5f00f0+7*w);
+            while(k<lim&&p[k]>=32&&p[k]<=127){su_names[w][k]=p[k];k++;}
+            if(!k){const char *s=su_defaults[w*7];while(*s)su_names[w][k++]=*s++;}
+            su_names[w][k]=0;
+        }
+        su_names_active=1;
+    }
+    u8 spd=B(0x5f0121);
+    text_speed=spd<3?spd:1;
     if(INFO(49)){
         u8 sf=B(0x5f0123);
         ui_flavor=sf<5?sf:0;
@@ -501,4 +515,79 @@ static COLD void field_heal_action(void){
         return;
     }
     say("There are no snacks left.");
+}
+static COLD const char *battle_fmt_psi(int courage){
+    char *p=battle_msg_buf,*end=battle_msg_buf+sizeof(battle_msg_buf)-1;*p=0;
+    if(courage)p=str_put(p,end,"Courage! ");
+    p=str_put(p,end,"PSI ");
+    p=str_put(p,end,setup_name(6));
+    str_put(p,end,"!");
+    return battle_msg_buf;
+}
+static COLD const char *battle_fmt_prompt(int who){
+    char *p=battle_msg_buf,*end=battle_msg_buf+sizeof(battle_msg_buf)-1;*p=0;
+    p=str_put(p,end,"What will ");
+    p=str_put(p,end,setup_name(who));
+    str_put(p,end," do?");
+    return battle_msg_buf;
+}
+static COLD const char *battle_fmt_lvl(int who,int lv,int mhp){
+    char *p=battle_msg_buf,*end=battle_msg_buf+sizeof(battle_msg_buf)-1;*p=0;
+    p=str_put(p,end,setup_name(who));
+    p=str_put(p,end," LV ");
+    p=str_num(p,end,lv);
+    p=str_put(p,end,"! MaxHP ");
+    str_num(p,end,mhp);
+    return battle_msg_buf;
+}
+static COLD void status_draw(void){
+    clear();
+    box(1,1,30,4);
+    text(3,2,"Status");text(11,2,"Cash $");number(17,2,cash);
+    text(3,3,"Bank $");number(9,3,bank_cash);
+    int lv0=level();
+    if(lv0<20&&(unsigned)xp<xp_table[lv0]){
+        text(17,3,"Next ");number(22,3,xp_table[lv0]-(unsigned)xp);
+    }else{
+        text(17,3,"Max LV!");
+    }
+    box(1,5,30,18);
+    int row=6;
+    for(int w=0;w<4;w++){
+        if(!hero_active(w))continue;
+        int lv=w==0?level():w==1?paula_level():w==2?jeff_level():poo_level();
+        int chp=w==0?hp:w==1?paula_hp:w==2?jeff_hp:poo_hp;
+        int mhp=w==0?maxhp():w==1?paula_maxhp():w==2?jeff_maxhp():poo_maxhp();
+        int res=w==0?pp:w==1?paula_pp:w==2?jeff_rockets:poo_pp;
+        text(3,row,setup_name(w));
+        text(9,row,"L");number(10,row,lv);
+        text(13,row,"HP");number(16,row,chp);text(19,row,"/");number(20,row,mhp);
+        text(24,row,w==2?"Rk":"PP");number(27,row,res);
+        const char *wn=eq_weapon[w]?shop_item_name(eq_weapon[w]):(w==0&&bat?"Cracked bat":"Hands");
+        const char *an=eq_armor[w]?shop_item_name(eq_armor[w]):"None";
+        text(3,row+1,"Off+");number(7,row+1,hero_off(w));
+        text(11,row+1,wn);
+        text(3,row+2,"Def+");number(7,row+2,hero_def(w));
+        text(11,row+2,an);
+        row+=4;
+    }
+    box(1,23,30,4);
+    text(3,24,"L/R Flavor:");text(15,24,shop_flavor_names[(unsigned)ui_flavor<5?ui_flavor:0]);
+    text(3,25,"F/Space Back");
+}
+static COLD void status_control(unsigned pressed){
+    if(pressed&(LEFT|RIGHT)){
+        ui_flavor=(ui_flavor+(pressed&RIGHT?1:4))%5;
+        apply_ui_flavor();
+        if(INFO(49))B(0x5f0123)=ui_flavor;
+        else B(0x5f0038)=ui_flavor+1;
+        autosave=1;status_draw();return;
+    }
+    if(pressed&MENU_KEY){
+        sub=story>=STONE?3:0;
+        draw_menu();return;
+    }
+    if(pressed&(BACK|OK)){
+        sub=0;draw_menu();return;
+    }
 }

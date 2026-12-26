@@ -38,7 +38,7 @@ static void finale_pose(unsigned id,int wx,int wy){
     chapter_pose(FINALE_POSES,FINALE_BASE,0x3c00,id,wx-camx,wy-camy);
 }
 
-static void finale_cast(void){
+static COLD void finale_cast(void){
     if(story<MAGICANT_REALM)return;
     if(group==5&&variant==0&&!(finale_flags&FN_NIGHTMARE))
         finale_pose(FN_POSE_NIGHTMARE,5544,4240);

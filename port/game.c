@@ -112,7 +112,7 @@ static void land(int a,int b){
     scene_change();raster_end();bike_park();
     x=a;y=b;cool=10;motion=0;mode=WALK;restore=1;++serial;clear();autosave=1;trail_reset();
 }
-static void warp(int index){
+static COLD void warp(int index){
     location=index;
     int a=ATLAS_LANDINGS[index].x,b=ATLAS_LANDINGS[index].y;
     if(index==LAND_ONETT){a=1648;b=1392;}
@@ -181,6 +181,7 @@ static COLD int enter(int a,int b){
 #include "finale.h"
 #include "sharks.h"
 #include "campaign.h"
+static void draw_menu(void);
 #include "shops.h"
 static int giygas_prayers;
 static void stone_screen(int which);
@@ -190,14 +191,51 @@ static void play_melody_id(int which){
 static void play_melody(void){
     play_melody_id(0);
 }
-static void sanctuary(void){
+static COLD void sanctuary(void){
     if(story!=GIANT_CLEAR)return;
     story=GIANT_SONG;autosave=1;motion=0;hp=maxhp();pp=10;
     say("For a moment, Ness saw a small dog running.\nNess recorded the melody of Giant Step.");
     play_melody();
 }
+static char page_lines[5][27];
+static u8 page_len[5],page_top,page_row,page_col,page_typing,page_more;
+static COLD void page_finish(void){
+    while(page_row<5){
+        if(page_col<page_len[page_row]){
+            cell(3+page_col,page_top+1+page_row);
+            while(page_col<page_len[page_row])VD=UI|(127&page_lines[page_row][page_col++]);
+        }
+        page_col=0;++page_row;
+    }
+    page_typing=0;
+    text(27,page_top+6,page_more?">":"*");
+    if(!page_more&&asks_question()){
+        question=1;answer=pending==REPEAT_STORY;show_question();
+    }
+}
+static COLD void page_step(void){
+    if(!page_typing)return;
+    int budget=2;
+    while(budget>0&&page_row<5){
+        if(page_col<page_len[page_row]){
+            cell(3+page_col,page_top+1+page_row);
+            VD=UI|(127&page_lines[page_row][page_col++]);
+            --budget;
+        }else{
+            page_col=0;++page_row;
+        }
+    }
+    if(page_row>=5){
+        page_typing=0;
+        text(27,page_top+6,page_more?">":"*");
+        if(!page_more&&asks_question()){
+            question=1;answer=pending==REPEAT_STORY;show_question();
+        }
+    }
+}
 static COLD void advance_speech(void){
     if(!speech||!*speech){
+        page_typing=0;
         if(!question&&asks_question()){
             question=1;answer=pending==REPEAT_STORY;show_question();return;
         }
@@ -209,6 +247,24 @@ static COLD void advance_speech(void){
     }
     int top=(story>=RETURN_SONS&&group==10)?19:1;
     box(1,top,30,8);
+    if(text_speed==2){
+        for(int j=0;j<5;j++){
+            page_len[j]=0;
+            if(!*speech)continue;
+            while(*speech==' ')speech++;
+            const char *p=speech,*gap=0;
+            while(*p&&*p!='\n'&&p-speech<26){if(*p==' ')gap=p;++p;}
+            if(*p&&*p!=' '&&*p!='\n'&&gap)p=gap;
+            int n=0;
+            while(speech<p&&n<26)page_lines[j][n++]=*speech++;
+            page_len[j]=n;
+            if(*speech=='\n')++speech;
+        }
+        page_top=top;page_row=0;page_col=0;page_typing=1;page_more=(*speech!=0);
+        mode=TALK;
+        page_step();
+        return;
+    }
     for(int j=0;j<5&&*speech;j++){
         while(*speech==' ')speech++;
         const char *p=speech,*gap=0;
@@ -223,7 +279,7 @@ static COLD void advance_speech(void){
         question=1;answer=pending==REPEAT_STORY;show_question();
     }
 }
-static COLD void say(const char *s){speech=INFO(49)?setup_dialogue(s):s;clear();advance_speech();++serial;}
+static COLD void say(const char *s){speech=su_names_active?setup_dialogue(s):s;clear();advance_speech();++serial;}
 static int is_open(const CastNPC *npc){
     return npc->kind==2 && (opened[npc->npc>>3] & (1<<(npc->npc&7)));
 }
@@ -305,7 +361,7 @@ static void render_cast(int talk){
     if(story&&road_talk(n->npc))return;
     if(service_talk(n->npc))return;
     if(story){story_line(n->npc);return;}
-    if(n->npc==14){hp=maxhp();pp=10;autosave=1;}
+    if(n->npc==14){party_full_heal();autosave=1;}
     const char *line=dialogue(n->npc);
     say(line?line:"No problem here.");
 }
@@ -391,7 +447,7 @@ static COLD void draw_menu(void){
         if(opened[1418>>3]&(1<<(1418&7)))text(3,19,"Broken machine");
         if(sharks_flags&SH_KEY)text(18,19,"Key to shack");
         if(bike_rented)text(17,18,"Bicycle");
-        text(3,20,"Space   Back");return;
+        text(3,20,"E Status       Space Back");return;
     }
     if(sub){
         int idx=sub==1?location:foe, length=sub==1?ATLAS_LANDING_COUNT:BATTLE_COUNT;
@@ -406,6 +462,7 @@ static COLD void draw_menu(void){
     box(1,1,21,15);box(22,1,10,10);
     for(int j=0;j<6;j++){text(3,3+2*j,j==menu?">":" ");text(5,3+2*j,choices[j]);}
     if(story>=STONE)text(5,13,"Keepsakes");
+    else text(5,13,"Status   ");
     if(bike_rented)text(5,9,bike_riding?"Park bicycle  ":"Ride bicycle  ");
     if(story){const char *gt=story==TWOSON?twoson_goal_text():sharks_goal_text();text(5,3,"Go to objective");text(5,11,"Go home        ");box(1,16,30,4);text(3,17,gt?gt:goals[story]);}
     text(24,2,setup_name(0));text(24,4,"LV");number(27,4,level());text(24,6,"HP");number(27,6,hp);
@@ -494,9 +551,9 @@ static COLD void battle_ui(const char *msg,int dealt,int took){
         return;
     }
     if(jeff_in_party()){
-        text(2,20,actor_turn==0?">":" ");text(3,20,"Ness");meter_draw_at(0,8,20);
+        text(2,20,actor_turn==0?">":" ");text(3,20,setup_name(0));meter_draw_at(0,8,20);
         text(12,20,"P");number(13,20,pp);
-        text(16,20,actor_turn==2?">":" ");text(17,20,"Jeff");meter_draw_at(2,22,20);
+        text(16,20,actor_turn==2?">":" ");text(17,20,setup_name(2));meter_draw_at(2,22,20);
         text(26,20,"Rk");number(28,20,jeff_rockets);
         if(actor_turn==2){
             text(4,22,"Shoot");text(17,22,"Rocket");text(4,24,"Spy");text(17,24,"Snack");
@@ -504,9 +561,9 @@ static COLD void battle_ui(const char *msg,int dealt,int took){
             text(4,22,"Bash");text(17,22,"PSI");text(4,24,honey?"Fly Honey":"Snack");text(17,24,"Run away");
         }
     }else if(paula_in_party()){
-        text(2,20,actor_turn==0?">":" ");text(3,20,"Ness");meter_draw_at(0,8,20);
+        text(2,20,actor_turn==0?">":" ");text(3,20,setup_name(0));meter_draw_at(0,8,20);
         text(12,20,"P");number(13,20,pp);
-        text(16,20,actor_turn==1?">":" ");text(17,20,"Paula");meter_draw_at(1,23,20);
+        text(16,20,actor_turn==1?">":" ");text(17,20,setup_name(1));meter_draw_at(1,23,20);
         text(27,20,"P");number(28,20,paula_pp);
         if(actor_turn==1){
             text(4,22,"Bash");text(17,22,"Freeze");text(4,24,"Pray");text(17,24,"Snack");
@@ -528,18 +585,21 @@ static COLD void fight(int i){
     if(jeff_in_party())meter_start_at(2,jeff_hp);
     if(poo_in_party())meter_start_at(3,poo_hp);
     actor_turn=hp?0:(paula_in_party()&&paula_hp)?1:(jeff_in_party()&&jeff_hp)?2:3;
-    battle_turn_no=0;belch_honey=0;giygas_prayers=0;
+    battle_turn_no=0;belch_honey=0;giygas_prayers=0;last_smash=0;
     mode=FIGHT;foe=i;action=0;enemy_hp=BATTLES[i].hp;
     camx=camy=0;++serial;clear();no_sprites();
     raster_begin();
     apply_ui_flavor();
     if(!viewer)battle_ui(boss==3?road_round():"You engage the enemy!",-1,0);
 }
-static int hit(int power,int defense,int speed,int target){
+static int hit(int power,int defense,int speed,int target,int can_smash){
+    if(can_smash)last_smash=0;
     unsigned roll=random8()*2u;
     if(battle_dodge(speed,target,roll))return 0;
     unsigned a=random8(),b=random8();
-    return (int)battle_bash(power,defense,a,b);
+    int d=(int)battle_bash(power,defense,a,b);
+    if(can_smash&&d>0&&((a^b)&15)==7){last_smash=1;d<<=1;}
+    return d;
 }
 static void meter_update(void){
     meter_tick_at(0,!hide_ui);
@@ -613,8 +673,12 @@ static COLD void battle_win(const Battle *b){
     mode=RESULT;autosave=1;erase_battle_ui();box(1,1,30,9);text(3,2,"YOU WON!");
     text(3,4,"EXP");number(7,4,b->exp);text(14,4,"Cash $");number(20,4,b->money);
     if(drop){text(3,6,"Found");text(9,6,battle_item(b));}
-    if(level()>before||plvl||jlvl||olvl)
-        text(3,8,level()>before?"Level up!":plvl?"Paula leveled up!":jlvl?"Jeff leveled up!":"Poo leveled up!");
+    if(level()>before||plvl||jlvl||olvl){
+        int w=level()>before?0:plvl?1:jlvl?2:3;
+        int nlv=w==0?level():w==1?paula_level():w==2?jeff_level():poo_level();
+        int mhp=w==0?maxhp():w==1?paula_maxhp():w==2?jeff_maxhp():poo_maxhp();
+        text(3,8,battle_fmt_lvl(w,nlv,mhp));
+    }
 }
 static COLD void turn(void){
     const Battle *b=&BATTLES[foe];int dmg=0;
@@ -643,8 +707,9 @@ static COLD void turn(void){
             msg="PSI Starstorm!";
             if(foe==47){dmg+=60;msg="Starstorm blasts Barf!";}
         }else{
-            dmg=hit(32+poo_level()*3+hero_off(3),b->defense,10+poo_level(),b->speed);
+            dmg=hit(32+poo_level()*3+hero_off(3),b->defense,10+poo_level(),b->speed,1);
             if(!dmg)msg="The enemy dodged!";
+            else if(last_smash){msg="SMAAAASH!!";++serial;}
         }
         if(foe==54&&dmg){dmg=0;msg="You can't grasp its form!";}
         enemy_hp-=dmg;
@@ -687,8 +752,9 @@ static COLD void turn(void){
             msg="Jeff fired Bottle Rocket!";
         }else{
             int jw=hero_off(2);if(story>=DESERT_MINE&&jw<48)jw=48;
-            dmg=hit(12+jeff_level()*2+jw,b->defense,8+jeff_level(),b->speed);
+            dmg=hit(12+jeff_level()*2+jw,b->defense,8+jeff_level(),b->speed,1);
             if(!dmg)msg="The enemy dodged!";
+            else if(last_smash){msg="SMAAAASH!!";++serial;}
         }
         if(foe==54&&dmg){dmg=0;msg="You can't grasp its form!";}
         enemy_hp-=dmg;
@@ -755,8 +821,9 @@ static COLD void turn(void){
             else if(foe==43){dmg+=32;msg="PSI Freeze! Kraken chills!";}
             else if(foe==52){dmg+=36;msg="PSI Freeze! Carbon chills!";}
         }else{
-            dmg=hit(6+paula_level()*2+hero_off(1),b->defense,6+paula_level(),b->speed);
+            dmg=hit(6+paula_level()*2+hero_off(1),b->defense,6+paula_level(),b->speed,1);
             if(!dmg)msg="The enemy dodged!";
+            else if(last_smash){msg="SMAAAASH!!";++serial;}
         }
         if(foe==54&&action!=2&&dmg){dmg=0;msg="You can't grasp its form!";}
         enemy_hp-=dmg;
@@ -784,15 +851,16 @@ static COLD void turn(void){
             goods--;hp+=24;if(hp>maxhp())hp=maxhp();meter_target_at(0,hp);msg="Ness ate a snack.";
         }else if(action==1){
             if(pp<4){battle_ui("Not enough PP!",-1,0);return;}
-            pp-=4;dmg=28+level()*4+(random8()&7);msg="PSI Rockin!";
-            if(foe==53&&(finale_flags&FN_FLYING)){dmg+=200;msg="Courage! PSI Rockin!";}
+            pp-=4;dmg=28+level()*4+(random8()&7);msg=battle_fmt_psi(0);
+            if(foe==53&&(finale_flags&FN_FLYING)){dmg+=200;msg=battle_fmt_psi(1);}
         }else{
             if(foe==53&&(finale_flags&FN_FLYING)){
                 dmg=240+(random8()&31);msg="Flying Man lends courage!";
             }else{
                 int nw=hero_off(0);if(story>=WINTERS_LAB&&nw<40)nw=40;
-                dmg=hit(7+level()*2+nw,b->defense,5+level(),b->speed);
+                dmg=hit(7+level()*2+nw,b->defense,5+level(),b->speed,1);
                 if(!dmg)msg="The enemy dodged!";
+                else if(last_smash){msg="SMAAAASH!!";++serial;}
             }
         }
         if(foe==54&&dmg){dmg=0;msg="You can't grasp its form!";}
@@ -855,7 +923,7 @@ static COLD void turn(void){
     else if(j_up&&((!n_up&&!p_up)||(random8()%3)==2))who=2;
     else if(p_up&&(!n_up||(random8()&1)))who=1;
     int lv=who==3?poo_level():who==2?jeff_level():who==1?paula_level():level();
-    int loss=hit(b->offense,3+lv+hero_def(who),b->speed,5+lv);
+    int loss=hit(b->offense,3+lv+hero_def(who),b->speed,5+lv,0);
     if(boss==1)loss>>=2;
     if(foe==6)loss=(loss+4)/5+ants;
     if(foe>=19)loss=(loss+1)/2;
@@ -879,6 +947,7 @@ static COLD void control_menu(unsigned pressed){
     ++serial;
     if(sub==10){shop_control(pressed);return;}
     if(sub==11){atm_control(pressed);return;}
+    if(sub==12){status_control(pressed);return;}
     if(sub>=4){view_control(pressed);return;}
     if(sub==3){
         if((pressed&LEFT)&&story>=GIANT_SONG)stone_screen(0);
@@ -899,7 +968,8 @@ static COLD void control_menu(unsigned pressed){
         }
         else if((pressed&OK)&&story>=PICTURE)review_photo();
         else if((pressed&DUEL)&&has_map)open_map();
-        else if(pressed&(BACK|MENU_KEY)){sub=0;draw_menu();}
+        else if(pressed&MENU_KEY){sub=12;status_draw();}
+        else if(pressed&BACK){sub=0;draw_menu();}
         return;
     }
     if(!sub&&(pressed&DUEL)){
@@ -931,7 +1001,7 @@ static COLD void control_menu(unsigned pressed){
         else if(menu==3){style^=1;autosave=1;mode=WALK;clear();return;}
         else if(menu==4){warp(story?LAND_BEDROOM:0);return;}
         else if(story>=STONE)sub=3;
-        else{mode=WALK;clear();return;}
+        else{sub=12;status_draw();return;}
     }
     draw_menu();
 }
@@ -961,7 +1031,10 @@ static void update(unsigned keys,unsigned edge){
     if(wake){
         if(edge||!--wake){wake=0;clear();mode=WALK;cool=10;++serial;}
     }else if(mode==TALK){
-        if(question){
+        if(page_typing){
+            if(edge&(BACK|OK|MENU_KEY)){++serial;page_finish();}
+            else page_step();
+        }else if(question){
             if(edge&(UP|DOWN|LEFT|RIGHT)){answer^=1;++serial;show_question();}
             if(edge&(OK|MENU_KEY)){++serial;advance_speech();}
         }else if(edge&(BACK|OK|MENU_KEY)){
@@ -1006,7 +1079,7 @@ static void update(unsigned keys,unsigned edge){
         if(mode!=FIGHT){raster_tick();return;}
         if((edge&MENU_KEY)||hide_ui){
             if(edge){hide_ui^=1;
-                if(hide_ui)erase_battle_ui();else battle_ui("What will Ness do?",-1,0);}
+                if(hide_ui)erase_battle_ui();else battle_ui(battle_fmt_prompt(actor_turn),-1,0);}
         }else{
         /* Resolve simultaneous presses before drawing the command boxes.
            The turn or cancel message supersedes the cursor prompt. */
@@ -1022,9 +1095,10 @@ static void update(unsigned keys,unsigned edge){
                 action=3;battle_ui("Share a snack?",-1,0);
             }else{action=3;battle_ui("Run from the fight?",-1,0);}
         }else if(edge&(UP|DOWN|LEFT|RIGHT)){
-            battle_ui(poo_in_party()&&actor_turn==3?"What will Poo do?":
-                      jeff_in_party()&&actor_turn==2?"What will Jeff do?":
-                      paula_in_party()&&actor_turn==1?"What will Paula do?":"What will Ness do?",-1,0);
+            int who=(poo_in_party()&&actor_turn==3)?3:
+                    (jeff_in_party()&&actor_turn==2)?2:
+                    (paula_in_party()&&actor_turn==1)?1:0;
+            battle_ui(battle_fmt_prompt(who),-1,0);
         }else if(edge&DUEL)battle_ui(motion_label(),-1,0);
         }
     }else if(performance){
@@ -1188,6 +1262,7 @@ void start(void){
         INFO(54)=story==EARTHBOUND_END&&mode==TALK&&!pending&&speech&&!*speech;
         INFO(57)=ui_flavor;INFO(58)=eq_weapon[0];INFO(59)=eq_armor[0];
         INFO(60)=bank_cash>>8;INFO(61)=bank_cash&255;INFO(62)=last_service;
+        INFO(63)=last_smash;INFO(64)=page_typing;
         cinematic=raster_live;
         if(raster_live&&!(raster_clock&1))music(3);
         publish(mode,x,y);

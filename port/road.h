@@ -68,7 +68,7 @@ static COLD int road_talk(int n){
 }
 /* Move a pose in world space. The same palette, 4bpp pen and two-bit
  * tone formats are used for these actors as for the regular cast. */
-static void road_pose(unsigned who,int a,int b,int facing,int phase){
+static COLD void road_pose(unsigned who,int a,int b,int facing,int phase){
     int px=a-camx,py=b-camy;
     if(count>=64||px < -16||px>272||py < -16||py>256)return;
     unsigned id=who*8+(facing&6)+(phase&1);
@@ -86,7 +86,7 @@ static void road_pose(unsigned who,int a,int b,int facing,int phase){
 static int road_mix(int a,int b,int t,int n){
     return t>=n?b:a+(b-a)*t/n;
 }
-static int road_patrol(int reach){
+static COLD int road_patrol(int reach){
     if(story<ROAD_OPEN)return 0;
     int phase=(frames>>1)&63;
     int drift=(phase<32?phase:63-phase)-16;
@@ -101,7 +101,7 @@ static int road_patrol(int reach){
     }
     return 0;
 }
-static void road_cast(void){
+static COLD void road_cast(void){
     int t=action_tick,round=story-COP_ONE;
     if(performance>=ESCORT&&performance<=ENTER_GYM){
         road_pose(1,x-17,y,6,t>>2);return;
@@ -155,7 +155,7 @@ static int road_check(int dx,int dy){
     }
     return road_patrol(28);
 }
-static void road_events(void){
+static COLD void road_events(void){
     if(story==GIANT_SONG&&mag(x-OFFICER_X)<=32&&y>=496&&y<=513){
         road_say(ROAD_SIGN,SIGN_REPLY);return;
     }
@@ -170,7 +170,7 @@ static void road_resume(void){
     else if(story==STRONG)act(BOSS_IN);
     else act(CLOSE_IN);
 }
-static void road_result(void){
+static COLD void road_result(void){
     if(!hp){
         hp=maxhp();pp=10;
         land(7569,216);road_resume();return;
@@ -199,7 +199,7 @@ static COLD void road_event(int event){
     case CLEAR_ROAD:act(BOSS_OUT);break;
     }
 }
-static void road_step(void){
+static COLD void road_step(void){
     int t=++action_tick;
     switch(performance){
     case ESCORT:

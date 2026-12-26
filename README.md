@@ -53,8 +53,8 @@ The **TurboGrafx-16 HuC6280** streams 224 row positions to the VDC while the **G
 
 Press **R** during battle or in Battle Viewer to compare the original color steps with the smoother transitions. On two-layer scenes such as **Kraken** and **Starman Junior**, Original also alternates the distortion updates. Switching modes keeps the animation at the same point in its cycle.
 
-### 4. Four playable heroes, 8-direction conga line & quadruple real-time rolling HP reels
-Recruit **Paula** in Happy-Happy Village, **Jeff** at the crashed Sky Runner, and **Prince Poo** after Mu Training in Dalaam. All four march in an 8-direction overworld conga line and fight together with **four simultaneous real-time rolling HP odometers** — turning amber on mortal damage so you can eat a snack, cast **PSI Lifeup**, or land a winning **PSI Starstorm** or **Pray** before the counter hits zero.
+### 4. Four playable heroes, 8-direction conga line, quadruple rolling HP reels & `SMAAAASH!!` crits
+Recruit **Paula** in Happy-Happy Village, **Jeff** at the crashed Sky Runner, and **Prince Poo** after Mu Training in Dalaam. All four march in an 8-direction overworld conga line and fight together with **four simultaneous real-time rolling HP odometers** — turning amber on mortal damage so you can eat a snack, cast **PSI Lifeup**, or land a winning **`SMAAAASH!!`** critical hit, **PSI Starstorm**, or **Pray** before the counter hits zero. Your custom File Select names carry straight into battle prompts, level-up stat readouts, **`PSI <Favorite Thing>!`**, and Mom's full-party home-cooked **`<Favorite Food>`** heals.
 
 Walk north in Summers and watch the party turn around. Each character's
 feet determine who stands in front. A car or a sign keeps all its pieces
@@ -90,7 +90,7 @@ Walk into Onett's Drugstore, Burger Shop, Bakery, or any of the **54 shopkeepers
 
 Every classic *EarthBound* town service is live across the world: **8 town hotels** restore HP and PP for their original nightly rates, **17 telephones** call Dad to save immediately, report exact EXP to next level, and deposit Dad's battle allowance, **21 ATMs** let you withdraw or deposit between your wallet and Dad's bank account, **19 hospital doctors and healers** patch up the party, **6 Hint Shops** offer live contextual guidance, and **E → Eat snack** automatically falls back to **PSI Lifeup** when your snack bag is empty.
 
-Your chosen EarthBound **window flavor** (**Plain**, **Mint**, **Strawberry**, **Banana**, or **Peanut**) is extracted from the cartridge and carries directly from File Select into every overworld dialogue box, menu, shop, ATM, and battle — or cycle all five live in the field menu with **Left / Right**.
+Your chosen EarthBound **window flavor** (**Plain**, **Mint**, **Strawberry**, **Banana**, or **Peanut**) is extracted from the cartridge and carries directly from File Select into every overworld dialogue box, menu, shop, ATM, **Party Status & Equipment screen** (`E → Status` or `E → Keepsakes → E`), and battle — or cycle all five live with **Left / Right**. Choosing **Slow** text speed in File Select also streams dialogue live with progressive typewriter pacing (`F` / `Space` finishes a page on demand).
 
 ### 7. Three real processors working in lockstep + live hardware telemetry
 The original **256 × 224** picture fills a pixel-aspect-corrected **4:3** viewport on the left; the right quarter of the **16:9** frame renders a live **BootHush telemetry dashboard** charting non-idle cycle load on all three CPUs and unique bytes read/written across all 11 memory banks in real time (`F2` toggles the panel, `Page Up / Page Down` cycles pages, `F3` cycles soft / strong / off scanlines).
@@ -151,8 +151,8 @@ From the game checkout with the [build environment](BUILD.md) configured, check 
 python -B "$env:BOOTHUSH_SDK/project.py" check .
 python -B tools/game.py doctor
 $run = Join-Path $env:BOOTHUSH_BUILDS "org.segaboy.motherboard-2/$([guid]::NewGuid())"
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.14.bhc'
-python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements" --out-dir $run --output $cart --channel dev --build 14
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.15.bhc'
+python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements" --out-dir $run --output $cart --channel dev --build 15
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ```

@@ -36,7 +36,7 @@ static COLD void chapter_line(int n){
     if(n==98&&!night_time()){
         chapter_say(has_map?23:20,has_map?0:LEND_MAP);return;
     }
-    if(n==14){hp=maxhp();pp=10;autosave=1;}
+    if(n==14){if(!night_time())party_full_heal();else{hp=maxhp();pp=10;}autosave=1;}
     const char *line=!night_time()?dialogue(n):
         ((n==44||n==45)&&story>=FAREWELL)?night_repeat(n):night_dialogue(n);
     say(line?line:"No problem here.");
@@ -88,7 +88,7 @@ static int asks_question(void){
            finale_asks(pending)||sharks_asks(pending)||service_asks(pending)||
            pending==UNDERSTAND||pending==REPEAT_STORY||pending==LEND_MAP;
 }
-static void chapter_step(void){
+static COLD void chapter_step(void){
     int t=++action_tick;
     switch(performance){
     case GATHER:
@@ -134,7 +134,7 @@ static void extra_actor(unsigned id,int px,int py){
     actor_at(id,px,py,id==NIGHT_SHADOW?-512:py);
     poses=old;artbank=base;
 }
-static void chapter_cast(void){
+static COLD void chapter_cast(void){
     int t=action_tick;
     if(performance>=PHOTO_IN){
         int lift=performance==PHOTO_IN?32-t:performance==PHOTO_OUT?t:0;
@@ -172,7 +172,7 @@ static void chapter_cast(void){
 
 /* A photo is reconstructed from the live field and pose, never copied
  * from host pixels. The matte doubles as the reduced-flash shutter. */
-static void photo_frame(void){
+static COLD void photo_frame(void){
     for(int j=0;j<28;j++){
         cell(0,j);
         for(int i=0;i<32;i++){
@@ -184,7 +184,7 @@ static void photo_frame(void){
     }
     text(5,25,"01    ONETT   /   HOME");
 }
-static void snapshot(void){
+static COLD void snapshot(void){
     field(2656,344,1);
     count=0;
     extra_actor(NIGHT_PEACE,120,128);
