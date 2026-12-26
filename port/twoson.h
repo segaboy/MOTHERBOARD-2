@@ -47,7 +47,7 @@ static int twoson_depart(void){
     twoson_line(TW_PHONE,ROAD_GIFT);
     return 1;
 }
-static int twoson_talk(int n){
+static COLD int twoson_talk(int n){
     if(story<TWOSON)return 0;
     switch(n){
     case 303:twoson_line(TW_TOUR,ROAD_TOUR);break;
@@ -83,7 +83,7 @@ static void twoson_rest(void){
         say(ROAD_WAKE);
     }
 }
-static void twoson_event(int event){
+static COLD void twoson_event(int event){
     switch(event){
     case TW_TOUR:
         twoson_seen|=TW_GUIDE;autosave=1;
@@ -164,7 +164,7 @@ static const char *twoson_goal_text(void){
     default:return "Explore Twoson";
     }
 }
-static int twoson_goal(void){
+static COLD int twoson_goal(void){
     static const u16 visits[][3]={
         {1248,6456,0},{7576,7256,0},{7072,7648,0},{1456,7040,6},
         {7800,7912,0},{7840,7912,2},{1408,6560,4}

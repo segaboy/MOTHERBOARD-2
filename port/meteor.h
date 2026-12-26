@@ -63,7 +63,7 @@ static int meteor_in_room(void){
 
 /* Render the variable-width fourth font at the source baseline, including
  * the name the player actually chose. A card occupies just 64 Plane A tiles. */
-static void meteor_card(int number){
+static COLD void meteor_card(int number){
     static u16 rows[16][17];
     const char *first=number==0?"The year is 199X":
                       number==1?"Onett, a small town in Eagleland":setup_name(0);
@@ -143,7 +143,7 @@ static void meteor_field(const MeteorFrame *f,int t){
     else meteor_bedroom(t);
     flush_actors();
 }
-static void meteor_play(void){
+static COLD void meteor_play(void){
     int shot=-1,light=-1,bedroom=0;
     if(INFO(49)==8)cue(4);
     pre_reset();

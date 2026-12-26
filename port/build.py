@@ -17,7 +17,7 @@ def generate(rompath,stage):
     d=dialogue.export(rom,stage/'dialogue.h')
     n=night.export(rom,stage/'night.h')
     t=dialogue.export_night(rom,stage/'night_dialogue.h')
-    import sprites, gallery, road, road_text, bike, paula, threed, saturn, fourside, dalaam, scaraba, lumine, finale
+    import sprites, gallery, road, road_text, bike, paula, threed, saturn, fourside, dalaam, scaraba, lumine, finale, shops
     road.export(rom,stage)
     road_text.export(rom,stage)
     bike.export(rom,stage)
@@ -30,6 +30,7 @@ def generate(rompath,stage):
     scaraba.export(rom,stage)
     lumine.export(rom,stage)
     finale.export(rom,stage)
+    shops.export(rom,stage)
     sprites.field(rom,stage,c,n,flags,night.FIRST_FLAGS)
     dark,h2=atlas.build(rom,night.FIRST_FLAGS | {49})
     pal=int(re.search(r'ATLAS_PALETTES_OFF (0x[0-9a-f]+)',h2)[1],16)
@@ -106,7 +107,7 @@ def cartridge(stage):
     output=bytearray(9<<20)
     parts=[(0,'m68000'),(0x020000,'meteor'),(0x030000,'dawn'),(0x040000,'townmap'),
            (0x050000,'marks'),
-           (0x060000,'setup'),(0x0b8000,'saturn'),(0x0c0000,'fourside'),(0x0c8000,'dalaam'),(0x0d0000,'rodata'),(0x0e0000,'prelude'),(0x140000,'sprites'),
+           (0x060000,'setup'),(0x0b8000,'saturn'),(0x0c0000,'fourside'),(0x0c4000,'shops'),(0x0c8000,'dalaam'),(0x0d0000,'rodata'),(0x0e0000,'prelude'),(0x140000,'sprites'),
            (0x180000,'gallery'),(0x1b8000,'road'),(0x1c0000,'bike'),
            (0x1c4000,'font'),(0x1c5000,'giant'),(0x1c8000,'threed'),(0x1d4000,'scaraba'),(0x1d8000,'lumine'),(0x1dc000,'finale'),
            (0x200000,'pcm'),(0x3e8000,'drums'),(0x400000,'attract'),

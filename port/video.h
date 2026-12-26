@@ -21,6 +21,7 @@
 #include "night_dialogue.h"
 #include "growth.h"
 #include "font.h"
+#include "shops_data.h"
 
 typedef uint8_t u8;
 typedef uint16_t u16;
@@ -91,6 +92,12 @@ static const CastPose *poses;
 static const CastNPC *people;
 static const u16 *cells;
 static u32 artbank;
+static int ui_flavor;
+static void apply_ui_flavor(void){
+    int f=(unsigned)ui_flavor<5?ui_flavor:0;
+    VC=0xc060;VC=0;
+    for(int j=0;j<7;j++)VD=shop_flavors[f][j];
+}
 static void init_video(void){
     int dark=night_time();
     poses=dark?NIGHT_POSES:CAST_POSES;
@@ -99,9 +106,7 @@ static void init_video(void){
     artbank=dark?NIGHT_BASE:CAST_BASE;
     VC=0x8f02; VC=0x857e; VC=0x8230;
     for(int i=0;i<8;i++)actor_sector[i]=0;
-    VC=0xc060;VC=0;
-    static const u16 menu[]={0,0x200,0xeee,0x06e,0x8ce,0x844};
-    for(int j=0;j<6;j++)VD=menu[j];
+    apply_ui_flavor();
     vram(0);putdata(font,1024);
 }
 static void clear(void){

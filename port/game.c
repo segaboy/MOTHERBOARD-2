@@ -52,6 +52,7 @@ static COLD void save(void){
     lumine_save();
     finale_save();
     sharks_save();
+    shops_save();
     SAVE[23]=pending_result();
     for(int i=175;i<198;i++){
         u8 v=opened[i];
@@ -62,7 +63,7 @@ static COLD void save(void){
 }
 static COLD void reset(void){
     dir=4;hp=30;pp=10;goods=3;xp=victories=0;cash=20;location=0;
-    x=1648;y=1392;style=0;paula_reset();threed_reset();saturn_reset();fourside_reset();dalaam_reset();scaraba_reset();lumine_reset();finale_reset();sharks_reset();
+    x=1648;y=1392;style=0;paula_reset();threed_reset();saturn_reset();fourside_reset();dalaam_reset();scaraba_reset();lumine_reset();finale_reset();sharks_reset();shops_reset();
     if(INFO(48)==1){story=MOM;location=LAND_BEDROOM;x=8120;y=1104;style=1;wake=75;}
     if(INFO(48)==3){
         story=TOWN_MAP;x=1448;y=592;dir=0;has_map=1;
@@ -97,7 +98,7 @@ static COLD void load(void){
     x=SAVE[1];y=SAVE[2];dir=SAVE[3]&7;hp=SAVE[4];pp=SAVE[5];goods=SAVE[6];
     xp=SAVE[7];cash=SAVE[8];victories=SAVE[9];location=SAVE[10];style=SAVE[11]&1;
     wake=0;story=SAVE[12]<=EARTHBOUND_END?SAVE[12]:0;king=SAVE[13]&1;bat=SAVE[14]&1;
-    paula_load();threed_load();saturn_load();fourside_load();dalaam_load();scaraba_load();lumine_load();finale_load();sharks_load();bike_restore(B(0x5f00e6));twoson_load();
+    paula_load();threed_load();saturn_load();fourside_load();dalaam_load();scaraba_load();lumine_load();finale_load();sharks_load();shops_load();bike_restore(B(0x5f00e6));twoson_load();
     unsigned checkpoint=SAVE[23]-RESULT_TAG;
     if(checkpoint>=4&&checkpoint<=28)boss=checkpoint;
     has_map=story>=TOWN_MAP||(story>=MORNING&&SAVE[15]==1);
@@ -180,6 +181,7 @@ static COLD int enter(int a,int b){
 #include "finale.h"
 #include "sharks.h"
 #include "campaign.h"
+#include "shops.h"
 static int giygas_prayers;
 static void stone_screen(int which);
 static void play_melody_id(int which){
@@ -298,14 +300,11 @@ static void render_cast(int talk){
     if(story>=WINTERS_LAB&&dalaam_talk(n->npc))return;
     if(story>=TWOSON&&twoson_talk(n->npc))return;
     if(story>=TOWN_MAP&&sharks_talk(n->npc))return;
-    if(n->kind==2){
-        opened[n->npc>>3]|=1<<(n->npc&7);
-        if(n->npc==1418){autosave=1;say("Ness found a Broken machine!");return;}
-        if(n->npc==1412){bat=1;autosave=1;say("Ness found the Cracked bat! Offense went up by 4.");return;}
-        goods++;autosave=1;say("Ness opened the present! A snack was inside.");return;
-    }
+    if(n->kind==2){open_present(n);return;}
     if(n->npc==BIKE_CLERK){bike_talk();return;}
     if(story&&road_talk(n->npc))return;
+    if(shop_talk(n->npc))return;
+    if(hotel_talk(n->npc))return;
     if(story){story_line(n->npc);return;}
     if(n->npc==14){hp=maxhp();pp=10;autosave=1;}
     const char *line=dialogue(n->npc);
@@ -429,9 +428,13 @@ static COLD void draw_menu(void){
         text(3,22,"Paula L");number(10,22,paula_level());
         text(13,22,"HP");number(16,22,paula_hp);
         text(20,22,"PP");number(23,22,paula_pp);
+    }else{
+        text(3,22,"Off +");number(8,22,hero_off(0));
+        text(16,22,"Def +");number(21,22,hero_def(0));
     }
     text(3,23,"EXP");number(10,23,xp);text(16,23,"Wins");number(22,23,victories);
-    text(3,24,original_inks?"R  Sprite color   15-bit":"R  Sprite color   18-bit");
+    text(3,24,original_inks?"R 15-bit  L/R":"R 18-bit  L/R");
+    text(17,24,shop_flavor_names[(unsigned)ui_flavor<5?ui_flavor:0]);
     text(3,25,"F Select     Space Cancel");
 }
 /* Plane A in a fight contains only the two command windows. Clear all
@@ -530,6 +533,7 @@ static COLD void fight(int i){
     mode=FIGHT;foe=i;action=0;enemy_hp=BATTLES[i].hp;
     camx=camy=0;++serial;clear();no_sprites();
     raster_begin();
+    apply_ui_flavor();
     if(!viewer)battle_ui(boss==3?road_round():"You engage the enemy!",-1,0);
 }
 static int hit(int power,int defense,int speed,int target){
@@ -596,7 +600,13 @@ static COLD void battle_win(const Battle *b){
         if(!poo_hp)poo_hp=1;
     }
     int drop=b->item&&((random8()&127)<(1u<<b->drop_rate));
-    if(drop)goods++;
+    if(drop){
+        const ShopItem *it=shop_item(b->item);
+        if(it->kind==ITEM_WEAPON||it->kind==ITEM_ARMOR||it->kind==ITEM_ROCKET||it->kind==ITEM_PP){
+            char tmp[40];
+            apply_item(b->item,0,tmp,sizeof(tmp));
+        }else if(goods<99)goods++;
+    }
     if(boss==1)story=RETURN_SONS;
     if(boss==2)story=GIANT_CLEAR;
     if(boss==3)++story;
@@ -634,7 +644,7 @@ static COLD void turn(void){
             msg="PSI Starstorm!";
             if(foe==47){dmg+=60;msg="Starstorm blasts Barf!";}
         }else{
-            dmg=hit(32+poo_level()*3,b->defense,10+poo_level(),b->speed);
+            dmg=hit(32+poo_level()*3+hero_off(3),b->defense,10+poo_level(),b->speed);
             if(!dmg)msg="The enemy dodged!";
         }
         if(foe==54&&dmg){dmg=0;msg="You can't grasp its form!";}
@@ -677,7 +687,8 @@ static COLD void turn(void){
             jeff_rockets--;dmg=70+jeff_level()*4+(random8()&15);
             msg="Jeff fired Bottle Rocket!";
         }else{
-            dmg=hit(12+jeff_level()*2+(story>=DESERT_MINE?48:0),b->defense,8+jeff_level(),b->speed);
+            int jw=hero_off(2);if(story>=DESERT_MINE&&jw<48)jw=48;
+            dmg=hit(12+jeff_level()*2+jw,b->defense,8+jeff_level(),b->speed);
             if(!dmg)msg="The enemy dodged!";
         }
         if(foe==54&&dmg){dmg=0;msg="You can't grasp its form!";}
@@ -745,7 +756,7 @@ static COLD void turn(void){
             else if(foe==43){dmg+=32;msg="PSI Freeze! Kraken chills!";}
             else if(foe==52){dmg+=36;msg="PSI Freeze! Carbon chills!";}
         }else{
-            dmg=hit(6+paula_level()*2,b->defense,6+paula_level(),b->speed);
+            dmg=hit(6+paula_level()*2+hero_off(1),b->defense,6+paula_level(),b->speed);
             if(!dmg)msg="The enemy dodged!";
         }
         if(foe==54&&action!=2&&dmg){dmg=0;msg="You can't grasp its form!";}
@@ -780,7 +791,8 @@ static COLD void turn(void){
             if(foe==53&&(finale_flags&FN_FLYING)){
                 dmg=240+(random8()&31);msg="Flying Man lends courage!";
             }else{
-                dmg=hit(7+level()*2+bat*4+(story>=WINTERS_LAB?36:0),b->defense,5+level(),b->speed);
+                int nw=hero_off(0);if(story>=WINTERS_LAB&&nw<40)nw=40;
+                dmg=hit(7+level()*2+nw,b->defense,5+level(),b->speed);
                 if(!dmg)msg="The enemy dodged!";
             }
         }
@@ -844,7 +856,7 @@ static COLD void turn(void){
     else if(j_up&&((!n_up&&!p_up)||(random8()%3)==2))who=2;
     else if(p_up&&(!n_up||(random8()&1)))who=1;
     int lv=who==3?poo_level():who==2?jeff_level():who==1?paula_level():level();
-    int loss=hit(b->offense,3+lv,b->speed,5+lv);
+    int loss=hit(b->offense,3+lv+hero_def(who),b->speed,5+lv);
     if(boss==1)loss>>=2;
     if(foe==6)loss=(loss+4)/5+ants;
     if(foe>=19)loss=(loss+1)/2;
@@ -866,6 +878,7 @@ static COLD void turn(void){
 static COLD void control_menu(unsigned pressed){
     if(!pressed)return;
     ++serial;
+    if(sub==10){shop_control(pressed);return;}
     if(sub>=4){view_control(pressed);return;}
     if(sub==3){
         if((pressed&LEFT)&&story>=GIANT_SONG)stone_screen(0);
@@ -891,6 +904,13 @@ static COLD void control_menu(unsigned pressed){
     }
     if(!sub&&(pressed&DUEL)){
         sprite_mode(!original_inks);draw_menu();return;
+    }
+    if(!sub&&(pressed&(LEFT|RIGHT))){
+        ui_flavor=(ui_flavor+(pressed&RIGHT?1:4))%5;
+        apply_ui_flavor();
+        if(INFO(49))B(0x5f0123)=ui_flavor;
+        else B(0x5f0038)=ui_flavor+1;
+        autosave=1;draw_menu();return;
     }
     int delta=!!(pressed&(DOWN|RIGHT))-!!(pressed&(UP|LEFT));
     int length=sub==1?ATLAS_LANDING_COUNT:sub==2?BATTLE_COUNT:6;
@@ -1094,6 +1114,7 @@ void start(void){
         chapter_result();boss=0;save();
     }else if(entry==1){
         meteor_play();
+        apply_ui_flavor();
         save();
     }else if(story>=COP_ONE&&story<=RADIO_CALL){
         mode=WALK;clear();road_resume();
@@ -1171,6 +1192,7 @@ void start(void){
         INFO(46)=pp;INFO(47)=paula_pp;INFO(51)=jeff_rockets;
         INFO(52)=poo_pp;INFO(53)=goods;
         INFO(54)=story==EARTHBOUND_END&&mode==TALK&&!pending&&speech&&!*speech;
+        INFO(57)=ui_flavor;INFO(58)=eq_weapon[0];INFO(59)=eq_armor[0];
         cinematic=raster_live;
         if(raster_live&&!(raster_clock&1))music(3);
         publish(mode,x,y);

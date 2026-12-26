@@ -81,6 +81,7 @@ Open the game folder created by the build. Leave the two lock files, images and 
 | Run while moving, skip current speech or back out | Space | B |
 | Open or close menu | E | Start |
 | Switch sprite colors in the main field menu | R | Back |
+| Cycle window flavor (Plain / Mint / Strawberry / Banana / Peanut) in main field menu | Left / Right | D-pad Left / Right |
 | Jump to objective, open a borrowed map or fight in free play | R | Back |
 | Change telemetry page | Page Up / Page Down | |
 | Toggle panel or compact window | F2 / F11 | |
@@ -271,11 +272,11 @@ The left three quarters show the 4:3 game. The remaining quarter shows the 16:9 
 
 ## Scope
 
-This is a playable partial adaptation of [Phase Distorter](https://github.com/TheRunaway5/Phase-Distorter/tree/d6b5802b4e6fec5c1f3c6781e31037d299870e24) using the supplied US cartridge data. The field atlas includes 20 tilesets and 1,072 normal door cells. Scripted exits, special object priorities, collision, NPC schedules, shops and later quests remain incomplete. Daytime is an exploration mode. Some paths may block or overlap. Use the teleport or objective command if stuck.
+This is a playable adaptation of [Phase Distorter](https://github.com/TheRunaway5/Phase-Distorter/tree/d6b5802b4e6fec5c1f3c6781e31037d299870e24) using the supplied US cartridge data. The field atlas includes 20 tilesets and 1,072 normal door cells. **54 shopkeepers** (66 ROM shop inventories, 254 items), **8 town hotels**, real **presents** (weapons, armor, food, PP items, rockets and cash), per-hero **Offense/Defense equipment**, and equipment battle drops are backed directly by the supplied US cartridge tables. Some scripted side exits, special object priorities, collision edge cases and NPC schedules remain incomplete. Daytime is an exploration mode. Some paths may block or overlap. Use the teleport or objective command if stuck.
 
-The opening uses original cartridge art, a measured camera track and 8-bit mono audio. The Z80 streams the opening through the Genesis YM2612 DAC at about 15.7 kHz. The attract reel, file screen and naming use 9.94 kHz to fit longer musical phrases. The HuC6280 recreates button sounds. Text speed and sound choices persist, but stereo output and text pacing throughout the RPG remain incomplete. The opening settings use the selected window flavor. The overworld and battles retain the port's own window style.
+The opening uses original cartridge art, a measured camera track and 8-bit mono audio. The Z80 streams the opening through the Genesis YM2612 DAC at about 15.7 kHz. The attract reel, file screen and naming use 9.94 kHz to fit longer musical phrases. The HuC6280 recreates button sounds. Text speed and sound choices persist, though stereo output and variable text pacing throughout the RPG remain incomplete. All five cartridge **window flavors** (**Plain**, **Mint**, **Strawberry**, **Banana**, **Peanut**) apply across file setup, overworld dialogue, menus, shops and battles (and can be cycled live with **Left / Right** in the **E** menu).
 
-The first night follows a fixed path. The homecoming includes choices during the farewell and map loan. Some lines are shortened, battles use simplified actions and stats, and presents and drops usually count as snacks. The paired-board palettes, scene staging, display timing and menu animation can differ from a physical SNES.
+The first night follows a shortened path. The homecoming includes choices during the farewell and map loan. Some lines are shortened, and combat retains a streamlined action set alongside per-hero weapon offense and armor defense upgrades. The paired-board palettes, scene staging, display timing and menu animation can differ from a physical SNES.
 
 The board selects both entire donor sets in BootHush v18, including optional memory expansions and the SVP. Its read-only cartridge is enlarged to 9 MiB for the new tile, camera and audio banks. This leaves all RAM capacities unchanged. The VDC, VCE, VDP and CPU models implement a subset of hardware behavior. The combined display uses a BootHush mixer and fixed layer order. This build runs on the virtual board and cannot be plugged into a stock console.
 

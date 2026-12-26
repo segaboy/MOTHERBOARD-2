@@ -85,7 +85,12 @@ silence and staff roll, the score bank holds 83 song IDs. All eight Sound
 Stone melodies have their own playback screen and can be replayed from
 **Keepsakes**.
 
-### 6. Three real processors working in lockstep + live hardware telemetry
+### 6. ROM-backed shops, equipment, hotels, real presents & all five window flavors
+Walk into Onett's Drugstore, Burger Shop, Bakery, or any of the **54 shopkeepers** across all **66 US cartridge shop inventories** to browse real items with authentic names, prices, and stat previews. Weapons and armor bought in shops, found in the **177 world presents**, or dropped by enemies equip automatically onto eligible party members and boost real **Offense** and **Defense** in combat across all four heroes, while **8 town hotels** restore HP and PP for their original nightly rates.
+
+Your chosen EarthBound **window flavor** (**Plain**, **Mint**, **Strawberry**, **Banana**, or **Peanut**) is extracted from the cartridge and carries directly from File Select into every overworld dialogue box, menu, shop, and battle — or cycle all five live in the field menu with **Left / Right**.
+
+### 7. Three real processors working in lockstep + live hardware telemetry
 The original **256 × 224** picture fills a pixel-aspect-corrected **4:3** viewport on the left; the right quarter of the **16:9** frame renders a live **BootHush telemetry dashboard** charting non-idle cycle load on all three CPUs and unique bytes read/written across all 11 memory banks in real time (`F2` toggles the panel, `Page Up / Page Down` cycles pages, `F3` cycles soft / strong / off scanlines).
 
 ---

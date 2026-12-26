@@ -164,6 +164,7 @@ python -B port/test_launchers.py game checks/launchers
 python -B port/test_cartridge.py game checks/cartridge
 python -B port/test_checkpoints.py game checks/checkpoints
 python -B port/test_file_style.py game checks/file-style
+python -B port/test_shops_and_flavors.py game checks/shops
 ~~~
 
 The title test compares decoded art and palettes with the reference before display conversion. The PCM test checks guest DAC writes against the cartridge and verifies their timing across a Z80 bank boundary. The walking test navigates to Mom from the first-night shortcut. The atlas test checks map and door data.

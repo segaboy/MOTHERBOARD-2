@@ -1,0 +1,294 @@
+"""Extract US EarthBound items, shops, hotels and window flavors for the 68000 guest.
+
+Reads only the user's supplied US cartridge image:
+- Window flavor palettes (Plain, Mint, Strawberry, Banana, Peanut) at 0x201fb9 / 0x201fc8
+- 254 item records (39 bytes each) at 0x155000
+- 66 shop inventories (7 bytes each) at 0x1576b9 and shopkeeper dispatch stubs at 0x05d24b..0x05df00
+- Town hotel clerks and nightly rates from their ROM dialogue scripts
+
+Packs everything big-endian into shops.bin (mapped at SHOPS_BASE = 0x6e4000, max 16 KiB)
+and writes shops_data.h with exact struct definitions and offsets.
+"""
+from pathlib import Path
+import re
+from struct import pack, unpack_from
+
+from actors import Actors
+import dialogue
+
+SHOPS_BASE = 0x6E4000
+SHOPS_LIMIT = 0x4000
+ITEM_COUNT = 254
+SHOP_COUNT = 66
+FLAVOR_NAMES = ('Plain', 'Mint', 'Strawberry', 'Banana', 'Peanut')
+
+
+def _g9(word):
+    """Quantize SNES RGB555 to Genesis 9-bit CRAM (0BGR, 3 bits per channel)."""
+    r = (((word >> 0) & 31) * 7 + 15) // 31
+    g = (((word >> 5) & 31) * 7 + 15) // 31
+    b = (((word >> 10) & 31) * 7 + 15) // 31
+    return (b << 9) | (g << 5) | (r << 1)
+
+
+def _flavor_palettes(rom):
+    rows = []
+    for i in range(5):
+        off = unpack_from('<H', rom, 0x201FB9 + 3 * i)[0]
+        pal = unpack_from('<32H', rom, 0x201FC8 + off)
+        bg = _g9(pal[3])
+        txt = _g9(pal[1])
+        hi = _g9(pal[29])
+        border = _g9(pal[30])
+        trim = _g9(pal[31])
+        # Keep the Plain inner bevel visible against pure black interior.
+        if i == 0 and trim == bg:
+            trim = 0x444
+        # Entry 6 is reserved for the lethal rolling-HP amber drum across all flavors.
+        rows.append((0x000, bg, txt, border, hi, trim, 0x06E))
+    return rows
+
+
+def _item_name(rom, item_id):
+    p = 0x155000 + 39 * item_id
+    raw = rom[p:p + 25].split(b'\0', 1)[0]
+    text = ''.join(chr(b - 48) if 0x50 <= b <= 0xAE else ' ' for b in raw)
+    text = text.replace('`', ' ').strip()
+    return ' '.join(text.split())[:19]
+
+
+def _extract_items(rom):
+    """Return list of (name, cost, kind, equip_mask, power, param) for item IDs 0..253.
+
+    kind:
+      0 = misc / key / tool
+      1 = weapon (power = offense bonus)
+      2 = armor (power = defense bonus)
+      3 = food / drink HP recovery (power = HP scale, param = snacks 1..2)
+      4 = PP recovery food / drink (power = PP restored, param = snacks 1)
+      5 = Jeff bottle rocket (power = 0, param = rocket count 1/2/4)
+      6 = medicine / cure herb (power = HP bonus, param = snacks 1)
+    """
+    items = [('', 0, 0, 0, 0, 0)]
+    for i in range(1, ITEM_COUNT):
+        p = 0x155000 + 39 * i
+        name = _item_name(rom, i)
+        t, cost, flags, _act, strength, extra, ep, _spec = unpack_from('<BHBHbBBB', rom, p + 25)
+        mask = flags & 0x0F
+        if t in (0x10, 0x11):
+            kind = 1
+            power = max(1, min(125, abs(strength)))
+            param = 0
+        elif t in (0x14, 0x18, 0x1C):
+            kind = 2
+            # Poo's exclusive Kings armor uses negative signed values in the US ROM.
+            raw_def = abs(strength) if mask == 8 else max(0, strength)
+            power = max(1, min(110, raw_def if raw_def else max(1, ep)))
+            param = 0
+        elif i in (144, 145, 146):
+            kind = 5
+            power = 0
+            param = 1 if i == 144 else (2 if i == 145 else 4)
+        elif t in (0x20, 0x24, 0x28, 0x2C):
+            # In EB item table, strength==1 or 2 with ep/extra>0 denotes PP / Brain food recovery.
+            if (strength in (1, 2) and (ep >= 10 or extra >= 20)) or i in (98, 99, 100, 110, 207, 246, 247):
+                kind = 4
+                pp_amt = ep if ep >= 10 else (extra if extra >= 10 else 10)
+                power = min(99, max(5, pp_amt))
+                param = 1
+            else:
+                kind = 3
+                hp_amt = extra * 6 if extra else 24
+                power = min(240, max(12, hp_amt))
+                param = 2 if (t == 0x2C or cost >= 150) else 1
+        elif t == 0x30 and i not in (140, 143):
+            kind = 6
+            power = 36 if cost >= 80 else 24
+            param = 1
+        else:
+            kind = 0
+            power = 0
+            param = 1
+        items.append((name, cost, kind, mask, power, param))
+    return items
+
+
+def _extract_shops_and_hotels(rom):
+    # 1. Decode shared shop flag dispatcher at 0x05d5ab -> shop_id (1..66)
+    flag_to_shop = {}
+    pc = 0x5D5AB
+    while pc < 0x5DF00:
+        if rom[pc] == 0x06:
+            flg = unpack_from('<H', rom, pc + 1)[0]
+            dest = unpack_from('<I', rom, pc + 3)[0] - 0xC00000
+            if 0 <= dest < len(rom) - 3 and rom[dest] == 0x1A and rom[dest + 1] == 0x06:
+                sid = rom[dest + 2]
+                if 1 <= sid <= SHOP_COUNT:
+                    flag_to_shop[flg] = sid
+            pc += 7
+        elif rom[pc] == 0x02:
+            break
+        else:
+            pc += 1
+
+    # 2. Decode shop wrapper stubs at 0x05d24b..0x05d5ab -> (shop_id, can_sell)
+    stub_to_shop = {}
+    pc = 0x5D24B
+    while pc < 0x5D5AB:
+        start = pc + 0xC00000
+        if rom[pc] == 0x04:
+            flg = unpack_from('<H', rom, pc + 1)[0]
+            if flg in flag_to_shop:
+                end = rom.index(b'\x02', pc, 0x5D5AB)
+                chunk = rom[pc:end]
+                can_sell = 1 if b'\x08\xcb\xde\xc5\x00' in chunk else 0
+                stub_to_shop[start] = (flag_to_shop[flg], can_sell)
+                pc = end + 1
+                continue
+        pc += 1
+
+    def find_stub(addr, depth=0):
+        if addr in stub_to_shop:
+            return stub_to_shop[addr]
+        if depth > 3 or not (0xC50000 <= addr < 0xF00000):
+            return None
+        off = addr - 0xC00000
+        for i in range(64):
+            if off + i >= len(rom):
+                break
+            op = rom[off + i]
+            if op in (0x08, 0x0A) and off + i + 5 <= len(rom):
+                dest = unpack_from('<I', rom, off + i + 1)[0]
+                if dest in stub_to_shop:
+                    return stub_to_shop[dest]
+                res = find_stub(dest, depth + 1)
+                if res:
+                    return res
+            if op == 0x02:
+                break
+        return None
+
+    # 3. Scan field NPC placements for shopkeepers and town hotel clerks
+    actors = Actors(rom)
+    words = dialogue._dictionary(rom)
+    seen = {}
+    for cy in range(40):
+        for cx in range(32):
+            for p in actors.placements(cx << 8, cy << 8, 256, 256, None):
+                if p.npc not in seen and p.kind == 1 and p.text:
+                    seen[p.npc] = p
+
+    shop_npcs = []
+    hotels = []
+    for nid, p in sorted(seen.items()):
+        res = find_stub(p.text)
+        if res:
+            sid, can_sell = res
+            shop_npcs.append((nid, sid, can_sell))
+            continue
+        txt = dialogue._read(rom, words, p.text, p.argument)
+        low = txt.lower()
+        if (('hotel' in low or 'sleep period' in low or 'running an inn' in low
+             or 'monkeys run the inn' in low)
+                and ('stay' in low or 'sleep' in low or 'night' in low)):
+            m = re.search(r'\$(\d+)', txt)
+            price = int(m.group(1)) if m else 0
+            # Exclude NPCs who merely mention a hotel rule (e.g. students/townsfolk)
+            if 'would you like' in low or 'do you want' in low or 'rooms range' in low:
+                hotels.append((nid, price))
+
+    stocks = [list(rom[0x1576B9 + s * 7:0x1576B9 + (s + 1) * 7]) for s in range(SHOP_COUNT)]
+    assert len(shop_npcs) >= 50, len(shop_npcs)
+    assert len(hotels) >= 7, hotels
+    return stocks, shop_npcs, hotels
+
+
+def export(rom, stage):
+    stage = Path(stage)
+    flavors = _flavor_palettes(rom)
+    items = _extract_items(rom)
+    stocks, shop_npcs, hotels = _extract_shops_and_hotels(rom)
+
+    pool = bytearray(b'\0')
+    strings = {'': 0}
+
+    def store(text):
+        if text not in strings:
+            strings[text] = len(pool)
+            pool.extend(text.encode('ascii') + b'\0')
+        return strings[text]
+
+    item_table = bytearray()
+    for name, cost, kind, mask, power, param in items:
+        item_table.extend(pack('>HH4B', store(name), cost, kind, mask, power, param))
+
+    shop_table = bytearray()
+    for stock in stocks:
+        shop_table.extend(bytes(stock))
+
+    npc_table = bytearray()
+    for nid, sid, can_sell in shop_npcs:
+        npc_table.extend(pack('>HBB', nid, sid, can_sell))
+
+    hotel_table = bytearray()
+    for nid, price in hotels:
+        hotel_table.extend(pack('>HH', nid, price))
+
+    data = bytearray()
+    def append_aligned(chunk, align=4):
+        data.extend(bytes((-len(data)) % align))
+        off = len(data)
+        data.extend(chunk)
+        return off
+
+    items_off = append_aligned(item_table, 4)
+    shops_off = append_aligned(shop_table, 2)
+    npcs_off = append_aligned(npc_table, 4)
+    hotels_off = append_aligned(hotel_table, 4)
+    strings_off = append_aligned(pool, 2)
+
+    if len(data) > SHOPS_LIMIT:
+        raise ValueError(f'shops.bin too large: {len(data)} > {SHOPS_LIMIT}')
+
+    (stage / 'shops.bin').write_bytes(data)
+
+    flavor_rows = ',\n    '.join('{' + ','.join(f'0x{c:03x}' for c in row) + '}' for row in flavors)
+    header = f"""/* Generated by shops.py from the US EarthBound ROM. Big-endian at SHOPS_BASE. */
+#pragma once
+#include <stdint.h>
+#ifndef SHOPS_BASE
+#define SHOPS_BASE 0x{SHOPS_BASE:06x}UL
+#endif
+#define SHOP_ITEM_COUNT {ITEM_COUNT}u
+#define SHOP_STOCK_COUNT {SHOP_COUNT}u
+#define SHOP_NPC_COUNT {len(shop_npcs)}u
+#define SHOP_HOTEL_COUNT {len(hotels)}u
+enum {{
+    ITEM_MISC=0, ITEM_WEAPON=1, ITEM_ARMOR=2, ITEM_FOOD=3,
+    ITEM_PP=4, ITEM_ROCKET=5, ITEM_CURE=6
+}};
+typedef struct {{
+    uint16_t name_off;
+    uint16_t cost;
+    uint8_t kind, equip_mask, power, param;
+}} ShopItem;
+typedef struct {{
+    uint16_t npc;
+    uint8_t shop_id, can_sell;
+}} ShopNpc;
+typedef struct {{
+    uint16_t npc, price;
+}} HotelNpc;
+#define SHOP_ITEMS ((const ShopItem *)(SHOPS_BASE + {items_off}UL))
+#define SHOP_STOCKS ((const uint8_t *)(SHOPS_BASE + {shops_off}UL))
+#define SHOP_NPCS ((const ShopNpc *)(SHOPS_BASE + {npcs_off}UL))
+#define SHOP_HOTELS ((const HotelNpc *)(SHOPS_BASE + {hotels_off}UL))
+#define SHOP_STRINGS ((const char *)(SHOPS_BASE + {strings_off}UL))
+static const uint16_t shop_flavors[5][7] = {{
+    {flavor_rows}
+}};
+static const char *const shop_flavor_names[5] = {{"Plain","Mint","Strawberry","Banana","Peanut"}};
+"""
+    (stage / 'shops_data.h').write_text(header, encoding='ascii')
+    print(f'Shops: {ITEM_COUNT} items, {len(shop_npcs)} clerks, {len(hotels)} hotels, {len(data)} bytes')
+    return data

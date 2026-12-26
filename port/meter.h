@@ -29,7 +29,7 @@ static void meter_tiles_at(int slot){
     unsigned offset=phase[meter_position[slot]-whole*METER_STEPS];
     /* Invert the 5x7 font for a dark digit on ivory. An amber reel signals
      * pending lethal damage. Each tile's rightmost column is a separator. */
-    u32 amber=meter_goal[slot]==0?0x11111110u:0;
+    u32 amber=meter_goal[slot]==0?0x44444440u:0;
     int base=METER_UNIT+slot*3;
     for(int i=0;i<3;i++){
         unsigned next=(u16)whole/10u;
@@ -45,7 +45,7 @@ static void meter_tiles_at(int slot){
         const u32 *b=digit==9?font+'0'*8:a+8;
         for(unsigned j=shift;j<shift+8;j++){
             u32 glyph=j<8?a[j]:b[j-8];
-            u32 line=((glyph^0x33333333u)&0xfffffff0u)|(glyph&amber)|1u;
+            u32 line=((glyph^0x33333333u)&0xfffffff0u)|((glyph<<2)&amber)|1u;
             VD=line>>16;VD=line;
         }
     }

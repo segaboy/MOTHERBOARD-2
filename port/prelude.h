@@ -164,7 +164,7 @@ static void pre_tick(void){
     unsigned now=BTN(3);
     pre_elapsed+=(u8)(now-pre_last);pre_last=now;
 }
-static int pre_run(void){
+static COLD int pre_run(void){
     int scene=-1,playing=0,noise=1;
     cue(0);pre_black();pre_reset();
     while(pre_elapsed<3552){
@@ -207,7 +207,7 @@ static int pre_run(void){
     return 0;
 }
 /* 1 publisher jump, 2 gas station jump, 3 title cut, 5 after credits. */
-static int pre_short(int kind){
+static COLD int pre_short(int kind){
     int begin=kind==1?84:kind==2?82:kind==3?28:35;
     int duration=kind==3?4:kind==1?9:7;
     int prepared=0;
@@ -259,7 +259,7 @@ static void pre_fade(void){
     }
     pre_black();init_video();pre_key=-1;
 }
-static int pre_boot(void){
+static COLD int pre_boot(void){
     pre_steady=INFO(49)!=2;
     int action=pre_run();
     for(;;){

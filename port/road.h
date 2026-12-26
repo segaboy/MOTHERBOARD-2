@@ -24,7 +24,7 @@ static int road_asks(int event){return event==ACCEPT_TRIAL||event==SIGN_REPLY;}
 static void road_say(const char *line,int next){
     pending=next;say(line);
 }
-static void road_goal(void){
+static COLD void road_goal(void){
     dir=0;wake=0;location=LAND_ONETT;
     if(story==GIANT_SONG&&(mag(x-1136)<160&&y<480)){
         /* Keep the old summit-to-Onett shortcut and old saves usable. */
@@ -43,7 +43,7 @@ static void road_goal(void){
         else{story=TWOSON;location=LAND_TWOSON;land(1120,5936);}
     }else if(story==TWOSON){location=LAND_TWOSON;land(1408,6560);}
 }
-static int road_door(const AtlasDoor *d){
+static COLD int road_door(const AtlasDoor *d){
     if(d->x==6920&&d->y==392&&story<ROAD_OPEN){
         say("Staff only! Talk to Captain Strong.");return 1;
     }
@@ -57,7 +57,7 @@ static int road_door(const AtlasDoor *d){
     }
     return 0;
 }
-static int road_talk(int n){
+static COLD int road_talk(int n){
     if(n==144||n==145||((n>=177&&n<=180)&&story<ROAD_OPEN)){
         if(n==145)say(story>=ROAD_OPEN?ROAD_GATE_WEST_OPEN:ROAD_GATE_WEST_CLOSED);
         else say(story>=ROAD_OPEN?ROAD_GATE_EAST_OPEN:ROAD_GATE_EAST_CLOSED);
@@ -179,7 +179,7 @@ static void road_result(void){
     if(story==RADIO_CALL){road_resume();return;}
     act(RETIRE);road_say(road_cop_after[story-COP_ONE-1],NEXT_MATCH);
 }
-static void road_event(int event){
+static COLD void road_event(int event){
     switch(event){
     case SIGN_REPLY:
         story=SUMMONED;autosave=1;say(answer?ROAD_SIGN_NO:ROAD_SIGN_YES);break;

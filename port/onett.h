@@ -167,6 +167,13 @@ static void sharks_activate(void);
 static int campaign_exit(const AtlasDoor *d);
 static int sharks_talk(int n);
 static const char *sharks_goal_text(void);
+static void shops_load(void);
+static void shops_save(void);
+static void shops_reset(void);
+static int hotel_asks(int event);
+static void hotel_event(int event);
+static int hero_off(int who);
+static int hero_def(int who);
 static void road_goal(void);
 static void road_events(void);
 static void road_event(int event);
@@ -249,7 +256,7 @@ static void party(void){
         actor(pic,128+trailx[k]-x,112+traily[k]-y);
     }
 }
-static void story_line(int n){
+static COLD void story_line(int n){
     if(story>=RETURN_SONS){chapter_line(n);return;}
     const char *line=night_dialogue(n);
     if((n==15&&story> MOM)||(n==161&&story>=HOME)){
@@ -274,6 +281,7 @@ static COLD void next_event(void){
     if(a==22){pending=23;say(night_event(3));return;}
     if(a==23){pending=VISITOR;say(night_event(4));return;}
     if(a==24){boss=1;hp=maxhp();pp=10;fight(3);return;}
+    if(a==290){hotel_event(a);return;}
     if(a>=280){sharks_event(a);return;}
     if(a>=270){finale_event(a);return;}
     if(a>=260){lumine_event(a);return;}
@@ -296,7 +304,7 @@ static COLD void next_event(void){
     if(story==BUZZ&&king){king=0;say(night_event(0));}
     trail_reset();
 }
-static void events(void){
+static COLD void events(void){
     if(!story||mode!=WALK||wake||cool||performance)return;
     if(story>=TWOSON){road_events();paula_events();threed_events();saturn_events();fourside_events();dalaam_events();scaraba_events();lumine_events();return;}
     if(story>=GIANT_SONG){road_events();return;}
