@@ -8,7 +8,7 @@
 #include "shops_data.h"
 
 enum { HOTEL_ASK=290, MEDIC_ASK=291, HINT_ASK=292 };
-static u8 eq_weapon[4], eq_armor[4], atm_sel, last_service, text_speed, last_smash;
+static u8 eq_weapon[4], eq_armor[4], atm_sel, last_service, text_speed, last_smash, paula_shield;
 static int shop_cur_id, shop_cur_sell, shop_sel;
 static u16 service_price, bank_cash, bank_wins;
 static char shop_msg[40], item_buf[160], battle_msg_buf[36];
@@ -526,6 +526,36 @@ static COLD void field_heal_action(void){
         return;
     }
     say("There are no snacks left.");
+}
+static COLD const char *enemy_attack_msg(int id){
+    switch(id){
+    case 3:  return "Starman Jr. cast PSI Freeze!";
+    case 6:  return "Titanic Ant bit hard!";
+    case 7:  return "Frank swung a switchblade!";
+    case 8:  return "Mark II vented hot steam!";
+    case 11: return "Strong threw a suplex!";
+    case 14: return "Everdred lunged forward!";
+    case 18: return "Carpainter swung his staff!";
+    case 21: return "Mondo Mole slashed fiercely!";
+    case 24: return "Boogey Tent chomped down!";
+    case 28: return "Belch burps toxic slime!";
+    case 30: return "Sprout sprayed spores!";
+    case 32: return "Digger clawed relentlessly!";
+    case 34: return "Spook cast PSI Fire!";
+    case 36: return "Mani-Mani beamed chaos!";
+    case 37: return "Clumsy Robot fired a beam!";
+    case 39: return "Shrooom! tossed spores!";
+    case 42: return "Plague Rat snapped viciously!";
+    case 43: return "Kraken breathed hot fire!";
+    case 45: return "General thrust his spear!";
+    case 47: return "Master Barf spewed sludge!";
+    case 48: return "Thunder crashed lightning!";
+    case 50: return "Specter zapped plasma!";
+    case 52: return "Carbon Dog breathed fire!";
+    case 53: return "Nightmare cast PSI Rockin!";
+    case 54: return "You cannot grasp the attack!";
+    default: return "The enemy struck back!";
+    }
 }
 static COLD const char *battle_fmt_psi(int courage){
     char *p=battle_msg_buf,*end=battle_msg_buf+sizeof(battle_msg_buf)-1;*p=0;

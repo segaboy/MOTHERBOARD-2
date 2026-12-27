@@ -17,13 +17,13 @@ enum { BUS_RIDE=40 };
 
 static int threed_met, active_melody;
 
-static void threed_reset(void){
+static COLD void threed_reset(void){
     threed_flags=0;threed_met=0;active_melody=0;
 }
-static void threed_load(void){
+static COLD void threed_load(void){
     threed_flags=B(0x5f00ee);
 }
-static void threed_save(void){
+static COLD void threed_save(void){
     B(0x5f00ee)=threed_flags;
 }
 static COLD void threed_start(void){
@@ -76,7 +76,7 @@ static void threed_actor(unsigned who,int wx,int wy,int facing,int phase){
     unsigned idx=who*8u+((unsigned)(facing&6)|(unsigned)(phase&1));
     threed_pose(threed_actor_poses[idx],wx,wy);
 }
-static void threed_bus(int wx,int wy,int facing){
+static COLD void threed_bus(int wx,int wy,int facing){
     threed_pose(threed_bus_poses[(facing>>1)&3],wx,wy);
 }
 

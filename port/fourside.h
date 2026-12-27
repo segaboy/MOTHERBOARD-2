@@ -16,7 +16,7 @@ enum {
 
 static int fourside_met;
 
-static void fourside_reset(void){
+static COLD void fourside_reset(void){
     fourside_flags=0;fourside_met=0;
 }
 static COLD void fourside_start(void){
@@ -34,10 +34,10 @@ static COLD void fourside_start(void){
     jeff_xp=19500;jeff_hp=jeff_maxhp();jeff_rockets=jeff_max_rockets();
     fourside_flags=0;fourside_met=0;
 }
-static void fourside_load(void){
+static COLD void fourside_load(void){
     fourside_flags=B(0x5f0024);
 }
-static void fourside_save(void){
+static COLD void fourside_save(void){
     if(fourside_flags)B(0x5f0024)=fourside_flags;
 }
 static int fourside_asks(int event){

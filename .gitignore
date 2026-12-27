@@ -44,3 +44,6 @@
 *.zip
 *.7z
 !/docs/assets/motherboard-2.png
+!/docs/assets/opening-marks.gif
+!/docs/assets/window-flavors-and-reels.gif
+!/docs/assets/hardware-split-live.gif

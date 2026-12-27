@@ -27,11 +27,11 @@ static int jeff_max_rockets(void){return 4+jeff_level()/4;}
 static void jeff_heal(void){
     if(jeff_in_party()){jeff_hp=jeff_maxhp();jeff_rockets=jeff_max_rockets();}
 }
-static void party_full_heal(void){
+static COLD void party_full_heal(void){
     hp=maxhp();pp=10;paula_heal();jeff_heal();poo_heal();
 }
 
-static void saturn_reset(void){
+static COLD void saturn_reset(void){
     saturn_flags=0;jeff_hp=0;jeff_rockets=0;jeff_xp=0;
     saturn_met=0;belch_honey=0;
 }
@@ -48,7 +48,7 @@ static COLD void saturn_start(void){
     threed_flags=TF_MONDO|TF_MELODY2|TF_LUCKY|TF_PAID|TF_THREED|TF_TENT|TF_HONEY;
     saturn_flags=0;jeff_hp=0;jeff_rockets=0;jeff_xp=0;saturn_met=0;belch_honey=0;
 }
-static void saturn_load(void){
+static COLD void saturn_load(void){
     saturn_flags=B(0x5f00ef);
     jeff_hp=B(0x5f0020);
     jeff_rockets=B(0x5f0021);
@@ -58,7 +58,7 @@ static void saturn_load(void){
         if(jeff_rockets>jeff_max_rockets())jeff_rockets=jeff_max_rockets();
     }
 }
-static void saturn_save(void){
+static COLD void saturn_save(void){
     B(0x5f00ef)=saturn_flags;
     if(jeff_in_party()||saturn_flags){
         B(0x5f0020)=jeff_hp;
@@ -82,7 +82,7 @@ static void saturn_actor(unsigned who,int wx,int wy,int facing,int phase){
     unsigned idx=who*8u+((unsigned)(facing&6)|(unsigned)(phase&1));
     saturn_pose(saturn_actor_poses[idx],wx,wy);
 }
-static void saturn_follower(void){
+static COLD void saturn_follower(void){
     if(!jeff_in_party()||performance)return;
     int k=(head+80-(paula_in_party()?34:17))%80;
     if(trailx[k]==x&&traily[k]==y)return;

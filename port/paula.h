@@ -29,7 +29,7 @@ static int paula_maxhp(void){return 20+paula_level()*5;}
 static int paula_maxpp(void){return 10+paula_level()*3;}
 static void paula_heal(void){if(paula_in_party()){paula_hp=paula_maxhp();paula_pp=paula_maxpp();}}
 
-static void paula_reset(void){
+static COLD void paula_reset(void){
     paula_flags=0;paula_hp=0;paula_pp=0;paula_xp=0;paula_extra=0;paula_met=0;
     actor_turn=0;battle_turn_no=0;
 }
@@ -40,7 +40,7 @@ static COLD void paula_start(void){
     has_map=bat=1;goods=6;hp=maxhp();
     twoson_seen=7;twoson_nights=2;twoson_apple=2;twoson_phone=1;
 }
-static void paula_load(void){
+static COLD void paula_load(void){
     paula_flags=B(0x5f00e8);
     paula_hp=B(0x5f00e9);
     paula_pp=B(0x5f00ea);
@@ -51,7 +51,7 @@ static void paula_load(void){
         if(paula_pp>paula_maxpp())paula_pp=paula_maxpp();
     }
 }
-static void paula_save(void){
+static COLD void paula_save(void){
     B(0x5f00e8)=paula_flags;
     B(0x5f00e9)=paula_hp;
     B(0x5f00ea)=paula_pp;
@@ -84,7 +84,7 @@ static __attribute__((noinline)) void paula_pose(unsigned id,int wx,int wy){
 static void paula_actor(unsigned who,int wx,int wy,int facing,int phase){
     paula_pose(16u+who*8u+((facing&6u)|(phase&1u)),wx,wy);
 }
-static void paula_follower(void){
+static COLD void paula_follower(void){
     if(!paula_in_party()||performance)return;
     int k=(head+80-17)%80;
     if(trailx[k]==x&&traily[k]==y)return;

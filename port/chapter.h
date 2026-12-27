@@ -17,7 +17,7 @@ static void act(int scene){
 static void chapter_say(int index,int next){
     pending=next;say(night_event(index));
 }
-static void daylight_exit(void){
+static COLD void daylight_exit(void){
     dir=4;location=LAND_ONETT;
     land(2400,352);
     story=MORNING;king=0;style=0;
@@ -202,7 +202,7 @@ static COLD void open_map(void){
     scene_change();mode=MENU;sub=4;
     townmap_show(x,y);
 }
-static void view_control(unsigned edge){
+static COLD void view_control(unsigned edge){
     if(edge&(OK|BACK|MENU_KEY|DUEL)){
         scene_change();clear();apply_ui_flavor();mode=WALK;sub=0;restore=1;cool=6;
         return;

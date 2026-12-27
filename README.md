@@ -41,6 +41,10 @@ Watch the sun rise over Onett. The **Genesis VDP** draws the town at night while
 
 Across the entire playable game, every doorway, teleport, battle transition and escape uses **13-step 60 Hz paired-gain fades (200 ms each way)** instead of coarse stepped palette cuts. Both video chips scale cleanly at 60 Hz with zero mid-transition palette tearing, while **Classic-Fades.cmd** and **Original-Flashes.cmd** remain available for side-by-side historical comparison.
 
+<p align="center">
+  <img src="docs/assets/opening-marks.gif" width="760" alt="BootHush and Stingfeld opening marks driven by paired 60 Hz TurboGrafx-16 VCE and Genesis VDP gains">
+</p>
+
 ### 2. Sprite shading with 8× the color space (**18-bit RGB666 · 262,144 colors**)
 The SNES hardware palette offers 5 bits per channel (**32,768** colors). BootHush's paired mixer combines two 3-bit channels across the Genesis and TurboGrafx-16 to deliver **6 bits per channel (262,144 RGB colors)** while keeping every original SNES pixel silhouette untouched. A build-time 2-bit tone plane adds directional highlights and shadows to broad fills while keeping dark outlines razor-sharp:
 
@@ -54,7 +58,7 @@ The **TurboGrafx-16 HuC6280** streams 224 row positions to the VDC while the **G
 Press **R** during battle or in Battle Viewer to compare the original color steps with the smoother transitions. On two-layer scenes such as **Kraken** and **Starman Junior**, Original also alternates the distortion updates. Switching modes keeps the animation at the same point in its cycle.
 
 ### 4. Four playable heroes, 8-direction conga line, quadruple rolling HP reels & `SMAAAASH!!` crits
-Recruit **Paula** in Happy-Happy Village, **Jeff** at the crashed Sky Runner, and **Prince Poo** after Mu Training in Dalaam. All four march in an 8-direction overworld conga line and fight together with **four simultaneous real-time rolling HP odometers** — turning amber on mortal damage so you can eat a snack, cast **PSI Lifeup**, or land a winning **`SMAAAASH!!`** critical hit, **PSI Starstorm**, or **Pray** before the counter hits zero. Your custom File Select names carry straight into battle prompts, level-up stat readouts, **`PSI <Favorite Thing>!`**, and Mom's full-party home-cooked **`<Favorite Food>`** heals.
+Recruit **Paula** in Happy-Happy Village, **Jeff** at the crashed Sky Runner, and **Prince Poo** after Mu Training in Dalaam. All four march in an 8-direction overworld conga line and fight together with **four simultaneous real-time rolling HP odometers** — turning amber on mortal damage so you can eat a snack, rescue yourself with **PSI Lifeup** (Ness & Poo), halve incoming hits with Paula's **PSI Shield**, or land a winning **`SMAAAASH!!`** critical hit, **PSI Starstorm**, or **Pray** before the counter hits zero. All **25 bosses** announce signature counterattacks (such as *"Starman Jr. cast PSI Freeze!"*, *"Frank swung a switchblade!"*, and *"Kraken breathed hot fire!"*), and your custom File Select names carry straight into battle prompts, level-up stat readouts, **`PSI <Favorite Thing>!`**, and Mom's full-party home-cooked **`<Favorite Food>`** heals.
 
 Walk north in Summers and watch the party turn around. Each character's
 feet determine who stands in front. A car or a sign keeps all its pieces
@@ -88,9 +92,13 @@ Stone melodies have their own playback screen and can be replayed from
 ### 6. ROM-backed shops, town services, equipment, presents & all five window flavors
 Walk into Onett's Drugstore, Burger Shop, Bakery, or any of the **54 shopkeepers** across all **66 US cartridge shop inventories** to browse real items with authentic names, prices, and per-hero stat previews. Weapons and armor bought in shops, found in the **177 world presents**, or dropped by enemies equip automatically onto eligible party members and boost real **Offense** and **Defense** in combat across all four heroes.
 
-Every classic *EarthBound* town service is live across the world: **8 town hotels** restore HP and PP for their original nightly rates, **17 telephones** call Dad to save immediately, report exact EXP to next level, and deposit Dad's battle allowance, **21 ATMs** let you withdraw or deposit between your wallet and Dad's bank account, **19 hospital doctors and healers** patch up the party, **6 Hint Shops** offer live contextual guidance, **Tracy** restocks snacks via Escargo Express in daytime, and both **E → Eat snack** and Ness's in-battle **Snack** command automatically fall back to **PSI Lifeup** when your snack bag is empty.
+Every classic *EarthBound* town service is live across the world: **8 town hotels** restore HP and PP for their original nightly rates, **17 telephones** call Dad to save immediately, report exact EXP to next level, and deposit Dad's battle allowance, **21 ATMs** let you withdraw or deposit between your wallet and Dad's bank account, **19 hospital doctors and healers** patch up the party, **6 Hint Shops** offer live contextual guidance, **Tracy** restocks snacks via Escargo Express in daytime, and when your snack bag runs dry, **E → Eat snack** and in-battle **Snack** automatically fall back to **PSI Lifeup** (Ness & Poo) or **PSI Shield** (Paula).
 
 Your chosen EarthBound **window flavor** (**Plain**, **Mint**, **Strawberry**, **Banana**, or **Peanut**) is extracted from the cartridge and carries directly from File Select into every overworld dialogue box, menu, shop, ATM, **Party Status & Equipment screen** (`E → Status` or `E → Keepsakes → E`), and battle — or cycle all five live with **Left / Right**. Choosing **Slow** text speed in File Select also streams dialogue live with progressive typewriter pacing (`F` / `Space` finishes a page on demand).
+
+<p align="center">
+  <img src="docs/assets/window-flavors-and-reels.gif" width="760" alt="All five window flavor themes, Party Status equipment summary, rolling HP odometer in lethal amber, PSI Lifeup rescue and SMAAAASH critical hit">
+</p>
 
 ### 7. Three real processors working in lockstep + live hardware telemetry
 The original **256 × 224** picture fills a pixel-aspect-corrected **4:3** viewport on the left; the right quarter of the **16:9** frame renders a live **BootHush telemetry dashboard** charting non-idle cycle load on all three CPUs and unique bytes read/written across all 11 memory banks in real time (`F2` toggles the panel, `Page Up / Page Down` cycles pages, `F3` cycles soft / strong / off scanlines).
@@ -98,6 +106,10 @@ The original **256 × 224** picture fills a pixel-aspect-corrected **4:3** viewp
 ---
 
 ## Who owns what: Genesis × TurboGrafx-16
+
+<p align="center">
+  <img src="docs/assets/hardware-split-live.gif" width="780" alt="Live animated hardware split showing Sega Genesis 68000/Z80A/VDP and TurboGrafx-16 HuC6280/VDC/VCE feeding the 18-bit RGB666 paired mixer">
+</p>
 
 | Subsystem | Sega Genesis (`68000` / `VDP` / `Z80A` / `YM2612`) | TurboGrafx-16 (`HuC6280` / `VDC` / `VCE` / `PSG`) |
 | --- | --- | --- |
@@ -151,8 +163,8 @@ From the game checkout with the [build environment](BUILD.md) configured, check 
 python -B "$env:BOOTHUSH_SDK/project.py" check .
 python -B tools/game.py doctor
 $run = Join-Path $env:BOOTHUSH_BUILDS "org.segaboy.motherboard-2/$([guid]::NewGuid())"
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.16.bhc'
-python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements" --out-dir $run --output $cart --channel dev --build 16
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.17.bhc'
+python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements" --out-dir $run --output $cart --channel dev --build 17
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ```

@@ -10,7 +10,7 @@ enum { TW_GUIDE=1, TW_DESK=2, TW_SHOP=4 };
 static int twoson_seen,twoson_nights,twoson_apple,twoson_phone;
 static int twoson_dream,twoson_flee;
 
-static void twoson_load(void){
+static COLD void twoson_load(void){
     /* Byte 231 sits between the rental and the first character name. */
     unsigned data=B(0x5f00e7);
     twoson_seen=data&7;
@@ -20,7 +20,7 @@ static void twoson_load(void){
     if(twoson_nights>2)twoson_nights=2;
     if(twoson_phone||twoson_apple>2)twoson_apple=2;
 }
-static void twoson_save(void){
+static COLD void twoson_save(void){
     B(0x5f00e7)=twoson_seen|(twoson_nights<<3)|(twoson_apple<<5)|(twoson_phone<<7);
 }
 static int twoson_asks(int event){
@@ -42,7 +42,7 @@ static void twoson_mouse(int *rx,int *ry){
         *ry-=distance>8?8:distance;
     }
 }
-static int twoson_depart(void){
+static COLD int twoson_depart(void){
     if(!twoson_gift())return 0;
     twoson_line(TW_PHONE,ROAD_GIFT);
     return 1;
@@ -69,7 +69,7 @@ static COLD int twoson_talk(int n){
     }
     return 1;
 }
-static void twoson_rest(void){
+static COLD void twoson_rest(void){
     /* While the VDC is dark the VDP can still display Paula's message.
        Reveal the restored desk with its original area palette on wake. */
     scene_change();

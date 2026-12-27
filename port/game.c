@@ -585,7 +585,7 @@ static COLD void fight(int i){
     if(jeff_in_party())meter_start_at(2,jeff_hp);
     if(poo_in_party())meter_start_at(3,poo_hp);
     actor_turn=hp?0:(paula_in_party()&&paula_hp)?1:(jeff_in_party()&&jeff_hp)?2:3;
-    battle_turn_no=0;belch_honey=0;giygas_prayers=0;last_smash=0;
+    battle_turn_no=0;belch_honey=0;giygas_prayers=0;last_smash=0;paula_shield=0;
     mode=FIGHT;foe=i;action=0;enemy_hp=BATTLES[i].hp;
     camx=camy=0;++serial;clear();no_sprites();
     raster_begin();
@@ -683,14 +683,25 @@ static COLD void battle_win(const Battle *b){
 static COLD void turn(void){
     const Battle *b=&BATTLES[foe];int dmg=0;
     const char *msg="Ness attacks!";
+    int plain_msg=0;
     if(poo_in_party()&&actor_turn==3){
         msg="Poo strikes!";
         if(action==3){
-            if(!goods){battle_ui("No snacks left!",-1,0);return;}
-            goods--;
-            if(poo_hp<meter_value_at(3))poo_hp=meter_value_at(3);
-            poo_hp+=32;if(poo_hp>poo_maxhp())poo_hp=poo_maxhp();meter_target_at(3,poo_hp);
-            msg="Poo shared a snack.";
+            if(goods){
+                goods--;
+                if(poo_hp<meter_value_at(3))poo_hp=meter_value_at(3);
+                poo_hp+=32;if(poo_hp>poo_maxhp())poo_hp=poo_maxhp();meter_target_at(3,poo_hp);
+                msg="Poo shared a snack.";
+            }else if(poo_pp>=5){
+                poo_pp-=5;
+                if(hp<meter_value_at(0))hp=meter_value_at(0);
+                hp+=32;if(hp>maxhp())hp=maxhp();meter_target_at(0,hp);
+                if(paula_in_party()){if(paula_hp<meter_value_at(1))paula_hp=meter_value_at(1);paula_hp+=32;if(paula_hp>paula_maxhp())paula_hp=paula_maxhp();meter_target_at(1,paula_hp);}
+                if(jeff_in_party()){if(jeff_hp<meter_value_at(2))jeff_hp=meter_value_at(2);jeff_hp+=32;if(jeff_hp>jeff_maxhp())jeff_hp=jeff_maxhp();meter_target_at(2,jeff_hp);}
+                if(poo_hp<meter_value_at(3))poo_hp=meter_value_at(3);
+                poo_hp+=32;if(poo_hp>poo_maxhp())poo_hp=poo_maxhp();meter_target_at(3,poo_hp);
+                msg="Poo cast PSI Lifeup!";
+            }else{battle_ui("No snacks left!",-1,0);return;}
         }else if(action==2){
             if(poo_pp<5){battle_ui("Not enough PP!",-1,0);return;}
             poo_pp-=5;
@@ -710,6 +721,7 @@ static COLD void turn(void){
             dmg=hit(32+poo_level()*3+hero_off(3),b->defense,10+poo_level(),b->speed,1);
             if(!dmg)msg="The enemy dodged!";
             else if(last_smash){msg="SMAAAASH!!";++serial;}
+            else plain_msg=1;
         }
         if(foe==54&&dmg){dmg=0;msg="You can't grasp its form!";}
         enemy_hp-=dmg;
@@ -755,6 +767,7 @@ static COLD void turn(void){
             dmg=hit(12+jeff_level()*2+jw,b->defense,8+jeff_level(),b->speed,1);
             if(!dmg)msg="The enemy dodged!";
             else if(last_smash){msg="SMAAAASH!!";++serial;}
+            else plain_msg=1;
         }
         if(foe==54&&dmg){dmg=0;msg="You can't grasp its form!";}
         enemy_hp-=dmg;
@@ -766,16 +779,19 @@ static COLD void turn(void){
     }else if(paula_in_party()&&actor_turn==1){
         msg="Paula attacks!";
         if(action==3){
-            if(!goods){battle_ui("No snacks left!",-1,0);return;}
-            goods--;
-            if(hp<meter_value_at(0))hp=meter_value_at(0);
-            if(paula_hp<meter_value_at(1))paula_hp=meter_value_at(1);
-            if(maxhp()-hp>=paula_maxhp()-paula_hp){
-                hp+=24;if(hp>maxhp())hp=maxhp();meter_target_at(0,hp);
-            }else{
-                paula_hp+=24;if(paula_hp>paula_maxhp())paula_hp=paula_maxhp();meter_target_at(1,paula_hp);
-            }
-            msg="Paula shared a snack.";
+            if(goods){
+                goods--;
+                if(hp<meter_value_at(0))hp=meter_value_at(0);
+                if(paula_hp<meter_value_at(1))paula_hp=meter_value_at(1);
+                if(maxhp()-hp>=paula_maxhp()-paula_hp){
+                    hp+=24;if(hp>maxhp())hp=maxhp();meter_target_at(0,hp);
+                }else{
+                    paula_hp+=24;if(paula_hp>paula_maxhp())paula_hp=paula_maxhp();meter_target_at(1,paula_hp);
+                }
+                msg="Paula shared a snack.";
+            }else if(paula_pp>=4){
+                paula_pp-=4;paula_shield=1;msg="Paula cast PSI Shield!";
+            }else{battle_ui("No snacks left!",-1,0);return;}
         }else if(action==2){
             if(foe==54){
                 ++giygas_prayers;
@@ -824,6 +840,7 @@ static COLD void turn(void){
             dmg=hit(6+paula_level()*2+hero_off(1),b->defense,6+paula_level(),b->speed,1);
             if(!dmg)msg="The enemy dodged!";
             else if(last_smash){msg="SMAAAASH!!";++serial;}
+            else plain_msg=1;
         }
         if(foe==54&&action!=2&&dmg){dmg=0;msg="You can't grasp its form!";}
         enemy_hp-=dmg;
@@ -865,6 +882,7 @@ static COLD void turn(void){
                 dmg=hit(7+level()*2+nw,b->defense,5+level(),b->speed,1);
                 if(!dmg)msg="The enemy dodged!";
                 else if(last_smash){msg="SMAAAASH!!";++serial;}
+                else plain_msg=1;
             }
         }
         if(foe==54&&dmg){dmg=0;msg="You can't grasp its form!";}
@@ -932,6 +950,8 @@ static COLD void turn(void){
     if(foe==6)loss=(loss+4)/5+ants;
     if(foe>=19)loss=(loss+1)/2;
     if(foe==53&&(finale_flags&FN_FLYING))loss=(loss+2)/3;
+    if(paula_shield){loss=(loss+1)>>1;paula_shield=0;INFO(65)=1;}
+    if(plain_msg)msg=loss?enemy_attack_msg(foe):"Dodged the enemy's strike!";
     if(who==3){
         poo_hp-=loss;if(poo_hp<0)poo_hp=0;meter_target_at(3,poo_hp);
         battle_ui(poo_hp?msg:"Poo took a mortal hit!",dmg,loss);

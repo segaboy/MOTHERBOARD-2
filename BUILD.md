@@ -95,8 +95,8 @@ verify and test that closed archive headlessly:
 
 ~~~powershell
 python -B tools/game.py doctor
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.16.bhc'
-python -B tools/game.py pack game --output $cart --build 16 --channel dev
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.17.bhc'
+python -B tools/game.py pack game --output $cart --build 17 --channel dev
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ~~~
@@ -446,6 +446,12 @@ python -B port/record_saturn.py game checks/saturn-movie saturn.mp4
 python -B port/record_raster.py game checks/movies battles.mp4 viewer
 python -B port/record_raster.py game checks/movies giant-step.mp4 giant
 python -B port/record_rpg_features.py game checks/rpg-movie rpg-features.mp4
+~~~
+
+To regenerate the public-safe synthetic animated GIFs shown in [README.md](README.md) (`docs/assets/opening-marks.gif`, `window-flavors-and-reels.gif`, `hardware-split-live.gif`) using only owner-authored marks and the MIT font (zero ROM assets), run:
+
+~~~powershell
+python -B tools/render_readme_demos.py
 ~~~
 
 ### Gameplay transitions

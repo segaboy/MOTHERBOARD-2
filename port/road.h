@@ -164,7 +164,7 @@ static COLD void road_events(void){
     }
     road_patrol(13);
 }
-static void road_resume(void){
+static COLD void road_resume(void){
     x=7569;y=216;dir=6;location=LAND_POLICE_STATION;restore=1;
     if(story==RADIO_CALL){act(BOSS_TALK);road_say(ROAD_WIN,GIVE_ORDER);}
     else if(story==STRONG)act(BOSS_IN);

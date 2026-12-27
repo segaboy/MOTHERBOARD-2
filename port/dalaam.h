@@ -28,7 +28,7 @@ static void poo_heal(void){
     if(poo_in_party()){poo_hp=poo_maxhp();poo_pp=poo_maxpp();}
 }
 
-static void dalaam_reset(void){
+static COLD void dalaam_reset(void){
     dalaam_flags=0;poo_hp=0;poo_pp=0;poo_xp=0;dalaam_met=0;
 }
 static COLD void dalaam_start(void){
@@ -47,7 +47,7 @@ static COLD void dalaam_start(void){
     fourside_flags=0xff;
     dalaam_flags=0;poo_hp=0;poo_pp=0;poo_xp=0;dalaam_met=0;
 }
-static void dalaam_load(void){
+static COLD void dalaam_load(void){
     dalaam_flags=B(0x5f0025);
     poo_hp=B(0x5f0026);
     poo_pp=B(0x5f0027);
@@ -57,7 +57,7 @@ static void dalaam_load(void){
         if(poo_pp>poo_maxpp())poo_pp=poo_maxpp();
     }
 }
-static void dalaam_save(void){
+static COLD void dalaam_save(void){
     if(dalaam_flags||poo_in_party()){
         B(0x5f0025)=dalaam_flags;
         B(0x5f0026)=poo_hp;
@@ -81,7 +81,7 @@ static void dalaam_actor(unsigned who,int wx,int wy,int facing,int phase){
     unsigned idx=who*8u+((unsigned)(facing&6)|(unsigned)(phase&1));
     dalaam_pose(dalaam_actor_poses[idx],wx,wy);
 }
-static void dalaam_follower(void){
+static COLD void dalaam_follower(void){
     if(!poo_in_party()||performance)return;
     int offset=17*(1+(paula_in_party()?1:0)+(jeff_in_party()?1:0));
     int k=(head+80-offset)%80;
