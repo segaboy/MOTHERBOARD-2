@@ -438,10 +438,21 @@ static COLD int hint_talk(int npc){
     }
     return 0;
 }
+static COLD int tracy_talk(int npc){
+    if(npc!=20)return 0;
+    last_service=7;
+    if(goods<5){
+        goods=5;autosave=1;
+        say("Tracy packed your bag with\nfresh snacks! Call if you\nneed Escargo Express!");
+    }else{
+        say("Tracy: Your bag is stocked!\nStay safe out there, bro!");
+    }
+    return 1;
+}
 static COLD int service_talk(int npc){
     if(night_time())return 0;
     return shop_talk(npc)||hotel_talk(npc)||phone_talk(npc)||
-           atm_talk(npc)||medic_talk(npc)||hint_talk(npc);
+           atm_talk(npc)||medic_talk(npc)||hint_talk(npc)||tracy_talk(npc);
 }
 static COLD int service_asks(int event){return event>=HOTEL_ASK&&event<=HINT_ASK;}
 static COLD void service_event(int event){

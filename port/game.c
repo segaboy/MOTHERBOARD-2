@@ -846,9 +846,13 @@ static COLD void turn(void){
         if(action==2&&foe==28&&(threed_flags&TF_HONEY)&&!belch_honey){
             belch_honey=1;msg="Ness tossed Fly Honey!";
         }else if(action==2){
-            if(!goods){battle_ui("No snacks left!",-1,0);return;}
-            if(hp<meter_value_at(0))hp=meter_value_at(0);
-            goods--;hp+=24;if(hp>maxhp())hp=maxhp();meter_target_at(0,hp);msg="Ness ate a snack.";
+            if(goods){
+                if(hp<meter_value_at(0))hp=meter_value_at(0);
+                goods--;hp+=24;if(hp>maxhp())hp=maxhp();meter_target_at(0,hp);msg="Ness ate a snack.";
+            }else if(pp>=4){
+                if(hp<meter_value_at(0))hp=meter_value_at(0);
+                pp-=4;hp+=36;if(hp>maxhp())hp=maxhp();meter_target_at(0,hp);msg="Ness cast PSI Lifeup!";
+            }else{battle_ui("No snacks left!",-1,0);return;}
         }else if(action==1){
             if(pp<4){battle_ui("Not enough PP!",-1,0);return;}
             pp-=4;dmg=28+level()*4+(random8()&7);msg=battle_fmt_psi(0);
