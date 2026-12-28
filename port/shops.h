@@ -362,7 +362,7 @@ static COLD void shop_draw(void){
         }else if(it->kind==ITEM_PP){
             p=str_put(p,end,"Restores ");p=str_num(p,end,it->power);str_put(p,end," PP + Snack");
         }else if(it->kind==ITEM_CURE){
-            p=str_put(p,end,"Heals ");p=str_num(p,end,it->power);str_put(p,end," HP (+");p=str_num(p,end,it->param?it->param:1);str_put(p,end," Snk)");
+            p=str_put(p,end,"Heals ");p=str_num(p,end,it->power);p=str_put(p,end," HP (+");p=str_num(p,end,it->param?it->param:1);str_put(p,end," Snk)");
         }else{
             p=str_put(p,end,"Supply (+");p=str_num(p,end,it->param?it->param:1);str_put(p,end," Snack)");
         }

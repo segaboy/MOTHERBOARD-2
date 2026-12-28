@@ -180,6 +180,10 @@ def _extract_items(rom):
             kind = 5
             power = 0
             param = 4 if i == 146 else (3 if i in (133, 160) else (2 if i in (145, 148, 151, 200) else 1))
+        elif i in (97, 109):
+            kind = 6
+            power = 240
+            param = 3
         elif i in (135, 159, 161):
             kind = 6
             power = 72 if i == 161 else 96
@@ -339,7 +343,14 @@ def _extract_shops_and_hotels(rom):
             hotels.append((nid, 0))
 
     stocks = [list(rom[0x1576B9 + s * 7:0x1576B9 + (s + 1) * 7]) for s in range(SHOP_COUNT)]
-    assert len(shop_npcs) >= 55, len(shop_npcs)
+    # Add Mach Pizza's authentic ROM pizza menu (Pizza $48, Large pizza $238) for Twoson & Threed counters.
+    mach_sid = len(stocks) + 1
+    stocks.append([95, 97, 0, 0, 0, 0, 0])
+    for mp_nid in (255, 508):
+        if all(x[0] != mp_nid for x in shop_npcs):
+            shop_npcs.append((mp_nid, mach_sid, 0))
+    shop_npcs.sort(key=lambda x: x[0])
+    assert len(shop_npcs) >= 57, len(shop_npcs)
     assert len(hotels) >= 14, hotels
     assert len(phones) >= 31, phones
     assert len(atms) >= 22, atms
@@ -436,7 +447,7 @@ def export(rom, stage):
 #define SHOPS_BASE 0x{SHOPS_BASE:06x}UL
 #endif
 #define SHOP_ITEM_COUNT {ITEM_COUNT}u
-#define SHOP_STOCK_COUNT {SHOP_COUNT}u
+#define SHOP_STOCK_COUNT {len(stocks)}u
 #define SHOP_NPC_COUNT {len(shop_npcs)}u
 #define SHOP_HOTEL_COUNT {len(hotels)}u
 #define SHOP_PHONE_COUNT {len(phones)}u

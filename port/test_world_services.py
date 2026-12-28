@@ -74,10 +74,12 @@ WORLD_PHONES = [
 WORLD_SHOPS = [
     ('onett-drugstore',   7872, 1500),
     ('twoson-dept',       6568, 7308),
+    ('twoson-mach-pizza', 6528, 7780),
     ('burglin-bakery',    1480, 6972),
     ('happy-happy',       7104, 1756),
     ('happy-happy-stand', 3984, 7756),
     ('threed-shop',       8128, 9692),
+    ('threed-mach-pizza', 7040, 9444),
     ('magicant-shop',     7568, 7772),
 ]
 

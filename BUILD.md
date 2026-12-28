@@ -42,9 +42,9 @@ building. Keep the original ROM outside the checkout and leave it read-only.
 
 ### Build the emulator and verify the board
 
-The development pin `f5876e3a516ff8bd0ddc08e9cc0c1c7104d8fc6e` matches upstream BootHush `main`
-(including foreground stencils, uploaded waveforms, fast headless `--verify-suite` matchers including `$approx`/`$exists`/`$not_in`/`$not_contains`/`$min_len`/`$max_len`/filters/`--exclude`/`--tag`/`--exclude-tag`/`--shard`/`--repeat`/`--max-failures`/`--max-elapsed-ms`/`--slowest`/`--baseline` + `--max-slowdown`/summary/JUnit XML/`--summary-md`,
-`worst_frame_psnr_db` + `top_worst_frames` + `p95/p99_frame_mae` + `channel_mae_rgb` + `mean_channel_bias_rgb` + audio RMS/peak/clipping/lag sync diagnostics + `--snes-scenes` JSON matrix + `--snes-baseline`/`--max-psnr-drop` regression gating + native `--min-psnr`/`--max-mae`/`--min-worst-psnr`/`--max-worst-mae`/`--min-q3-frac`/`--min-audio-corr`/`--min-rms-ratio`/`--max-rms-ratio`/`--max-audio-lag`/`--max-audio-clip` parity gates + offline `--snes-stride` + `--snes-diff-dir`/`--snes-top-diffs` + `--snes-csv` + `--snes-summary-md`, and Python SDK `overlays`/`capture_seconds`/`coalesce_polls`). [prepare.py](tools/prepare.py)
+The development pin `178f10a656530f5808a0971ea466c1c3df224456` matches upstream BootHush `main`
+(including foreground stencils, uploaded waveforms, fast headless `--verify-suite` matchers including `$approx`/`$exists`/`$every`/`$some`/`$not_in`/`$not_contains`/`$min_len`/`$max_len`/filters/`--exclude`/`--tag`/`--exclude-tag`/`--shard`/`--repeat`/`--max-failures`/`--max-elapsed-ms`/`--slowest`/`--baseline` + `--max-slowdown`/summary/JUnit XML/`--summary-md`,
+`worst_frame_psnr_db` + `worst_diff_bbox`/`diff_bbox` + `diff_frames` + `top_worst_frames` + `p95/p99_frame_mae` + `channel_mae_rgb` + `mean_channel_bias_rgb` + audio RMS/peak/clipping/lag sync diagnostics + `--snes-scenes` JSON matrix + `--snes-baseline`/`--max-psnr-drop` regression gating + native `--min-psnr`/`--max-mae`/`--max-p95-mae`/`--max-diff-frames`/`--min-worst-psnr`/`--max-worst-mae`/`--min-q3-frac`/`--min-audio-corr`/`--min-rms-ratio`/`--max-rms-ratio`/`--max-audio-lag`/`--max-audio-clip` parity gates + offline `--snes-stride` + `--snes-diff-dir`/`--snes-top-diffs` + `--snes-csv` + `--snes-summary-md`, and Python SDK `overlays`/`capture_seconds`/`coalesce_polls`). [prepare.py](tools/prepare.py)
 reads both revisions from [project.lock.json](project.lock.json), prepares
 BootHush and LakeSnes inside the private export and leaves existing checkouts
 untouched. Use `--lakesnes-source` for a local LakeSnes mirror if needed.
@@ -96,8 +96,8 @@ verify and test that closed archive headlessly:
 
 ~~~powershell
 python -B tools/game.py doctor
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.34.bhc'
-python -B tools/game.py pack game --output $cart --build 34 --channel dev
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.35.bhc'
+python -B tools/game.py pack game --output $cart --build 35 --channel dev
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ~~~

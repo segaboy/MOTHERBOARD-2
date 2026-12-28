@@ -72,7 +72,7 @@ def main():
                     'error': {'$exists': False},
                     'ticks_completed': {'$exists': True, '$between': [1, 50000000], '$approx': [25000000, 25000000]},
                     'warp': {'jumps': {'$gte': 1}, 'cycles': {'$gt': 0}},
-                    'inspections': [{'bytes': {'$contains': story_hex, '$len': 2, '$min_len': 2, '$max_len': 2}}],
+                    'inspections': {'$len': 1, '$every': {'bytes': {'$len': 2, '$min_len': 2, '$max_len': 2}}, '$some': {'bytes': {'$contains': story_hex}}},
                 },
             })
 
@@ -137,9 +137,9 @@ def main():
             snes_scenes=scenes_json,
             snes_diff_dir=diff_dir, snes_top_diffs=3, snes_csv=snes_csv,
             snes_report=snes_rep, snes_summary_md=snes_md,
-            min_psnr=25.0, max_mae=6.0, min_worst_psnr=24.0, max_worst_mae=13.0,
+            min_psnr=25.0, max_mae=6.0, max_p95_mae=10.5, min_worst_psnr=24.0, max_worst_mae=13.0,
             min_q3_frac=0.95, min_audio_corr=0.995, min_rms_ratio=0.50, max_rms_ratio=0.90,
-            max_audio_lag=0, max_audio_clip=0,
+            max_audio_lag=0, max_audio_clip=0, max_diff_frames=3552,
         )
         assert res['status'] == 'guest_time_limit'
         assert snes_md.is_file() and '# BootHush SNES Parity Report' in snes_md.read_text(encoding='utf-8')
@@ -149,6 +149,7 @@ def main():
         au = sdoc['audio']
         corr = au['envelope_correlation']
         assert full_seg['frames_compared'] == 3552 and full_seg['psnr_db'] >= 28.0 and corr >= 0.995, (full_seg, au)
+        assert full_seg['diff_frames'] > 0 and len(full_seg.get('worst_diff_bbox', [])) == 4, full_seg
         assert au['best_lag_frames'] == 0 and au['port_rms_mean'] > 0 and au['rms_ratio'] > 0, au
         assert au['port_clipped_samples'] == 0 and au['port_peak_sample'] > 0 and au['snes_peak_sample'] > 0, au
         assert 'worst_frame_psnr_db' in full_seg and full_seg['worst_frame_psnr_db'] > 10.0, full_seg

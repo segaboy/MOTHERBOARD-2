@@ -527,7 +527,7 @@ def make_snes_parity_gif():
         ('10 CHAPTERS x2 DET.',  '0.77s', '10/10 PASS', 1.00),
         ('55 BATTLES BESTIARY',  '1.39s', '55/55 PASS', 1.00),
         ('14 INNS + 6 HINTS',    '0.73s', '20/20 PASS', 1.00),
-        ('46 RPG & GADGET TEST', '17.4s', '46/46 PASS', 1.00),
+        ('47 RPG & GADGET TEST', '17.6s', '47/47 PASS', 1.00),
         ('3552F SNES VIDEO+AUD', '4.09s', '30.55 DB',   0.96),
     ]
     # Representative per-frame PSNR profile across the 3,552 opening frames (25..46 dB).
@@ -666,7 +666,7 @@ def make_gadgets_and_tactics_gif():
         lx, ly, lw, lh = 16, 36, 336, 134
         buf[ly:ly + lh, lx:lx + lw] = PANEL
         buf[ly:ly + 3, lx:lx + lw] = GOLD
-        draw_text_px(buf, lx + 12, ly + 10, 'SMART SHOP DELTAS (56 SHOPS)', GOLD, 1)
+        draw_text_px(buf, lx + 12, ly + 10, 'SMART SHOP DELTAS (58 SHOPS)', GOLD, 1)
         sel = (f // 11) % 4
         shop_rows = [
             ('TEE BALL BAT',   '$48',  'OFF+8 -> HERO (+4)',  TEAL),
