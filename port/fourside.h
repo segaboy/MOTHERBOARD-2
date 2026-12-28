@@ -40,7 +40,7 @@ static COLD void fourside_load(void){
 static COLD void fourside_save(void){
     if(fourside_flags)B(0x5f0024)=fourside_flags;
 }
-static COLD int fourside_asks(int event){
+static int fourside_asks(int event){
     return event==FA_FAKE_ASK;
 }
 static COLD void fourside_say(unsigned id,int next){

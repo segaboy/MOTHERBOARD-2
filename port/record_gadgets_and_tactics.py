@@ -36,11 +36,17 @@ def _shop_delta_ov():
 
 
 def _harmonica_ov():
-    b = _named(seed_save(6896, 3696, 0, hp=140, pp=10, xp=20000, flavor_ov=3))
+    b = _named(seed_save(6896, 3696, 0, hp=138, pp=10, xp=20000, flavor_ov=3))
     b[0xE8] = 0x40; b[0xE9] = 110; b[0xEA] = 40
     b[0xEF] = 0x01; b[0x20] = 115; b[0x21] = 4
     b[0x25] = 0x08; b[0x26] = 120; b[0x27] = 50
     b[0x33] = 35  # Poo Sword of kings (+30)
+    return b.hex()
+
+
+def _dragonite_ov():
+    b = _named(seed_save(4144, 4816, 0, story=15, hp=138, pp=10, xp=20000, flavor_ov=5))
+    b[0xEF] = 0x01; b[0x20] = 115; b[0x21] = 2
     return b.hex()
 
 
@@ -92,6 +98,18 @@ SHOTS = [
         [
             (700, OK),       # Open Broken bazooka -> Bolt built Heavy bazooka! +3Rk!
             (3400, OK),
+        ],
+    ),
+    (
+        'dragonite_keepsakes_bestiary',
+        8600,
+        _dragonite_ov(),
+        0,
+        [
+            (700, OK),       # Open Bag of Dragonite -> Bolt packed +3 rocket!
+            (2800, OK),      # Dismiss dialogue
+            (3600, MENU), (4000, UP), (4400, OK),   # Keepsakes: Sound Stone + Gifts 1/177!
+            (6000, BACK), (6300, DOWN), (6600, DOWN), (7000, OK), (7400, DOWN),  # Battle Bestiary #2/55 EXP 3 Cookie!
         ],
     ),
     (

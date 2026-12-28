@@ -17,11 +17,7 @@ enum {
 static int poo_hp,poo_pp,poo_xp,dalaam_met;
 
 static int poo_in_party(void){return (dalaam_flags&DF_POO)!=0&&story!=MAGICANT_REALM;}
-static int poo_level(void){
-    int v=1;
-    while(v<20&&(unsigned)poo_xp>=xp_table[v])++v;
-    return v;
-}
+static int poo_level(void){return xp_level((unsigned)poo_xp);}
 static int poo_maxhp(void){return 28+poo_level()*5;}
 static int poo_maxpp(void){return 16+poo_level()*3;}
 static COLD void poo_heal(void){
@@ -66,7 +62,7 @@ static COLD void dalaam_save(void){
         B(0x5f0029)=poo_xp;
     }
 }
-static COLD int dalaam_asks(int event){
+static int dalaam_asks(int event){
     return event==DA_SKY_SUMMERS||event==DA_CAKE_ASK||event==DA_MU_ASK;
 }
 static COLD void dalaam_say(unsigned id,int next){

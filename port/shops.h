@@ -86,6 +86,23 @@ static COLD int hero_active(int who){
     if(who==2)return jeff_in_party();
     return poo_in_party();
 }
+static COLD int *hero_hp_ptr(int w){
+    return w==0?&hp:w==1?&paula_hp:w==2?&jeff_hp:&poo_hp;
+}
+static COLD int hero_maxhp(int who){
+    return who==0?maxhp():who==1?paula_maxhp():who==2?jeff_maxhp():poo_maxhp();
+}
+static COLD int heal_first_hurt(int amt){
+    for(int w=0;w<4;w++){
+        if(!hero_active(w))continue;
+        int *p=hero_hp_ptr(w),m=hero_maxhp(w);
+        if(*p<m){
+            *p+=amt;if(*p>m)*p=m;
+            return w;
+        }
+    }
+    return -1;
+}
 static COLD int present_count(void){
     int c=(opened[175]>>7)&1;
     for(int i=176;i<198;i++){
@@ -591,36 +608,22 @@ static COLD void service_event(int event){
 static COLD void field_heal_action(void){
     char *p=item_buf,*end=item_buf+sizeof(item_buf)-1;*p=0;
     if(goods){
-        int who=-1;
-        if(hp<maxhp()){hp+=24;if(hp>maxhp())hp=maxhp();who=0;}
-        else if(paula_in_party()&&paula_hp<paula_maxhp()){paula_hp+=24;if(paula_hp>paula_maxhp())paula_hp=paula_maxhp();who=1;}
-        else if(jeff_in_party()&&jeff_hp<jeff_maxhp()){jeff_hp+=24;if(jeff_hp>jeff_maxhp())jeff_hp=jeff_maxhp();who=2;}
-        else if(poo_in_party()&&poo_hp<poo_maxhp()){poo_hp+=24;if(poo_hp>poo_maxhp())poo_hp=poo_maxhp();who=3;}
+        int who=heal_first_hurt(24);
         if(who<0){say("Everyone is already healthy.");return;}
         goods--;autosave=1;
         p=str_put(p,end,setup_name(who));
         str_put(p,end," ate a snack.");
         say(item_buf);return;
     }
-    int hurt=(hp<maxhp())||(paula_in_party()&&paula_hp<paula_maxhp())||
-             (jeff_in_party()&&jeff_hp<jeff_maxhp())||(poo_in_party()&&poo_hp<poo_maxhp());
-    if(hurt&&pp>=4){
-        pp-=4;
-        if(hp<maxhp()){hp+=36;if(hp>maxhp())hp=maxhp();}
-        else if(paula_in_party()&&paula_hp<paula_maxhp()){paula_hp+=36;if(paula_hp>paula_maxhp())paula_hp=paula_maxhp();}
-        else if(jeff_in_party()&&jeff_hp<jeff_maxhp()){jeff_hp+=36;if(jeff_hp>jeff_maxhp())jeff_hp=jeff_maxhp();}
-        else if(poo_in_party()&&poo_hp<poo_maxhp()){poo_hp+=36;if(poo_hp>poo_maxhp())poo_hp=poo_maxhp();}
-        last_service=6;autosave=1;
+    if(pp>=4&&heal_first_hurt(36)>=0){
+        pp-=4;last_service=6;autosave=1;
         p=str_put(p,end,setup_name(0));
         str_put(p,end," cast PSI Lifeup!");
         say(item_buf);return;
     }
-    if(hurt&&poo_in_party()&&poo_pp>=5){
+    if(poo_in_party()&&poo_pp>=5&&heal_first_hurt(0)>=0){
         poo_pp-=5;
-        hp+=36;if(hp>maxhp())hp=maxhp();
-        if(paula_in_party()){paula_hp+=36;if(paula_hp>paula_maxhp())paula_hp=paula_maxhp();}
-        if(jeff_in_party()){jeff_hp+=36;if(jeff_hp>jeff_maxhp())jeff_hp=jeff_maxhp();}
-        poo_hp+=36;if(poo_hp>poo_maxhp())poo_hp=poo_maxhp();
+        for(int w=0;w<4;w++)if(hero_active(w)){int *q=hero_hp_ptr(w),m=hero_maxhp(w);*q+=36;if(*q>m)*q=m;}
         last_service=6;autosave=1;
         p=str_put(p,end,setup_name(3));
         str_put(p,end," cast PSI Lifeup!");
@@ -726,7 +729,7 @@ static COLD void status_draw(void){
         if(!hero_active(w))continue;
         int lv=w==0?level():w==1?paula_level():w==2?jeff_level():poo_level();
         int chp=w==0?hp:w==1?paula_hp:w==2?jeff_hp:poo_hp;
-        int mhp=w==0?maxhp():w==1?paula_maxhp():w==2?jeff_maxhp():poo_maxhp();
+        int mhp=hero_maxhp(w);
         int res=w==0?pp:w==1?paula_pp:w==2?jeff_rockets:poo_pp;
         text(3,row,setup_name(w));
         text(9,row,"L");number(10,row,lv);

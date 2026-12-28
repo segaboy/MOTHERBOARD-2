@@ -26,7 +26,7 @@ static COLD void finale_load(void){finale_flags=B(0x5f002c);}
 static COLD void finale_save(void){
     if(finale_flags)B(0x5f002c)=finale_flags;
 }
-static COLD int finale_asks(int event){
+static int finale_asks(int event){
     return event==FN_EV_DISTORTER_ASK;
 }
 static COLD void finale_say(unsigned id,int next){

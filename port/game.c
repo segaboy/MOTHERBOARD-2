@@ -20,7 +20,8 @@ static u8 opened[198];
 static unsigned random8(void){
     rng^=rng<<7;rng^=rng>>9;rng^=rng<<8;return rng&255;
 }
-static COLD int level(void){int v=1;while(v<20&&(unsigned)xp>=xp_table[v])++v;return v;}
+static COLD int xp_level(unsigned v){int lv=1;while(lv<20&&v>=xp_table[lv])++lv;return lv;}
+static int level(void){return xp_level((unsigned)xp);}
 static COLD int maxhp(void){return 24+level()*6+((finale_flags&2)?40:0);}
 #include "pcm.h"
 #include "soundtrack.h"
@@ -462,6 +463,12 @@ static COLD void draw_menu(void){
             const Battle *sb=&BATTLES[foe];
             text(4,4,"Battle #");number(12,4,foe+1);text(15,4,"/55");
             text(21,4,"$");number(22,4,sb->money);
+            text(4,21,"EXP");number(8,21,sb->exp);
+            if(sb->item){
+                char dbuf[15];
+                str_put(dbuf,dbuf+14,battle_item(sb));
+                text(15,21,dbuf);
+            }
             text(4,22,"HP");number(7,22,sb->hp);
             text(13,22,"Off");number(17,22,sb->offense);
             text(21,22,"Def");number(25,22,sb->defense);
@@ -660,7 +667,8 @@ static COLD void battle_win(const Battle *b){
     int eq_drop=0;
     if(drop){
         const ShopItem *it=shop_item(b->item);
-        if(it->kind==ITEM_WEAPON||it->kind==ITEM_ARMOR||it->kind==ITEM_ROCKET||it->kind==ITEM_PP){
+        if(it->kind==ITEM_WEAPON||it->kind==ITEM_ARMOR||it->kind==ITEM_ROCKET||
+           it->kind==ITEM_PP||it->kind==ITEM_BROKEN||it->kind==ITEM_CURE){
             char tmp[40];
             eq_drop=(it->kind==ITEM_WEAPON||it->kind==ITEM_ARMOR)&&find_gear_target(it)>=0;
             apply_item(b->item,0,tmp,sizeof(tmp));
@@ -684,8 +692,8 @@ static COLD void battle_win(const Battle *b){
     }
 }
 static COLD void battle_heal_one(int who,int amt){
-    int *p=who==0?&hp:who==1?&paula_hp:who==2?&jeff_hp:&poo_hp;
-    int m=who==0?maxhp():who==1?paula_maxhp():who==2?jeff_maxhp():poo_maxhp();
+    int *p=hero_hp_ptr(who);
+    int m=hero_maxhp(who);
     if(*p<meter_value_at(who))*p=meter_value_at(who);
     *p+=amt;if(*p>m)*p=m;
     meter_target_at(who,*p);

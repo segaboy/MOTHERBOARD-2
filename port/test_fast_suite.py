@@ -69,7 +69,8 @@ def main():
                 'argv': argv,
                 'expect': {
                     'status': {'$in': ['guest_time_limit', 'completed'], '$not_in': ['error', 'timeout'], '$prefix': 'guest_', '$suffix': '_limit', '$not_contains': 'error'},
-                    'ticks_completed': {'$between': [1, 50000000], '$approx': [25000000, 25000000]},
+                    'error': {'$exists': False},
+                    'ticks_completed': {'$exists': True, '$between': [1, 50000000], '$approx': [25000000, 25000000]},
                     'warp': {'jumps': {'$gte': 1}, 'cycles': {'$gt': 0}},
                     'inspections': [{'bytes': {'$contains': story_hex, '$len': 2, '$min_len': 2, '$max_len': 2}}],
                 },
@@ -80,11 +81,14 @@ def main():
         assert listed['count'] == len(CHAPTERS) and listed['cases'] == [c[0] for c in CHAPTERS], listed
         full_report = out / 'chapters-report.json'
         junit_xml = out / 'chapters-junit.xml'
-        rep = bh.verify_cases(cases, jobs=4, repeat=2, max_elapsed_ms=30000, report=full_report, junit=junit_xml, timeout=90)
+        summary_md = out / 'chapters-summary.md'
+        rep = bh.verify_cases(cases, jobs=4, repeat=2, max_elapsed_ms=30000,
+                              report=full_report, junit=junit_xml, summary_md=summary_md, timeout=90)
         assert rep['status'] == 'passed' and rep['passed'] == len(CHAPTERS) and rep['failed'] == 0, rep
         assert rep.get('budget', {}).get('passed') is True and rep['budget']['max_elapsed_ms'] == 30000, rep
         assert rep.get('repeat') == 2 and all(c.get('deterministic') for c in rep['cases']), rep
-        assert full_report.is_file() and junit_xml.is_file()
+        assert full_report.is_file() and junit_xml.is_file() and summary_md.is_file()
+        assert '# BootHush Verification Summary' in summary_md.read_text(encoding='utf-8')
         tree = ET.fromstring(junit_xml.read_text(encoding='utf-8'))
         assert (tree.tag, tree.attrib['tests'], tree.attrib['failures']) == ('testsuite', str(len(CHAPTERS)), '0')
         print(f"PASS 1/4 - Parallel verify_cases ({rep['passed']}/{len(CHAPTERS)} chapters x2 determinism + JUnit XML) "
@@ -158,7 +162,7 @@ def main():
               f"p95 MAE {full_seg['p95_frame_mae']:.2f}, RGB bias {bias}, "
               f"audio corr {corr:.4f}, lag {au['best_lag_frames']}f, rms_ratio {au['rms_ratio']:.3f}).", flush=True)
 
-        # 4. Ultra-fast sampled offline SNES parity (--snes-stride 6 + full 3,552-frame audio + 0-frame lag gate!)
+        # 4. Ultra-fast sampled offline SNES parity (--snes-stride 6 + --snes-baseline + --max-psnr-drop 0.05!)
         import time
         t0 = time.perf_counter()
         s_res = bh.run(
@@ -168,16 +172,18 @@ def main():
             video_fps=60, capture_seconds=60,
             compare_snes=trace, snes_stride=6, snes_audio=True,
             snes_ranges=('full:0:0:3552',),
+            snes_baseline=snes_rep, max_psnr_drop=0.05,
             min_psnr=25.0, max_mae=6.0, min_worst_psnr=24.0, max_worst_mae=13.0,
-            min_q3_frac=0.95, min_audio_corr=0.995, max_audio_lag=0,
+            min_q3_frac=0.95, min_audio_corr=0.995, max_audio_lag=0, max_audio_clip=0,
         )
         dt = time.perf_counter() - t0
         sc = s_res['snes_comparison']
         assert sc['stride'] == 6 and sc['thresholds']['passed'] is True, sc
+        assert sc.get('baseline', {}).get('passed') is True and abs(sc['baseline']['segments']['full']['psnr_delta_db']) <= 0.05, sc.get('baseline')
         assert sc['segments']['full']['frames_compared'] == 592, sc['segments']['full']
         assert sc['audio']['frames'] >= 3552 and sc['audio']['best_lag_frames'] == 0, sc['audio']
-        print(f"PASS 4/4 - Stride-6 offline SNES parity (592 video + {sc['audio']['frames']} audio frames, "
-              f"PSNR {sc['segments']['full']['psnr_db']:.2f} dB, lag 0f) verified in {dt:.2f} s.", flush=True)
+        print(f"PASS 4/4 - Stride-6 offline SNES parity + --snes-baseline gate (592 video + {sc['audio']['frames']} audio frames, "
+              f"PSNR {sc['segments']['full']['psnr_db']:.2f} dB, delta {sc['baseline']['segments']['full']['psnr_delta_db']:+.2f} dB, lag 0f) verified in {dt:.2f} s.", flush=True)
 
 
 if __name__ == '__main__':

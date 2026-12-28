@@ -14,7 +14,7 @@ enum {
 
 static COLD void sharks_reset(void){sharks_flags=0;}
 /* The dedicated Giant Step launcher starts after the arcade quest. */
-static COLD void sharks_activate(void){
+static void sharks_activate(void){
     if(story==TOWN_MAP&&INFO(48)!=3)sharks_flags|=SH_ACTIVE;
 }
 static COLD void sharks_start(void){

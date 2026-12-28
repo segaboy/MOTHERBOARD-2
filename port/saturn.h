@@ -17,11 +17,7 @@ enum {
 static int jeff_hp,jeff_rockets,jeff_xp,saturn_met,belch_honey;
 
 static int jeff_in_party(void){return (saturn_flags&SF_JEFF)!=0&&story!=MAGICANT_REALM;}
-static int jeff_level(void){
-    int v=1;
-    while(v<20&&(unsigned)jeff_xp>=xp_table[v])++v;
-    return v;
-}
+static int jeff_level(void){return xp_level((unsigned)jeff_xp);}
 static int jeff_maxhp(void){return 22+jeff_level()*5;}
 static int jeff_max_rockets(void){return 4+jeff_level()/4;}
 static COLD void jeff_heal(void){

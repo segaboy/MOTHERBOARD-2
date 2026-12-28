@@ -1,9 +1,9 @@
 {
   "schema_version": "boothush.project-lock.v1",
   "game_id": "org.segaboy.motherboard-2",
-  "minimum_boothush_revision": "82ed9065fc579d8e8b763c45375b917741e68f79",
+  "minimum_boothush_revision": "c1d4b486026329fc46c31afaf022f942c99c965b",
   "boothush": {
-    "revision": "82ed9065fc579d8e8b763c45375b917741e68f79"
+    "revision": "c1d4b486026329fc46c31afaf022f942c99c965b"
   },
   "board": {
     "machine_sha256": "da6cb33e88bad3224ba28af0cc97eca30b8bdf48b4ae4d1696997908a9abd116",

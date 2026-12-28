@@ -20,11 +20,7 @@ static int paula_hp,paula_pp,paula_xp,paula_extra,paula_met;
 static int actor_turn,battle_turn_no;
 
 static int paula_in_party(void){return (paula_flags&PF_JOINED)!=0&&(fourside_flags&136)!=8&&story!=MAGICANT_REALM;}
-static int paula_level(void){
-    int v=1;
-    while(v<20&&(unsigned)paula_xp>=xp_table[v])++v;
-    return v;
-}
+static int paula_level(void){return xp_level((unsigned)paula_xp);}
 static int paula_maxhp(void){return 20+paula_level()*5;}
 static int paula_maxpp(void){return 10+paula_level()*3;}
 static COLD void paula_heal(void){if(paula_in_party()){paula_hp=paula_maxhp();paula_pp=paula_maxpp();}}
@@ -59,7 +55,7 @@ static COLD void paula_save(void){
     B(0x5f00ec)=paula_xp;
     B(0x5f00ed)=paula_extra;
 }
-static COLD int paula_asks(int event){
+static int paula_asks(int event){
     return event==PL_CARP_ASK||event==PL_PAULA_KEY_ASK;
 }
 static COLD void paula_say(unsigned id,int next){
