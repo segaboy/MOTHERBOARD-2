@@ -117,8 +117,8 @@ def main():
         sh1 = bh.verify_cases(cases, shard='1/2', jobs=2, timeout=45)
         sh2 = bh.verify_cases(cases, shard='2/2', jobs=2, timeout=45)
         assert sh1['passed'] == 5 and sh2['passed'] == 5 and sh1['shard'] == [1, 2] and sh2['shard'] == [2, 2], (sh1, sh2)
-        shuf = bh.verify_cases(cases, shuffle=42, jobs=4, timeout=45)
-        assert shuf['status'] == 'passed' and shuf['passed'] == len(CHAPTERS) and shuf['shuffle_seed'] == 42, shuf
+        shuf = bh.verify_cases(cases, shuffle=42, retries=2, jobs=4, timeout=45)
+        assert shuf['status'] == 'passed' and shuf['passed'] == len(CHAPTERS) and shuf['shuffle_seed'] == 42 and shuf.get('retries') == 2 and shuf['summary'].get('flaky_cases') == 0, shuf
         brep = bh.verify_cases(cases, jobs=4, baseline=full_report, max_slowdown=10.0, timeout=90)
         assert brep['status'] == 'passed' and brep['passed'] == len(CHAPTERS), brep
         bdiff = brep['baseline']
@@ -160,7 +160,7 @@ def main():
             snes_diff_dir=diff_dir, snes_top_diffs=3, snes_csv=snes_csv, snes_audio_csv=snes_audio_csv,
             snes_report=snes_rep, snes_summary_md=snes_md,
             min_psnr=25.0, max_mae=6.0, max_p50_mae=5.5, max_p95_mae=10.5, min_worst_psnr=24.0, max_worst_mae=13.0,
-            min_exact_frac=0.40, min_q3_frac=0.95, max_channel_bias=2.0, min_luma_corr=0.97, max_video_lag=2,
+            min_exact_frac=0.40, min_q3_frac=0.95, max_channel_bias=2.0, max_luma_diff=2.0, min_luma_corr=0.97, max_video_lag=2,
             min_audio_corr=0.995, min_rms_ratio=0.50, max_rms_ratio=0.90, max_audio_p95_rms_diff=2500.0,
             max_audio_lag=0, max_audio_clip=0, max_audio_silent_frames=2000, max_diff_frames=3552, max_channel_err=100,
         )
@@ -174,6 +174,7 @@ def main():
         corr = au['envelope_correlation']
         assert full_seg['frames_compared'] == 3552 and full_seg['psnr_db'] >= 28.0 and corr >= 0.995, (full_seg, au)
         assert full_seg.get('luma_correlation', 0) >= 0.99 and full_seg.get('best_luma_lag_frames') == 0, full_seg
+        assert 'port_mean_luma' in full_seg and 'snes_mean_luma' in full_seg and abs(full_seg.get('mean_luma_diff', 99)) <= 1.5, full_seg
         assert full_seg['diff_frames'] > 0 and len(full_seg.get('worst_diff_bbox', [])) == 4, full_seg
         assert au['best_lag_frames'] == 0 and au['port_rms_mean'] > 0 and au['rms_ratio'] > 0, au
         assert au['port_clipped_samples'] == 0 and au['port_peak_sample'] > 0 and au['snes_peak_sample'] > 0, au
@@ -213,7 +214,7 @@ def main():
             snes_ranges=('full:0:0:3552',),
             snes_baseline=snes_rep, max_psnr_drop=0.05, max_mae_increase=0.1, max_audio_corr_drop=0.005,
             min_psnr=25.0, max_mae=6.0, min_worst_psnr=24.0, max_worst_mae=13.0,
-            min_exact_frac=0.40, min_q3_frac=0.95, max_channel_bias=1.0, min_luma_corr=0.99, max_video_lag=0,
+            min_exact_frac=0.40, min_q3_frac=0.95, max_channel_bias=1.0, max_luma_diff=1.5, min_luma_corr=0.99, max_video_lag=0,
             min_audio_corr=0.995, max_audio_lag=0, max_audio_clip=0,
         )
         dt = time.perf_counter() - t0

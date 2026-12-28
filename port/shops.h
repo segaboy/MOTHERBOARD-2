@@ -94,6 +94,13 @@ static COLD int *hero_hp_ptr(int w){
 static COLD int hero_maxhp(int who){
     return who==0?maxhp():who==1?paula_maxhp():who==2?jeff_maxhp():poo_maxhp();
 }
+static COLD void cycle_flavor(int delta){
+    ui_flavor=(ui_flavor+delta)%5;
+    apply_ui_flavor();
+    if(INFO(49))B(0x5f0123)=ui_flavor;
+    else B(0x5f0038)=ui_flavor+1;
+    autosave=1;
+}
 static COLD int heal_first_hurt(int amt){
     int best=-1,best_def=0;
     for(int w=0;w<4;w++){
@@ -417,6 +424,7 @@ static COLD void shop_control(unsigned pressed){
     int count=shop_stock_count();
     int total=count+(shop_cur_sell&&goods>0?1:0);
     if(pressed&(BACK|MENU_KEY)){sub=0;clear();mode=WALK;return;}
+    if(pressed&DUEL){cycle_flavor(1);shop_draw();return;}
     if(pressed&(UP|LEFT)){if(total)shop_sel=(shop_sel+total-1)%total;shop_msg[0]=0;}
     else if(pressed&(DOWN|RIGHT)){if(total)shop_sel=(shop_sel+1)%total;shop_msg[0]=0;}
     else if(pressed&OK){
@@ -464,6 +472,7 @@ static COLD void atm_draw(void){
 }
 static COLD void atm_control(unsigned pressed){
     if(pressed&(BACK|MENU_KEY)){sub=0;clear();mode=WALK;return;}
+    if(pressed&DUEL){cycle_flavor(1);atm_draw();return;}
     if(pressed&(UP|LEFT)){atm_sel=(atm_sel+3)&3;shop_msg[0]=0;}
     else if(pressed&(DOWN|RIGHT)){atm_sel=(atm_sel+1)&3;shop_msg[0]=0;}
     else if(pressed&OK){
@@ -820,11 +829,8 @@ static COLD void status_draw(void){
 }
 static COLD void status_control(unsigned pressed){
     if(pressed&(LEFT|RIGHT)){
-        ui_flavor=(ui_flavor+(pressed&RIGHT?1:4))%5;
-        apply_ui_flavor();
-        if(INFO(49))B(0x5f0123)=ui_flavor;
-        else B(0x5f0038)=ui_flavor+1;
-        autosave=1;status_draw();return;
+        cycle_flavor(pressed&RIGHT?1:4);
+        status_draw();return;
     }
     if(pressed&MENU_KEY){
         sub=story>=STONE?3:0;

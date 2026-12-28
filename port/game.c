@@ -284,6 +284,40 @@ static COLD void say(const char *s){speech=su_names_active?setup_dialogue(s):s;c
 static int is_open(const CastNPC *npc){
     return npc->kind==2 && (opened[npc->npc>>3] & (1<<(npc->npc&7)));
 }
+static COLD void field_talk(const CastNPC *nearest,int dx,int dy){
+    if(story>=GIANT_SONG&&road_check(dx,dy))return;
+    if(story>=TWOSON&&paula_check(dx,dy))return;
+    if(story>=TWOSON&&threed_check(dx,dy))return;
+    if(story>=THREED_TENT_CLEAR&&saturn_check(dx,dy))return;
+    if(story>=DESERT_MINE&&fourside_check(dx,dy))return;
+    if(story>=MAGICANT_REALM&&finale_check(dx,dy))return;
+    if(story>=LUMINE_TALK&&lumine_check(dx,dy))return;
+    if(story>=SCARABA_SAIL&&scaraba_check(dx,dy))return;
+    if(story>=WINTERS_LAB&&dalaam_check(dx,dy))return;
+    if(story>=TOWN_MAP&&giant_talk())return;
+    for(int k=1;k<=4;k++)if(enter(x+dx*k/4,y+dy*k/4))return;
+    if(!nearest){say("No problem here.");return;}
+    const CastNPC *n=nearest;
+    if(story>=TWOSON&&paula_talk(n->npc))return;
+    if(story>=TWOSON&&threed_talk(n->npc))return;
+    if(story>=THREED_TENT_CLEAR&&saturn_talk(n->npc))return;
+    if(story>=DESERT_MINE&&fourside_talk(n->npc))return;
+    if(story>=MAGICANT_REALM&&finale_talk(n->npc))return;
+    if(story>=LUMINE_TALK&&lumine_talk(n->npc))return;
+    if(story==DALAAM_CLEAR&&n->npc==1063){story=SCARABA_SAIL;autosave=1;}
+    if(story>=SCARABA_SAIL&&scaraba_talk(n->npc))return;
+    if(story>=WINTERS_LAB&&dalaam_talk(n->npc))return;
+    if(story>=TWOSON&&twoson_talk(n->npc))return;
+    if(story>=TOWN_MAP&&sharks_talk(n->npc))return;
+    if(n->kind==2){open_present(n);return;}
+    if(n->npc==BIKE_CLERK){bike_talk();return;}
+    if(story&&road_talk(n->npc))return;
+    if(service_talk(n->npc))return;
+    if(story){story_line(n->npc);return;}
+    if(n->npc==14){party_full_heal();autosave=1;}
+    const char *line=dialogue(n->npc);
+    say(line?line:"No problem here.");
+}
 static void render_cast(int talk){
     if(twoson_dream){no_sprites();return;}
     if(INFO(49)&&meteor_in_room()){
@@ -333,38 +367,7 @@ static void render_cast(int talk){
     }
     flush_field();
     if(!talk)return;
-    if(story>=GIANT_SONG&&road_check(dx,dy))return;
-    if(story>=TWOSON&&paula_check(dx,dy))return;
-    if(story>=TWOSON&&threed_check(dx,dy))return;
-    if(story>=THREED_TENT_CLEAR&&saturn_check(dx,dy))return;
-    if(story>=DESERT_MINE&&fourside_check(dx,dy))return;
-    if(story>=MAGICANT_REALM&&finale_check(dx,dy))return;
-    if(story>=LUMINE_TALK&&lumine_check(dx,dy))return;
-    if(story>=SCARABA_SAIL&&scaraba_check(dx,dy))return;
-    if(story>=WINTERS_LAB&&dalaam_check(dx,dy))return;
-    if(story>=TOWN_MAP&&giant_talk())return;
-    for(int k=1;k<=4;k++)if(enter(x+dx*k/4,y+dy*k/4))return;
-    if(!nearest){say("No problem here.");return;}
-    const CastNPC *n=nearest;
-    if(story>=TWOSON&&paula_talk(n->npc))return;
-    if(story>=TWOSON&&threed_talk(n->npc))return;
-    if(story>=THREED_TENT_CLEAR&&saturn_talk(n->npc))return;
-    if(story>=DESERT_MINE&&fourside_talk(n->npc))return;
-    if(story>=MAGICANT_REALM&&finale_talk(n->npc))return;
-    if(story>=LUMINE_TALK&&lumine_talk(n->npc))return;
-    if(story==DALAAM_CLEAR&&n->npc==1063){story=SCARABA_SAIL;autosave=1;}
-    if(story>=SCARABA_SAIL&&scaraba_talk(n->npc))return;
-    if(story>=WINTERS_LAB&&dalaam_talk(n->npc))return;
-    if(story>=TWOSON&&twoson_talk(n->npc))return;
-    if(story>=TOWN_MAP&&sharks_talk(n->npc))return;
-    if(n->kind==2){open_present(n);return;}
-    if(n->npc==BIKE_CLERK){bike_talk();return;}
-    if(story&&road_talk(n->npc))return;
-    if(service_talk(n->npc))return;
-    if(story){story_line(n->npc);return;}
-    if(n->npc==14){party_full_heal();autosave=1;}
-    const char *line=dialogue(n->npc);
-    say(line?line:"No problem here.");
+    field_talk(nearest,dx,dy);
 }
 static unsigned stride;
 static void step(unsigned keys){
@@ -466,6 +469,14 @@ static COLD void draw_menu(void){
                 char dbuf[15];
                 str_put(dbuf,dbuf+14,battle_item(sb));
                 text(15,21,dbuf);
+                static const char *const odds[8]={"1/128","1/64","1/32","1/16","1/8","1/4","1/2","100%"};
+                text(4,22,"Drop");text(9,22,odds[sb->drop_rate&7]);
+            }else if(SHOP_FOE_SPY[foe]){
+                const char *sh=SHOP_STRINGS+SHOP_FOE_SPY[foe];
+                if(sh[0]=='S'&&sh[1]=='p'&&sh[2]=='y'&&sh[3]==':'&&sh[4]==' ')sh+=5;
+                char sbuf[26];
+                str_put(sbuf,sbuf+25,sh);
+                text(4,22,sbuf);
             }
             text(4,23,"HP");number(7,23,sb->hp);
             text(13,23,"Off");number(17,23,sb->offense);
@@ -536,7 +547,8 @@ static COLD void battle_ui(const char *msg,int dealt,int took){
     text(2,2,battle_name(&BATTLES[foe]));text(hc,2,"HP");number(hc+3,2,enemy_hp);
     text(3,4,msg);
     if(dealt>=0){text(3,6,"Hit");number(7,6,dealt);text(14,6,"Taken");number(20,6,took);}
-    if(paula_shield)text(25,6,"[SHD]");
+    if(paula_shield&&teddy_hp)text(25,6,"[S+T]");
+    else if(paula_shield)text(25,6,"[SHD]");
     else if(teddy_hp)text(25,6,"[TED]");
     box(1,19,30,8);
     int honey=(foe==28&&(threed_flags&TF_HONEY)&&!belch_honey);
@@ -981,11 +993,8 @@ static COLD void control_menu(unsigned pressed){
         draw_menu();return;
     }
     if(!sub&&(pressed&(LEFT|RIGHT))){
-        ui_flavor=(ui_flavor+(pressed&RIGHT?1:4))%5;
-        apply_ui_flavor();
-        if(INFO(49))B(0x5f0123)=ui_flavor;
-        else B(0x5f0038)=ui_flavor+1;
-        autosave=1;draw_menu();return;
+        cycle_flavor(pressed&RIGHT?1:4);
+        draw_menu();return;
     }
     int step=(sub==1||sub==2)&&(pressed&(LEFT|RIGHT))?8:1;
     int delta=(!!(pressed&(DOWN|RIGHT))-!!(pressed&(UP|LEFT)))*step;
