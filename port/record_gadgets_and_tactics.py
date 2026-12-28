@@ -57,6 +57,10 @@ def _bazooka_ov():
     return b.hex()
 
 
+def _mach_pizza_ov():
+    return _named(seed_save(6528, 7780, 0, hp=20, goods=1, cash=300, xp=20000, flavor_ov=3)).hex()
+
+
 def _tactics_ov():
     b = _named(seed_save(1648, 1392, 4, hp=180, pp=10, xp=24000, flavor_ov=2))
     b[0xE8] = 0x40; b[0xE9] = 120; b[0xEA] = 45
@@ -123,6 +127,17 @@ SHOTS = [
             (3900, OK),      # Hero Bash
             (4700, OK),      # Star Bash
             (5400, RIGHT), (5850, OK),  # Bolt Bottle Rocket -> "Rocket overloads the mech!"
+        ],
+    ),
+    (
+        'twoson_mach_pizza',
+        4800,
+        _mach_pizza_ov(),
+        0,
+        [
+            (700, OK),       # Open Twoson Mach Pizza counter
+            (1800, DOWN),    # Highlight Large pizza ($238 -> Heals 240 HP (+3 Snk))
+            (3100, OK),      # Buy Large pizza -> Refreshed & snack +3!
         ],
     ),
 ]

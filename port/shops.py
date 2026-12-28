@@ -148,6 +148,7 @@ def _extract_items(rom):
       5 = Jeff bottle rocket / bomb (power = 0, param = rocket count 1..4)
       6 = medicine / cure herb / teddy bear (power = HP bonus, param = snacks 1..3)
       7 = Jeff broken item (power = repaired ROM item ID, param = salvage rockets 1..3)
+      8 = Stat Capsule / Rock Candy (power = party EXP boost + full heal, param = 1 snack)
     """
     items = [('', 0, 0, 0, 0, 0)]
     for i in range(1, ITEM_COUNT):
@@ -176,14 +177,22 @@ def _extract_items(rom):
             raw_def = abs(strength) if mask == 8 else max(0, strength)
             power = max(1, min(110, raw_def if raw_def else max(1, ep)))
             param = 0
-        elif i in (133, 144, 145, 146, 147, 148, 149, 150, 151, 160, 199, 200):
+        elif i in (101, 113, 114, 115, 116, 117):
+            kind = 8
+            power = 50
+            param = 1
+        elif i in (133, 144, 145, 146, 147, 148, 149, 150, 151, 160, 195, 199, 200):
             kind = 5
             power = 0
-            param = 4 if i == 146 else (3 if i in (133, 160) else (2 if i in (145, 148, 151, 200) else 1))
-        elif i in (97, 109):
+            param = 4 if i == 146 else (3 if i in (133, 160, 195) else (2 if i in (145, 148, 151, 200) else 1))
+        elif i in (97, 109, 129, 130):
             kind = 6
-            power = 240
-            param = 3
+            power = 255 if i == 130 else (180 if i == 129 else 240)
+            param = 2 if i == 129 else 3
+        elif i == 201:
+            kind = 4
+            power = 50
+            param = 2
         elif i in (135, 159, 161):
             kind = 6
             power = 72 if i == 161 else 96
@@ -457,7 +466,7 @@ def export(rom, stage):
 #define SHOP_FOE_COUNT {len(FOE_ATTACK_MSGS)}u
 enum {{
     ITEM_MISC=0, ITEM_WEAPON=1, ITEM_ARMOR=2, ITEM_FOOD=3,
-    ITEM_PP=4, ITEM_ROCKET=5, ITEM_CURE=6, ITEM_BROKEN=7
+    ITEM_PP=4, ITEM_ROCKET=5, ITEM_CURE=6, ITEM_BROKEN=7, ITEM_CAPSULE=8
 }};
 typedef struct {{
     uint16_t name_off;

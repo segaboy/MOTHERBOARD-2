@@ -667,8 +667,7 @@ static COLD void battle_win(const Battle *b){
     int eq_drop=0;
     if(drop){
         const ShopItem *it=shop_item(b->item);
-        if(it->kind==ITEM_WEAPON||it->kind==ITEM_ARMOR||it->kind==ITEM_ROCKET||
-           it->kind==ITEM_PP||it->kind==ITEM_BROKEN||it->kind==ITEM_CURE){
+        if(it->kind&&it->kind!=ITEM_FOOD){
             char tmp[40];
             eq_drop=(it->kind==ITEM_WEAPON||it->kind==ITEM_ARMOR)&&find_gear_target(it)>=0;
             apply_item(b->item,0,tmp,sizeof(tmp));

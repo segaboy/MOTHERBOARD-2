@@ -256,7 +256,7 @@ def make_window_flavors_gif():
         draw_text_px(buf, 34, 124, 'Off+54 Big league bat', txt, 2)
         draw_text_px(buf, 34, 146, 'Def+50 Diamond band', txt, 2)
         draw_text_px(buf, 34, 174, 'Cash $321  Bank $420', hi, 2)
-        draw_text_px(buf, 34, 198, '56 Shops | 22 ATMs', txt, 2)
+        draw_text_px(buf, 34, 198, '58 Shops | 22 ATMs', txt, 2)
         draw_text_px(buf, 34, 220, '31 Phone | 19 Medics', txt, 2)
         draw_text_px(buf, 34, 242, '14 Inns  |  6 Hints', txt, 2)
         draw_text_px(buf, 34, 268, 'L/R Flavor  E Status', hi, 2)
@@ -527,7 +527,7 @@ def make_snes_parity_gif():
         ('10 CHAPTERS x2 DET.',  '0.77s', '10/10 PASS', 1.00),
         ('55 BATTLES BESTIARY',  '1.39s', '55/55 PASS', 1.00),
         ('14 INNS + 6 HINTS',    '0.73s', '20/20 PASS', 1.00),
-        ('47 RPG & GADGET TEST', '17.6s', '47/47 PASS', 1.00),
+        ('48 RPG & GADGET TEST', '18.2s', '48/48 PASS', 1.00),
         ('3552F SNES VIDEO+AUD', '4.09s', '30.55 DB',   0.96),
     ]
     # Representative per-frame PSNR profile across the 3,552 opening frames (25..46 dB).

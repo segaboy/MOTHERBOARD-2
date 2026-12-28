@@ -223,6 +223,19 @@ static COLD int apply_item(unsigned id,int from_shop,char *msg,int cap){
         str_put(p,end,").");
         return 1;
     }
+    if(it->kind==ITEM_CAPSULE){
+        unsigned gain=it->power?it->power:50;
+        xp+=gain;if(xp>65000)xp=65000;
+        if(paula_in_party()){paula_xp+=gain;if(paula_xp>65000)paula_xp=65000;}
+        if(jeff_in_party()){jeff_xp+=gain;if(jeff_xp>65000)jeff_xp=65000;}
+        if(poo_in_party()){poo_xp+=gain;if(poo_xp>65000)poo_xp=65000;}
+        party_full_heal();
+        if(goods<99)++goods;
+        p=str_put(p,end,"Power surged! +");
+        p=str_num(p,end,gain);
+        str_put(p,end," EXP!");
+        return 1;
+    }
     if(it->kind==ITEM_PP){
         int gain=it->power?it->power:10;
         pp+=gain;if(pp>10)pp=10;
@@ -602,9 +615,11 @@ static COLD void service_event(int event){
             const char *gt=story==TWOSON?twoson_goal_text():sharks_goal_text();
             p=str_put(p,end,"Hint: ");
             p=str_put(p,end,gt?gt:goals[story]);
-            p=str_put(p,end,"\nMelodies: ");
+            p=str_put(p,end,"\nStone ");
             p=str_num(p,end,melody_count());
-            str_put(p,end,"/8. Check shops or Dad!");
+            p=str_put(p,end,"/8  Gifts ");
+            p=str_num(p,end,present_count());
+            str_put(p,end,"/177");
         }else{
             p=str_put(p,end,"Hint: Visit shops for gear\nor press R to spar!\n");
             if(bank_cash){

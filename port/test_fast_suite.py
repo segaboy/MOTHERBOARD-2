@@ -68,11 +68,12 @@ def main():
                 'tags': tags,
                 'argv': argv,
                 'expect': {
-                    'status': {'$in': ['guest_time_limit', 'completed'], '$not_in': ['error', 'timeout'], '$prefix': 'guest_', '$suffix': '_limit', '$not_contains': 'error'},
+                    'status': {'$type': 'string', '$in': ['guest_time_limit', 'completed'], '$not_in': ['error', 'timeout'], '$prefix': 'guest_', '$suffix': '_limit', '$not_contains': 'error'},
                     'error': {'$exists': False},
-                    'ticks_completed': {'$exists': True, '$between': [1, 50000000], '$approx': [25000000, 25000000]},
-                    'warp': {'jumps': {'$gte': 1}, 'cycles': {'$gt': 0}},
-                    'inspections': {'$len': 1, '$every': {'bytes': {'$len': 2, '$min_len': 2, '$max_len': 2}}, '$some': {'bytes': {'$contains': story_hex}}},
+                    'devices': {'$type': 'object'},
+                    'ticks_completed': {'$type': 'int', '$exists': True, '$between': [1, 50000000], '$approx': [25000000, 25000000]},
+                    'warp': {'jumps': {'$type': 'number', '$gte': 1}, 'cycles': {'$gt': 0}},
+                    'inspections': {'$type': 'array', '$len': 1, '$every': {'bytes': {'$type': 'string', '$len': 2, '$min_len': 2, '$max_len': 2}}, '$some': {'bytes': {'$contains': story_hex}}},
                 },
             })
 
@@ -111,7 +112,16 @@ def main():
         assert brep['status'] == 'passed' and brep['passed'] == len(CHAPTERS), brep
         bdiff = brep['baseline']
         assert bdiff['perf_passed'] is True and bdiff['regressions'] == [] and bdiff['fixed'] == [] and bdiff['added'] == [] and bdiff['removed'] == [], bdiff
-        print(f"PASS 2/4 - Filtered/excluded/tagged/sharded (1/2+2/2=10) + --baseline diff (0 regressions, "
+        # Exercise --only-failed: green report reruns 0 cases; synthetic 1-failed report reruns only that chapter!
+        of_green = bh.verify_cases(cases, only_failed=full_report, timeout=30)
+        assert of_green['status'] == 'passed' and of_green['passed'] == 0 and of_green['cases'] == [], of_green
+        synth_fail = out / 'synth-failed.json'
+        synth_doc = json.loads(full_report.read_bytes())
+        synth_doc['cases'][0]['passed'] = False
+        synth_fail.write_text(json.dumps(synth_doc), encoding='utf-8')
+        of_one = bh.verify_cases(cases, only_failed=synth_fail, timeout=30)
+        assert of_one['status'] == 'passed' and of_one['passed'] == 1 and [c['name'] for c in of_one['cases']] == ['onett-free'], of_one
+        print(f"PASS 2/4 - Filtered/excluded/tagged/sharded/only-failed + --baseline diff (0 regressions, "
               f"10-ch speedup {rep['summary']['speedup']:.2f}x) passed in {trep['elapsed_ms']:.1f} ms.", flush=True)
 
         # 3. Opening SNES parity via pure BootHush.run() with --snes-scenes JSON matrix, --snes-diff-dir, --snes-top-diffs 3, --snes-csv, --snes-summary-md, --min/max-rms-ratio, --max-audio-lag 0 & --max-audio-clip 0!
@@ -138,7 +148,7 @@ def main():
             snes_diff_dir=diff_dir, snes_top_diffs=3, snes_csv=snes_csv,
             snes_report=snes_rep, snes_summary_md=snes_md,
             min_psnr=25.0, max_mae=6.0, max_p95_mae=10.5, min_worst_psnr=24.0, max_worst_mae=13.0,
-            min_q3_frac=0.95, min_audio_corr=0.995, min_rms_ratio=0.50, max_rms_ratio=0.90,
+            min_exact_frac=0.40, min_q3_frac=0.95, min_audio_corr=0.995, min_rms_ratio=0.50, max_rms_ratio=0.90,
             max_audio_lag=0, max_audio_clip=0, max_diff_frames=3552,
         )
         assert res['status'] == 'guest_time_limit'
@@ -170,7 +180,7 @@ def main():
               f"p95 MAE {full_seg['p95_frame_mae']:.2f}, RGB bias {bias}, "
               f"audio corr {corr:.4f}, lag {au['best_lag_frames']}f, rms_ratio {au['rms_ratio']:.3f}).", flush=True)
 
-        # 4. Ultra-fast sampled offline SNES parity (--snes-stride 6 + --snes-baseline + --max-psnr-drop 0.05!)
+        # 4. Ultra-fast sampled offline SNES parity (--snes-stride 6 + --snes-baseline + --max-psnr-drop 0.05) + --snes-roi logo crop!
         import time
         t0 = time.perf_counter()
         s_res = bh.run(
@@ -182,7 +192,7 @@ def main():
             snes_ranges=('full:0:0:3552',),
             snes_baseline=snes_rep, max_psnr_drop=0.05,
             min_psnr=25.0, max_mae=6.0, min_worst_psnr=24.0, max_worst_mae=13.0,
-            min_q3_frac=0.95, min_audio_corr=0.995, max_audio_lag=0, max_audio_clip=0,
+            min_exact_frac=0.40, min_q3_frac=0.95, min_audio_corr=0.995, max_audio_lag=0, max_audio_clip=0,
         )
         dt = time.perf_counter() - t0
         sc = s_res['snes_comparison']
@@ -190,8 +200,20 @@ def main():
         assert sc.get('baseline', {}).get('passed') is True and abs(sc['baseline']['segments']['full']['psnr_delta_db']) <= 0.05, sc.get('baseline')
         assert sc['segments']['full']['frames_compared'] == 592, sc['segments']['full']
         assert sc['audio']['frames'] >= 3552 and sc['audio']['best_lag_frames'] == 0, sc['audio']
-        print(f"PASS 4/4 - Stride-6 offline SNES parity + --snes-baseline gate (592 video + {sc['audio']['frames']} audio frames, "
-              f"PSNR {sc['segments']['full']['psnr_db']:.2f} dB, delta {sc['baseline']['segments']['full']['psnr_delta_db']:+.2f} dB, lag 0f) verified in {dt:.2f} s.", flush=True)
+        # Also verify --snes-roi region-of-interest crop on the centered Nintendo logo band (64:80:128:64)
+        roi_res = bh.run(
+            board, images, ticks=80000000, until_us=3100000, timeout_ms=30000,
+            coalesce_polls=True, warp_idle=True, idle_labels=labels, skip_audio=True,
+            overlays=[(RAM, 49, b'\x02')],
+            video_fps=60, compare_snes=trace, snes_roi=(64, 80, 128, 64),
+            snes_ranges=('nintendo_roi:60:60:110',),
+            min_psnr=24.0, min_q3_frac=0.90,
+        )
+        rsc = roi_res['snes_comparison']
+        assert rsc['roi'] == [64, 80, 128, 64] and rsc['thresholds']['passed'] is True, rsc
+        print(f"PASS 4/4 - Stride-6 SNES parity + --snes-baseline + --snes-roi (592 video + {sc['audio']['frames']} audio frames, "
+              f"PSNR {sc['segments']['full']['psnr_db']:.2f} dB, delta {sc['baseline']['segments']['full']['psnr_delta_db']:+.2f} dB, "
+              f"logo ROI {rsc['segments']['nintendo_roi']['psnr_db']:.2f} dB, lag 0f) verified in {dt:.2f} s.", flush=True)
 
 
 if __name__ == '__main__':
