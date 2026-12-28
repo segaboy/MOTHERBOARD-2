@@ -139,6 +139,38 @@ static COLD int apply_item(unsigned id,int from_shop,char *msg,int cap){
         str_put(p,end,"Packed as spare (+1 snack).");
         return 1;
     }
+    if(it->kind==ITEM_BROKEN){
+        if(jeff_in_party()){
+            const ShopItem *rep=shop_item(it->power);
+            if(rep->kind==ITEM_WEAPON&&rep->power>hero_off(2)){
+                eq_weapon[2]=it->power;
+                p=str_put(p,end,setup_name(2));
+                p=str_put(p,end," fixed ");
+                p=str_put(p,end,shop_item_name(it->power));
+                p=str_put(p,end,"! Off +");
+                str_num(p,end,rep->power);
+                return 1;
+            }
+            int add=it->param?it->param:2;
+            jeff_rockets+=add;if(jeff_rockets>99)jeff_rockets=99;
+            p=str_put(p,end,setup_name(2));
+            p=str_put(p,end," built ");
+            p=str_put(p,end,shop_item_name(it->power));
+            p=str_put(p,end,"! +");
+            p=str_num(p,end,add);
+            str_put(p,end,"Rk");
+            return 1;
+        }
+        if(from_shop){
+            p=str_put(p,end,"Only ");p=str_put(p,end,setup_name(2));
+            str_put(p,end," can fix this!");
+            return 0;
+        }
+        if(goods<99)++goods;
+        p=str_put(p,end,"Saved for ");p=str_put(p,end,setup_name(2));
+        str_put(p,end," (+1 snack).");
+        return 1;
+    }
     if(it->kind==ITEM_ROCKET){
         if(jeff_in_party()){
             int add=it->param?it->param:1;
@@ -283,6 +315,8 @@ static COLD void shop_draw(void){
                 if(ow>=0){p=str_put(p,end," (For ");p=str_put(p,end,setup_name(ow));str_put(p,end,")");}
                 else str_put(p,end," (Gear)");
             }
+        }else if(it->kind==ITEM_BROKEN){
+            p=str_put(p,end,"Fix -> ");str_put(p,end,shop_item_name(it->power));
         }else if(it->kind==ITEM_ROCKET){
             p=str_put(p,end,"Jeff Rocket (+");p=str_num(p,end,it->param);str_put(p,end,")");
         }else if(it->kind==ITEM_PP){

@@ -108,7 +108,7 @@ static COLD void load(void){
         opened[i]=v;
     }
 }
-static void land(int a,int b){
+static COLD void land(int a,int b){
     scene_change();raster_end();bike_park();
     x=a;y=b;cool=10;motion=0;mode=WALK;restore=1;++serial;clear();autosave=1;trail_reset();
 }
@@ -711,6 +711,7 @@ static COLD void turn(void){
             poo_pp-=8;dmg=115+poo_level()*5+(random8()&31);
             msg="PSI Starstorm!";
             if(foe==47){dmg+=60;msg="Starstorm blasts Barf!";}
+            else if(foe==36){dmg+=35;msg="Starstorm shatters chaos!";}
         }else{
             dmg=hit(32+poo_level()*3+hero_off(3),b->defense,10+poo_level(),b->speed,1);
             if(!dmg)msg="The enemy dodged!";
@@ -743,6 +744,7 @@ static COLD void turn(void){
             if(!jeff_rockets){battle_ui("No rockets left!",-1,0);return;}
             jeff_rockets--;dmg=70+jeff_level()*4+(random8()&15);
             msg=battle_fmt_act(2," fired Bottle Rocket!");
+            if(foe==8||foe==37||foe==50){dmg+=40;msg="Rocket overloads the mech!";}
         }else{
             int jw=hero_off(2);if(story>=DESERT_MINE&&jw<48)jw=48;
             dmg=hit(12+jeff_level()*2+jw,b->defense,8+jeff_level(),b->speed,1);
@@ -796,6 +798,7 @@ static COLD void turn(void){
             if(foe==21){dmg+=26;msg="PSI Freeze! Mondo shivers!";}
             else if(foe==30){dmg+=28;msg="PSI Freeze! Weak spot hit!";}
             else if(foe==43){dmg+=32;msg="PSI Freeze! Kraken chills!";}
+            else if(foe==48){dmg+=30;msg="PSI Freeze chills the storm!";}
             else if(foe==52){dmg+=36;msg="PSI Freeze! Carbon chills!";}
         }else{
             dmg=hit(6+paula_level()*2+hero_off(1),b->defense,6+paula_level(),b->speed,1);

@@ -145,8 +145,9 @@ def _extract_items(rom):
       2 = armor (power = defense bonus)
       3 = food / drink HP recovery (power = HP scale, param = snacks 1..2)
       4 = PP recovery food / drink (power = PP restored, param = snacks 1)
-      5 = Jeff bottle rocket (power = 0, param = rocket count 1/2/4)
-      6 = medicine / cure herb (power = HP bonus, param = snacks 1)
+      5 = Jeff bottle rocket / bomb (power = 0, param = rocket count 1..4)
+      6 = medicine / cure herb / teddy bear (power = HP bonus, param = snacks 1..3)
+      7 = Jeff broken item (power = repaired ROM item ID, param = salvage rockets 1..3)
     """
     items = [('', 0, 0, 0, 0, 0)]
     for i in range(1, ITEM_COUNT):
@@ -154,7 +155,16 @@ def _extract_items(rom):
         name = _item_name(rom, i)
         t, cost, flags, _act, strength, extra, ep, _spec = unpack_from('<BHBHbBBB', rom, p + 25)
         mask = flags & 0x0F
-        if t in (0x10, 0x11):
+        if t == 0x08 and 1 <= ep < ITEM_COUNT:
+            kind = 7
+            mask = 4
+            power = ep
+            param = 3 if i == 13 else (1 if i == 7 else 2)
+        elif t == 0x04:
+            kind = 6
+            power = 120 if i == 3 else 48
+            param = 3 if i == 3 else 2
+        elif t in (0x10, 0x11):
             kind = 1
             # Poo's exclusive Sword of kings stores his +30 Offense in the 'extra' byte.
             raw_off = extra if (mask == 8 and extra > abs(strength)) else abs(strength)
@@ -166,10 +176,10 @@ def _extract_items(rom):
             raw_def = abs(strength) if mask == 8 else max(0, strength)
             power = max(1, min(110, raw_def if raw_def else max(1, ep)))
             param = 0
-        elif i in (144, 145, 146):
+        elif i in (144, 145, 146, 147, 148):
             kind = 5
             power = 0
-            param = 1 if i == 144 else (2 if i == 145 else 4)
+            param = 1 if i in (144, 147) else (2 if i in (145, 148) else 4)
         elif t in (0x20, 0x24, 0x28, 0x2C):
             # In EB item table, strength==1 or 2 with ep/extra>0 denotes PP / Brain food recovery.
             if (strength in (1, 2) and (ep >= 10 or extra >= 20)) or i in (98, 99, 100, 110, 207, 246, 247):
@@ -432,7 +442,7 @@ def export(rom, stage):
 #define SHOP_FOE_COUNT {len(FOE_ATTACK_MSGS)}u
 enum {{
     ITEM_MISC=0, ITEM_WEAPON=1, ITEM_ARMOR=2, ITEM_FOOD=3,
-    ITEM_PP=4, ITEM_ROCKET=5, ITEM_CURE=6
+    ITEM_PP=4, ITEM_ROCKET=5, ITEM_CURE=6, ITEM_BROKEN=7
 }};
 typedef struct {{
     uint16_t name_off;

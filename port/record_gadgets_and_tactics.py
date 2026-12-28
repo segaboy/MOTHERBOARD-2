@@ -1,0 +1,172 @@
+"""Record a 1080p60 dual-display showcase video highlighting MOTHERBOARD 2 v1.2.0
+dev.29-dev.31 upgrades:
+  1. Smart Shop Upgrade Delta (Off+8 -> Hero (+4)) & Absent-Hero Hint (For Star)
+  2. Jeff repairing Broken harmonica into Baddest beam (+98 Off) & checking Status
+  3. Jeff building Heavy bazooka (+3Rk) from Broken bazooka
+  4. 4-Hero Boss Tactics: Rocket overloads Electro Specter + Custom-Name Spy on Giygas!
+
+Automatically cleans each shot's multi-GB uncompressed panel/run BMPs after encoding
+and verifying its MP4 segment so disk usage stays bounded.
+
+    python -B port/record_gadgets_and_tactics.py GAME WORK_DIR OUT.mp4
+"""
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+from record import SHARE_LIMIT, render_movie, verify_capture, verify_movie
+from test_shops_and_flavors import (
+    BACK, DOWN, MENU, OK, RIGHT, UP, seed_save,
+)
+from verify import controls, run
+
+
+def _named(seed_hex):
+    b = bytearray(320)
+    b[:256] = bytes.fromhex(seed_hex)
+    for idx, nm in enumerate((b'Hero', b'Star', b'Bolt', b'Zen', b'King', b'Pizza', b'Gaming')):
+        b[240 + idx * 7:240 + idx * 7 + len(nm)] = nm
+    return b
+
+
+def _shop_delta_ov():
+    return _named(seed_save(7872, 1500, 0, cash=200, bat=1, flavor_ov=1)).hex()
+
+
+def _harmonica_ov():
+    b = _named(seed_save(6896, 3696, 0, hp=140, pp=10, xp=20000, flavor_ov=3))
+    b[0xE8] = 0x40; b[0xE9] = 110; b[0xEA] = 40
+    b[0xEF] = 0x01; b[0x20] = 115; b[0x21] = 4
+    b[0x25] = 0x08; b[0x26] = 120; b[0x27] = 50
+    b[0x33] = 35  # Poo Sword of kings (+30)
+    return b.hex()
+
+
+def _bazooka_ov():
+    b = _named(seed_save(4152, 4968, 0, hp=140, pp=10, xp=20000, flavor_ov=4))
+    b[0xE8] = 0x40; b[0xE9] = 110; b[0xEA] = 40
+    b[0xEF] = 0x01; b[0x20] = 115; b[0x21] = 4
+    return b.hex()
+
+
+def _tactics_ov():
+    b = _named(seed_save(1648, 1392, 4, hp=180, pp=10, xp=24000, flavor_ov=2))
+    b[0xE8] = 0x40; b[0xE9] = 120; b[0xEA] = 45
+    b[0xEF] = 0x01; b[0x20] = 120; b[0x21] = 6
+    b[0x25] = 0x08; b[0x26] = 120; b[0x27] = 50
+    b[0x32] = 46  # Jeff Baddest beam (+98)
+    return b.hex()
+
+
+SHOTS = [
+    (
+        'smart_shop_deltas',
+        6200,
+        _shop_delta_ov(),
+        0,
+        [
+            (700, OK),       # Open Onett Drugstore: Cracked bat -> Off+4 (Owned)
+            (2300, DOWN),    # Tee ball bat -> Off+8 -> Hero (+4)!
+            (3900, OK),      # Buy Tee ball bat -> Hero equipped it! Off +8
+            (5300, BACK),
+        ],
+    ),
+    (
+        'jeff_fixes_baddest_beam',
+        7600,
+        _harmonica_ov(),
+        0,
+        [
+            (700, OK),       # Open Broken harmonica -> Bolt fixed Baddest beam! Off +98!
+            (3200, OK),      # Close dialogue
+            (4200, MENU), (4700, UP), (5200, OK),   # Open Party Status showing Bolt Off+98 Baddest beam!
+        ],
+    ),
+    (
+        'jeff_builds_heavy_bazooka',
+        4800,
+        _bazooka_ov(),
+        0,
+        [
+            (700, OK),       # Open Broken bazooka -> Bolt built Heavy bazooka! +3Rk!
+            (3400, OK),
+        ],
+    ),
+    (
+        'electro_specter_overload',
+        7600,
+        _tactics_ov(),
+        0,
+        [
+            (600, MENU), (900, DOWN), (1200, OK),
+            (1500, UP), (1750, UP), (2000, UP), (2250, UP), (2500, UP), (2850, OK),  # Electro Specter #51/55
+            (3900, OK),      # Hero Bash
+            (4700, OK),      # Star Bash
+            (5400, RIGHT), (5850, OK),  # Bolt Bottle Rocket -> "Rocket overloads the mech!"
+        ],
+    ),
+]
+
+
+def shoot(game, folder, name, ms, initial, entry, events):
+    exe = game / 'boothush.exe'
+    keys = controls(*events)
+    mode, x, y, save, result = run(
+        game, exe, folder, name, ms, keys,
+        overlay=initial, start_night=entry, video=60, dashboard=True,
+    )
+    print(f'Shot {name}: mode={mode} pos=({x},{y}) HP={int.from_bytes(save[8:10], "big")}', flush=True)
+    assert result['input_accounting']['delivered'] == len(keys)
+    assert not result['video']['dropped_frames']
+    d = folder / name
+    verify_capture(exe, d / 'run', d / 'view.bmp', d / 'panel')
+    render_movie(exe, d / 'run', d / 'panel', folder / (name + '.mp4'))
+    frames = json.loads((d / 'run/run_manifest.json').read_bytes())['video']['captured_frames']
+    shutil.rmtree(d / 'panel', ignore_errors=True)
+    shutil.rmtree(d / 'run', ignore_errors=True)
+    return frames
+
+
+def finish(folder, out, frames):
+    listing = folder / 'shots.txt'
+    listing.write_text(
+        ''.join(f"file '{name}.mp4'\n" for name, *_ in SHOTS),
+        encoding='ascii',
+    )
+    subprocess.run(
+        ['ffmpeg', '-nostdin', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i',
+         listing, '-c', 'copy', '-movflags', '+faststart', out],
+        check=True,
+    )
+    verify_movie(out, 1080, frames, 60)
+    if out.stat().st_size > SHARE_LIMIT:
+        small = out.with_stem(out.stem + '-Share')
+        budget = int(SHARE_LIMIT * 0.94 * 8 * 60 / (frames * 1000)) - 112
+        cmd = [
+            'ffmpeg', '-v', 'error', '-nostdin', '-y', '-i', out,
+            '-vf', 'scale=1280:720:flags=lanczos',
+            '-c:v', 'libx264', '-preset', 'medium', '-b:v', f'{budget}k',
+            '-maxrate', f'{int(budget * 1.3)}k', '-bufsize', f'{budget * 2}k',
+            '-c:a', 'aac', '-b:a', '112k', '-movflags', '+faststart', small,
+        ]
+        subprocess.run(cmd, check=True)
+        assert small.stat().st_size <= SHARE_LIMIT, small.stat().st_size
+        verify_movie(small, 720, frames, 60)
+
+
+def main():
+    if len(sys.argv) != 4:
+        raise SystemExit('Usage: python -B port/record_gadgets_and_tactics.py GAME WORK_DIR OUT.mp4')
+    game, work, out = (Path(a).resolve() for a in sys.argv[1:4])
+    work.mkdir(parents=True, exist_ok=False)
+    total_frames = 0
+    for name, ms, initial, entry, events in SHOTS:
+        total_frames += shoot(game, work, name, ms, initial, entry, events)
+    finish(work, out, total_frames)
+    print(f'DONE: {out}', flush=True)
+
+
+if __name__ == '__main__':
+    main()
