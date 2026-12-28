@@ -176,10 +176,14 @@ def _extract_items(rom):
             raw_def = abs(strength) if mask == 8 else max(0, strength)
             power = max(1, min(110, raw_def if raw_def else max(1, ep)))
             param = 0
-        elif i in (144, 145, 146, 147, 148):
+        elif i in (133, 144, 145, 146, 147, 148, 149, 150, 151, 160, 199, 200):
             kind = 5
             power = 0
-            param = 1 if i in (144, 147) else (2 if i in (145, 148) else 4)
+            param = 4 if i == 146 else (3 if i in (133, 160) else (2 if i in (145, 148, 151, 200) else 1))
+        elif i in (135, 159, 161):
+            kind = 6
+            power = 72 if i == 161 else 96
+            param = 2
         elif t in (0x20, 0x24, 0x28, 0x2C):
             # In EB item table, strength==1 or 2 with ep/extra>0 denotes PP / Brain food recovery.
             if (strength in (1, 2) and (ep >= 10 or extra >= 20)) or i in (98, 99, 100, 110, 207, 246, 247):

@@ -27,7 +27,7 @@ static int paula_level(void){
 }
 static int paula_maxhp(void){return 20+paula_level()*5;}
 static int paula_maxpp(void){return 10+paula_level()*3;}
-static void paula_heal(void){if(paula_in_party()){paula_hp=paula_maxhp();paula_pp=paula_maxpp();}}
+static COLD void paula_heal(void){if(paula_in_party()){paula_hp=paula_maxhp();paula_pp=paula_maxpp();}}
 
 static COLD void paula_reset(void){
     paula_flags=0;paula_hp=0;paula_pp=0;paula_xp=0;paula_extra=0;paula_met=0;
@@ -59,10 +59,10 @@ static COLD void paula_save(void){
     B(0x5f00ec)=paula_xp;
     B(0x5f00ed)=paula_extra;
 }
-static int paula_asks(int event){
+static COLD int paula_asks(int event){
     return event==PL_CARP_ASK||event==PL_PAULA_KEY_ASK;
 }
-static void paula_say(unsigned id,int next){
+static COLD void paula_say(unsigned id,int next){
     pending=next;say(paula_str(id));
 }
 

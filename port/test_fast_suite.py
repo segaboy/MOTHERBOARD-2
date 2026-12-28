@@ -68,7 +68,7 @@ def main():
                 'tags': tags,
                 'argv': argv,
                 'expect': {
-                    'status': {'$in': ['guest_time_limit', 'completed'], '$prefix': 'guest_', '$suffix': '_limit', '$not_contains': 'error'},
+                    'status': {'$in': ['guest_time_limit', 'completed'], '$not_in': ['error', 'timeout'], '$prefix': 'guest_', '$suffix': '_limit', '$not_contains': 'error'},
                     'ticks_completed': {'$between': [1, 50000000], '$approx': [25000000, 25000000]},
                     'warp': {'jumps': {'$gte': 1}, 'cycles': {'$gt': 0}},
                     'inspections': [{'bytes': {'$contains': story_hex, '$len': 2, '$min_len': 2, '$max_len': 2}}],
@@ -80,8 +80,9 @@ def main():
         assert listed['count'] == len(CHAPTERS) and listed['cases'] == [c[0] for c in CHAPTERS], listed
         full_report = out / 'chapters-report.json'
         junit_xml = out / 'chapters-junit.xml'
-        rep = bh.verify_cases(cases, jobs=4, repeat=2, report=full_report, junit=junit_xml, timeout=90)
+        rep = bh.verify_cases(cases, jobs=4, repeat=2, max_elapsed_ms=30000, report=full_report, junit=junit_xml, timeout=90)
         assert rep['status'] == 'passed' and rep['passed'] == len(CHAPTERS) and rep['failed'] == 0, rep
+        assert rep.get('budget', {}).get('passed') is True and rep['budget']['max_elapsed_ms'] == 30000, rep
         assert rep.get('repeat') == 2 and all(c.get('deterministic') for c in rep['cases']), rep
         assert full_report.is_file() and junit_xml.is_file()
         tree = ET.fromstring(junit_xml.read_text(encoding='utf-8'))
@@ -106,20 +107,29 @@ def main():
         print(f"PASS 2/4 - Filtered/excluded/tagged/sharded (1/2+2/2=10) + --baseline diff (0 regressions, "
               f"10-ch speedup {rep['summary']['speedup']:.2f}x) passed in {trep['elapsed_ms']:.1f} ms.", flush=True)
 
-        # 3. Opening SNES parity via pure BootHush.run() with --snes-diff-dir, --snes-top-diffs 3, --snes-csv & --max-audio-lag 0!
+        # 3. Opening SNES parity via pure BootHush.run() with --snes-scenes JSON matrix, --snes-diff-dir, --snes-top-diffs 3, --snes-csv, --max-audio-lag 0 & --max-audio-clip 0!
         diff_dir = out / 'snes-diffs'
         snes_rep = out / 'opening-snes.json'
         snes_csv = out / 'opening-snes.csv'
+        scenes_json = out / 'opening-scenes.json'
+        scenes_json.write_text(json.dumps({
+            'schema_version': 'boothush.snes_scenes.v1',
+            'scenes': [
+                {'name': 'nintendo', 'port_first': 60, 'snes_first': 60, 'count': 110},
+                {'name': 'title', 'port_first': 2700, 'snes_first': 2700, 'count': 350},
+                {'name': 'full', 'port_first': 0, 'snes_first': 0, 'count': 3552},
+            ],
+        }, indent=2) + '\n', encoding='utf-8')
         res = bh.run(
             board, images, ticks=800000000, until_us=59250000, timeout_ms=90000,
             coalesce_polls=True, warp_idle=True, idle_labels=labels,
             overlays=[(RAM, 49, b'\x02')],  # original lighting for source parity
             video_fps=60, capture_seconds=60,
             compare_snes=trace, snes_audio=True,
-            snes_ranges=('nintendo:60:60:110', 'title:2700:2700:350', 'full:0:0:3552'),
+            snes_scenes=scenes_json,
             snes_diff_dir=diff_dir, snes_top_diffs=3, snes_csv=snes_csv, snes_report=snes_rep,
             min_psnr=25.0, max_mae=6.0, min_worst_psnr=24.0, max_worst_mae=13.0,
-            min_q3_frac=0.95, min_audio_corr=0.995, max_audio_lag=0,
+            min_q3_frac=0.95, min_audio_corr=0.995, max_audio_lag=0, max_audio_clip=0,
         )
         assert res['status'] == 'guest_time_limit'
         sdoc = json.loads(snes_rep.read_bytes())
@@ -129,6 +139,7 @@ def main():
         corr = au['envelope_correlation']
         assert full_seg['frames_compared'] == 3552 and full_seg['psnr_db'] >= 28.0 and corr >= 0.995, (full_seg, au)
         assert au['best_lag_frames'] == 0 and au['port_rms_mean'] > 0 and au['rms_ratio'] > 0, au
+        assert au['port_clipped_samples'] == 0 and au['port_peak_sample'] > 0 and au['snes_peak_sample'] > 0, au
         assert 'worst_frame_psnr_db' in full_seg and full_seg['worst_frame_psnr_db'] > 10.0, full_seg
         assert 'p95_frame_mae' in full_seg and 'p99_frame_mae' in full_seg and len(full_seg['mean_channel_bias_rgb']) == 3 and len(full_seg['channel_mae_rgb']) == 3, full_seg
         tw = full_seg['top_worst_frames']

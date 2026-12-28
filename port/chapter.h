@@ -14,7 +14,7 @@ static void music(int track){
 static void act(int scene){
     performance=scene;action_tick=0;motion=0;
 }
-static void chapter_say(int index,int next){
+static COLD void chapter_say(int index,int next){
     pending=next;say(night_event(index));
 }
 static COLD void daylight_exit(void){
@@ -76,12 +76,12 @@ static COLD void chapter_event(int event){
         boss=2;hp=maxhp();pp=10;fight(6);break;
     }
 }
-static void show_question(void){
+static COLD void show_question(void){
     int row=group==10?16:9;
     box(17,row,14,3);
     text(19,row+1,answer?"  Yes > No":" >Yes   No");
 }
-static int asks_question(void){
+static COLD int asks_question(void){
     return (pending>=90&&pending<=92)||road_asks(pending)||twoson_asks(pending)||
            paula_asks(pending)||threed_asks(pending)||saturn_asks(pending)||
            fourside_asks(pending)||dalaam_asks(pending)||scaraba_asks(pending)||

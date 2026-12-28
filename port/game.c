@@ -185,10 +185,10 @@ static void draw_menu(void);
 #include "shops.h"
 static int giygas_prayers;
 static void stone_screen(int which);
-static void play_melody_id(int which){
+static COLD void play_melody_id(int which){
     threed_load_melody(which);song_left=156;music(4);
 }
-static void play_melody(void){
+static COLD void play_melody(void){
     play_melody_id(0);
 }
 static COLD void sanctuary(void){
@@ -396,6 +396,11 @@ static COLD void draw_menu(void){
     clear();
     if(sub==3){
         box(1,1,30,12);text(3,3,"Sound Stone");
+        char pbuf[16];
+        char *gp=str_put(pbuf,pbuf+15,"Gifts ");
+        gp=str_num(gp,pbuf+15,present_count());
+        str_put(gp,pbuf+15,"/177");
+        text(17,3,pbuf);
         text(3,5,(lumine_flags&LF_MELODY8)?"*  *  *  *  *  *  *  *":
                  (lumine_flags&LF_MELODY7)?"*  *  *  *  *  *  *  o":
                  (scaraba_flags&SCF_MELODY6)?"*  *  *  *  *  *  o  o":

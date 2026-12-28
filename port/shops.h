@@ -66,25 +66,33 @@ static inline const ShopItem *shop_item(unsigned id){
 static inline const char *shop_item_name(unsigned id){
     return SHOP_STRINGS+shop_item(id)->name_off;
 }
-static int hero_off(int who){
+static COLD int hero_off(int who){
     if((unsigned)who<4&&eq_weapon[who]){
         const ShopItem *it=shop_item(eq_weapon[who]);
         if(it->kind==ITEM_WEAPON)return it->power;
     }
     return who==0?bat*4:0;
 }
-static int hero_def(int who){
+static COLD int hero_def(int who){
     if((unsigned)who<4&&eq_armor[who]){
         const ShopItem *it=shop_item(eq_armor[who]);
         if(it->kind==ITEM_ARMOR)return it->power;
     }
     return 0;
 }
-static int hero_active(int who){
+static COLD int hero_active(int who){
     if(who==0)return 1;
     if(who==1)return paula_in_party();
     if(who==2)return jeff_in_party();
     return poo_in_party();
+}
+static COLD int present_count(void){
+    int c=(opened[175]>>7)&1;
+    for(int i=176;i<198;i++){
+        unsigned v=opened[i];
+        while(v){c+=v&1;v>>=1;}
+    }
+    return c;
 }
 static COLD char *str_put(char *dst,char *end,const char *s){
     while(*s&&dst<end)*dst++=*s++;
@@ -172,8 +180,8 @@ static COLD int apply_item(unsigned id,int from_shop,char *msg,int cap){
         return 1;
     }
     if(it->kind==ITEM_ROCKET){
+        int add=it->param?it->param:1;
         if(jeff_in_party()){
-            int add=it->param?it->param:1;
             jeff_rockets+=add;if(jeff_rockets>99)jeff_rockets=99;
             p=str_put(p,end,setup_name(2));
             p=str_put(p,end," packed +");
@@ -181,8 +189,10 @@ static COLD int apply_item(unsigned id,int from_shop,char *msg,int cap){
             str_put(p,end," rocket!");
             return 1;
         }
-        if(goods<99)++goods;
-        str_put(p,end,"Packed as snack (+1).");
+        goods+=add;if(goods>99)goods=99;
+        p=str_put(p,end,"Packed as snack (+");
+        p=str_num(p,end,add);
+        str_put(p,end,").");
         return 1;
     }
     if(it->kind==ITEM_PP){
@@ -199,7 +209,9 @@ static COLD int apply_item(unsigned id,int from_shop,char *msg,int cap){
     goods+=add;if(goods>99)goods=99;
     if(it->kind==ITEM_CURE){
         if(hp<maxhp()){hp+=it->power;if(hp>maxhp())hp=maxhp();}
-        str_put(p,end,"Refreshed & snack +1!");
+        p=str_put(p,end,"Refreshed & snack +");
+        p=str_num(p,end,add);
+        str_put(p,end,"!");
     }else{
         p=str_put(p,end,"Packed in bag (+");
         p=str_num(p,end,add);
@@ -318,9 +330,11 @@ static COLD void shop_draw(void){
         }else if(it->kind==ITEM_BROKEN){
             p=str_put(p,end,"Fix -> ");str_put(p,end,shop_item_name(it->power));
         }else if(it->kind==ITEM_ROCKET){
-            p=str_put(p,end,"Jeff Rocket (+");p=str_num(p,end,it->param);str_put(p,end,")");
+            p=str_put(p,end,setup_name(2));p=str_put(p,end," Rocket (+");p=str_num(p,end,it->param);str_put(p,end,")");
         }else if(it->kind==ITEM_PP){
             p=str_put(p,end,"Restores ");p=str_num(p,end,it->power);str_put(p,end," PP + Snack");
+        }else if(it->kind==ITEM_CURE){
+            p=str_put(p,end,"Heals ");p=str_num(p,end,it->power);str_put(p,end," HP (+");p=str_num(p,end,it->param?it->param:1);str_put(p,end," Snk)");
         }else{
             p=str_put(p,end,"Supply (+");p=str_num(p,end,it->param?it->param:1);str_put(p,end," Snack)");
         }

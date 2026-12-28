@@ -527,7 +527,7 @@ def make_snes_parity_gif():
         ('10 CHAPTERS x2 DET.',  '0.77s', '10/10 PASS', 1.00),
         ('55 BATTLES BESTIARY',  '1.39s', '55/55 PASS', 1.00),
         ('14 INNS + 6 HINTS',    '0.73s', '20/20 PASS', 1.00),
-        ('42 RPG & GADGET TEST', '16.5s', '42/42 PASS', 1.00),
+        ('44 RPG & GADGET TEST', '16.9s', '44/44 PASS', 1.00),
         ('3552F SNES VIDEO+AUD', '4.09s', '30.55 DB',   0.96),
     ]
     # Representative per-frame PSNR profile across the 3,552 opening frames (25..46 dB).
@@ -638,6 +638,102 @@ def make_snes_parity_gif():
     save_gif(frames, OUT / 'snes-parity-and-tests.gif', duration_ms=75, colors=64, shared_palette=True)
 
 
+def make_gadgets_and_tactics_gif():
+    """Showcase Smart Shop Deltas, Jeff's 13 ROM Broken-Gadget Repairs, Boss Weaknesses & 177-Present Tracker."""
+    W, H = 720, 340
+    frames = []
+    gadgets = [
+        ('BROKEN LASER',     'LASER GUN',     'OFF +48', TEAL),
+        ('BROKEN HARMONICA', 'BADDEST BEAM',  'OFF +98', GOLD),
+        ('BROKEN ANTENNA',   'GAIA BEAM',     'OFF+125', CORAL),
+        ('BROKEN BAZOOKA',   'HEAVY BAZOOKA', '+3 RKTS', AMBER),
+        ('BAG OF DRAGONITE', 'BAG OF DRAGONITE', '+3 RKTS', TEAL),
+    ]
+    tactics = [
+        ('BOTTLE ROCKET  -> ELECTRO SPECTER', '+40 OVERLOAD', 0.94, GOLD),
+        ('PSI FREEZE     -> THUNDER & STORM', '+30 CHILL',    0.84, TEAL),
+        ('PSI STARSTORM  -> EVIL MANI-MANI',  '+35 SHATTER',  0.88, CORAL),
+        ('PRAY (4 TURNS) -> GIYGAS CLIMAX',   'FINALE WIN',   1.00, CREAM),
+    ]
+    for f in range(45):
+        t = f / 44.0
+        buf = np.zeros((H, W, 3), dtype=np.uint8)
+        buf[:, :] = NAVY
+        draw_text_px(buf, 16, 12, 'SMART SHOPS, JEFF BROKEN-GADGET REPAIRS & 4-HERO BOSS TACTICS', CREAM, 1)
+        buf[26:27, 16:W - 16] = GRID
+
+        # Left top: Smart Shop Upgrade Deltas
+        lx, ly, lw, lh = 16, 36, 336, 134
+        buf[ly:ly + lh, lx:lx + lw] = PANEL
+        buf[ly:ly + 3, lx:lx + lw] = GOLD
+        draw_text_px(buf, lx + 12, ly + 10, 'SMART SHOP DELTAS (56 SHOPS)', GOLD, 1)
+        sel = (f // 11) % 4
+        shop_rows = [
+            ('TEE BALL BAT',   '$48',  'OFF+8 -> HERO (+4)',  TEAL),
+            ('FRY PAN',        '$200', 'OFF+12 (FOR STAR)',   AMBER),
+            ('DEFENSE SPRAY',  '$500', 'HEALS 72 HP (+2SNK)', CREAM),
+            ('BAZOOKA',        '$950', 'BOLT ROCKET (+3)',    CORAL),
+        ]
+        for idx, (nm, pr, hint, hcol) in enumerate(shop_rows):
+            ry = ly + 30 + idx * 18
+            if idx == sel:
+                buf[ry - 2:ry + 11, lx + 8:lx + lw - 8] = (28, 42, 88)
+                draw_text_px(buf, lx + 12, ry, '>', GOLD, 1)
+            draw_text_px(buf, lx + 24, ry, nm, CREAM if idx == sel else MUTED, 1)
+            draw_text_px(buf, lx + 272, ry, pr, GOLD if idx == sel else MUTED, 1)
+        buf[ly + 106:ly + 126, lx + 10:lx + lw - 10] = NAVY
+        draw_text_px(buf, lx + 16, ly + 112, shop_rows[sel][2], shop_rows[sel][3], 1)
+
+        # Right top: Jeff ROM Broken-Gadget Repair Bench
+        rx, ry0, rw, rh = 368, 36, 336, 134
+        buf[ry0:ry0 + rh, rx:rx + rw] = PANEL
+        buf[ry0:ry0 + 3, rx:rx + rw] = TEAL
+        draw_text_px(buf, rx + 12, ry0 + 10, 'JEFF REPAIR BENCH (13 ROM ITEMS)', TEAL, 1)
+        g_idx = (f // 9) % len(gadgets)
+        for idx, (src, dst, stat, scol) in enumerate(gadgets):
+            gy = ry0 + 30 + idx * 19
+            if idx == g_idx:
+                buf[gy - 2:gy + 11, rx + 8:rx + rw - 8] = (20, 52, 68)
+                draw_text_px(buf, rx + 12, gy, '*', TEAL, 1)
+            draw_text_px(buf, rx + 24, gy, dst, CREAM if idx == g_idx else MUTED, 1)
+            draw_text_px(buf, rx + 244, gy, stat, scol, 1)
+
+        # Bottom: 4-Hero Boss Tactical Weaknesses + 177-Present & 8/8 Sanctuary Tracker
+        bx, by, bw, bh = 16, 182, W - 32, 144
+        buf[by:by + bh, bx:bx + bw] = PANEL
+        buf[by:by + 3, bx:bx + bw] = CORAL
+        draw_text_px(buf, bx + 12, by + 10, '4-HERO BOSS TACTICAL WEAKNESSES & 100% WORLD COMPLETION', CREAM, 1)
+        for idx, (label, badge, ratio, col) in enumerate(tactics):
+            ty = by + 30 + idx * 20
+            draw_text_px(buf, bx + 12, ty, label, CREAM, 1)
+            bar_x, bar_w = bx + 356, 178
+            buf[ty + 1:ty + 9, bar_x:bar_x + bar_w] = NAVY
+            fill_w = int(bar_w * ratio * min(1.0, max(0.0, t * 2.2 - idx * 0.14)))
+            if fill_w > 0:
+                buf[ty + 1:ty + 9, bar_x:bar_x + fill_w] = col
+            draw_text_px(buf, bar_x + bar_w + 10, ty, badge, col, 1)
+
+        # Bottom completion strip: Sound Stone 8/8 + Keepsakes Gifts 177/177
+        sy = by + 114
+        buf[sy - 4:sy + 18, bx + 12:bx + bw - 12] = NAVY
+        stones = min(8, int(t * 10))
+        gifts = min(177, int(t * 210))
+        draw_text_px(buf, bx + 20, sy + 2, f'SOUND STONE {stones}/8', GOLD, 1)
+        for s in range(8):
+            col = GOLD if s < stones else GRID
+            buf[sy + 2:sy + 10, bx + 188 + s * 14:bx + 196 + s * 14] = col
+        draw_text_px(buf, bx + 332, sy + 2, f'KEEPSAKES GIFTS {gifts:3d}/177', TEAL, 1)
+        pbar_x, pbar_w = bx + 556, 108
+        buf[sy + 2:sy + 10, pbar_x:pbar_x + pbar_w] = GRID
+        pw = int(pbar_w * gifts / 177)
+        if pw > 0:
+            buf[sy + 2:sy + 10, pbar_x:pbar_x + pw] = TEAL
+
+        frames.append(buf)
+
+    save_gif(frames, OUT / 'gadgets-and-tactics.gif', duration_ms=80, colors=64, shared_palette=True)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     make_opening_marks_gif()
@@ -645,6 +741,7 @@ def main():
     make_hardware_split_gif()
     make_campaign_sanctuaries_gif()
     make_snes_parity_gif()
+    make_gadgets_and_tactics_gif()
     print('All README animated GIF demos generated successfully.')
 
 

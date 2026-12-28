@@ -20,12 +20,12 @@ static COLD void bike_patch(int riding){
         ZRAM(0x1210+i)=fx[80+i];
     }
 }
-static void bike_restore(unsigned flags){
+static COLD void bike_restore(unsigned flags){
     bike_rented=flags==1||flags==3;
     bike_riding=flags==3&&bike_outside()&&!paula_in_party();
     if(bike_riding)bike_patch(1);
 }
-static void bike_park(void){
+static COLD void bike_park(void){
     if(bike_riding){
         bike_riding=0;bike_patch(0);autosave=1;
     }

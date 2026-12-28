@@ -38,11 +38,11 @@ static COLD void threed_start(void){
     paula_xp=2400;paula_hp=paula_maxhp();paula_pp=paula_maxpp();
     threed_flags=0;threed_met=0;
 }
-static int threed_asks(int event){
+static COLD int threed_asks(int event){
     return event==TH_POOCHY_ASK||event==TH_BUS_ASK||
            event==TH_HOTEL_ASK||event==TH_BUS_BACK_ASK;
 }
-static void threed_say(unsigned id,int next){
+static COLD void threed_say(unsigned id,int next){
     pending=next;say(threed_str(id));
 }
 

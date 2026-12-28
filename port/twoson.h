@@ -23,11 +23,11 @@ static COLD void twoson_load(void){
 static COLD void twoson_save(void){
     B(0x5f00e7)=twoson_seen|(twoson_nights<<3)|(twoson_apple<<5)|(twoson_phone<<7);
 }
-static int twoson_asks(int event){
+static COLD int twoson_asks(int event){
     return event==TW_TOUR||event==TW_STAY||event==TW_FEED||
            event==TW_INVEST||event==TW_PAY||event==TW_BANANA||event==TW_EGG;
 }
-static void twoson_line(int next,const char *line){
+static COLD void twoson_line(int next,const char *line){
     pending=next;say(line);
 }
 static int twoson_gift(void){

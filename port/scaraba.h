@@ -32,7 +32,7 @@ static COLD void scaraba_load(void){scaraba_flags=B(0x5f002a);}
 static COLD void scaraba_save(void){
     if(scaraba_flags)B(0x5f002a)=scaraba_flags;
 }
-static int scaraba_asks(int event){
+static COLD int scaraba_asks(int event){
     return event==SC_EV_SAIL_ASK||event==SC_EV_INN_ASK||event==SC_EV_TENDA_ASK;
 }
 static COLD void scaraba_say(unsigned id,int next){

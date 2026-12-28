@@ -24,7 +24,7 @@ static int jeff_level(void){
 }
 static int jeff_maxhp(void){return 22+jeff_level()*5;}
 static int jeff_max_rockets(void){return 4+jeff_level()/4;}
-static void jeff_heal(void){
+static COLD void jeff_heal(void){
     if(jeff_in_party()){jeff_hp=jeff_maxhp();jeff_rockets=jeff_max_rockets();}
 }
 static COLD void party_full_heal(void){

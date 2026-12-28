@@ -24,7 +24,7 @@ static int poo_level(void){
 }
 static int poo_maxhp(void){return 28+poo_level()*5;}
 static int poo_maxpp(void){return 16+poo_level()*3;}
-static void poo_heal(void){
+static COLD void poo_heal(void){
     if(poo_in_party()){poo_hp=poo_maxhp();poo_pp=poo_maxpp();}
 }
 
@@ -66,7 +66,7 @@ static COLD void dalaam_save(void){
         B(0x5f0029)=poo_xp;
     }
 }
-static int dalaam_asks(int event){
+static COLD int dalaam_asks(int event){
     return event==DA_SKY_SUMMERS||event==DA_CAKE_ASK||event==DA_MU_ASK;
 }
 static COLD void dalaam_say(unsigned id,int next){
