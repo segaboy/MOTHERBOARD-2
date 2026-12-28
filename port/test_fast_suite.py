@@ -103,7 +103,7 @@ def main():
         print(f"PASS 2/4 - Filtered/excluded/tagged (--tag chapter --tag late) + --baseline diff (0 regressions, "
               f"10-ch speedup {rep['summary']['speedup']:.2f}x) passed in {trep['elapsed_ms']:.1f} ms.", flush=True)
 
-        # 3. Opening SNES parity via pure BootHush.run() with --snes-diff-dir, --snes-csv & --max-audio-lag 0!
+        # 3. Opening SNES parity via pure BootHush.run() with --snes-diff-dir, --snes-top-diffs 3, --snes-csv & --max-audio-lag 0!
         diff_dir = out / 'snes-diffs'
         snes_rep = out / 'opening-snes.json'
         snes_csv = out / 'opening-snes.csv'
@@ -114,7 +114,7 @@ def main():
             video_fps=60, capture_seconds=60,
             compare_snes=trace, snes_audio=True,
             snes_ranges=('nintendo:60:60:110', 'title:2700:2700:350', 'full:0:0:3552'),
-            snes_diff_dir=diff_dir, snes_csv=snes_csv, snes_report=snes_rep,
+            snes_diff_dir=diff_dir, snes_top_diffs=3, snes_csv=snes_csv, snes_report=snes_rep,
             min_psnr=25.0, max_mae=6.0, min_audio_corr=0.995, max_audio_lag=0,
         )
         assert res['status'] == 'guest_time_limit'
@@ -127,6 +127,9 @@ def main():
         assert au['best_lag_frames'] == 0 and au['port_rms_mean'] > 0 and au['rms_ratio'] > 0, au
         assert 'worst_frame_psnr_db' in full_seg and full_seg['worst_frame_psnr_db'] > 10.0, full_seg
         assert 'p95_frame_mae' in full_seg and 'p99_frame_mae' in full_seg and len(full_seg['mean_channel_bias_rgb']) == 3, full_seg
+        tw = full_seg['top_worst_frames']
+        assert len(tw) == 5 and all(tw[i]['mae'] >= tw[i + 1]['mae'] for i in range(4)), tw
+        assert sum(1 for item in tw if item.get('diff_bmp') and Path(item['diff_bmp']).is_file()) == 3, tw
         csv_lines = snes_csv.read_text(encoding='utf-8').strip().splitlines()
         assert len(csv_lines) == 1 + 110 + 350 + 3552, len(csv_lines)
         for seg_name in ('nintendo', 'title', 'full'):
@@ -135,7 +138,7 @@ def main():
             raw = bmp.read_bytes()
             assert raw[:2] == b'BM' and struct.unpack_from('<II', raw, 18) == (768, 224), bmp
         bias = [round(v, 2) for v in full_seg['mean_channel_bias_rgb']]
-        print(f"PASS 3/4 - Pure SDK SNES parity + 3x 768x224 diff BMPs + {len(csv_lines) - 1}-row CSV verified "
+        print(f"PASS 3/4 - Pure SDK SNES parity + top-3 worst 768x224 diff BMPs + {len(csv_lines) - 1}-row CSV verified "
               f"(PSNR {full_seg['psnr_db']:.2f} dB, worst {full_seg['worst_frame_psnr_db']:.2f} dB, "
               f"p95 MAE {full_seg['p95_frame_mae']:.2f}, RGB bias {bias}, "
               f"audio corr {corr:.4f}, lag {au['best_lag_frames']}f, rms_ratio {au['rms_ratio']:.3f}).", flush=True)

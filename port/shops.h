@@ -105,6 +105,14 @@ static COLD int find_gear_target(const ShopItem *it){
     }
     return best;
 }
+static COLD int gear_owner(const ShopItem *it){
+    for(int w=0;w<4;w++)if(it->equip_mask&(1<<w))return w;
+    return -1;
+}
+static COLD int gear_can_active(const ShopItem *it){
+    for(int w=0;w<4;w++)if(hero_active(w)&&(it->equip_mask&(1<<w)))return 1;
+    return 0;
+}
 /* Apply a ROM item ID. Returns 1 if consumed/equipped, 0 if shop should decline. */
 static COLD int apply_item(unsigned id,int from_shop,char *msg,int cap){
     const ShopItem *it=shop_item(id);
@@ -124,7 +132,7 @@ static COLD int apply_item(unsigned id,int from_shop,char *msg,int cap){
             return 1;
         }
         if(from_shop){
-            str_put(p,end,"Already equipped better!");
+            str_put(p,end,gear_can_active(it)?"Already equipped better!":"Can't equip right now!");
             return 0;
         }
         if(goods<99)++goods;
@@ -262,10 +270,19 @@ static COLD void shop_draw(void){
         char info[32];char *p=info,*end=info+sizeof(info)-1;*p=0;
         if(it->kind==ITEM_WEAPON||it->kind==ITEM_ARMOR){
             int t=find_gear_target(it);
-            p=str_put(p,end,it->kind==ITEM_WEAPON?"Weapon Off +":"Armor  Def +");
+            p=str_put(p,end,it->kind==ITEM_WEAPON?"Off+":"Def+");
             p=str_num(p,end,it->power);
-            if(t>=0){p=str_put(p,end," -> ");str_put(p,end,setup_name(t));}
-            else str_put(p,end," (Owned)");
+            if(t>=0){
+                int cur=it->kind==ITEM_WEAPON?hero_off(t):hero_def(t);
+                p=str_put(p,end," -> ");p=str_put(p,end,setup_name(t));
+                p=str_put(p,end," (+");p=str_num(p,end,(unsigned)((int)it->power-cur));str_put(p,end,")");
+            }else if(gear_can_active(it)){
+                str_put(p,end," (Owned)");
+            }else{
+                int ow=gear_owner(it);
+                if(ow>=0){p=str_put(p,end," (For ");p=str_put(p,end,setup_name(ow));str_put(p,end,")");}
+                else str_put(p,end," (Gear)");
+            }
         }else if(it->kind==ITEM_ROCKET){
             p=str_put(p,end,"Jeff Rocket (+");p=str_num(p,end,it->param);str_put(p,end,")");
         }else if(it->kind==ITEM_PP){
@@ -567,6 +584,13 @@ static inline const char *enemy_attack_msg(int id){
     return (unsigned)id<SHOP_FOE_COUNT?SHOP_STRINGS+SHOP_FOE_ATTACK[id]:"The enemy struck back!";
 }
 static COLD const char *battle_fmt_spy(int id,const Battle *b,int *is_hint){
+    if(id==54){
+        *is_hint=1;
+        char *p=battle_msg_buf,*end=battle_msg_buf+sizeof(battle_msg_buf)-1;*p=0;
+        p=str_put(p,end,"Spy: ");p=str_put(p,end,setup_name(1));
+        str_put(p,end,"! Pray for help!");
+        return battle_msg_buf;
+    }
     if((unsigned)id<SHOP_FOE_COUNT&&SHOP_FOE_SPY[id]){
         *is_hint=1;
         return SHOP_STRINGS+SHOP_FOE_SPY[id];

@@ -163,7 +163,7 @@ The [campaign test](port/test_playthrough.py) drives New Game through all 83 sto
   <img src="docs/assets/snes-parity-and-tests.gif" width="760" alt="BootHush parallel headless verification suite (--repeat 2 determinism, 55/55 encounters, 8/8 town hotels) and 3,552-frame SNES video/audio parity curve">
 </p>
 
-BootHush Desktop recognizes [game.json](game.json) and [project.lock.json](project.lock.json). This development build uses BootHush commit `794a455fcb51f9495f416edebd11bda9982c75a4` (with foreground masks, uploaded waveforms, fast headless `--verify-suite` matchers including `$approx`/filters/`--exclude`/`--tag`/`--repeat`/`--baseline` diffing/timing summary/JUnit XML, `worst_frame_psnr_db` + `p95/p99_frame_mae` + `mean_channel_bias_rgb` + audio RMS/lag sync diagnostics + native `--min-psnr`/`--max-mae`/`--min-audio-corr`/`--max-audio-lag` parity gates + offline `--snes-stride` + `--snes-diff-dir` + `--snes-csv`, and Python SDK overlays/capture). Use the matching checkout for the executable, board library and SDK. The v18 machine lock is unchanged.
+BootHush Desktop recognizes [game.json](game.json) and [project.lock.json](project.lock.json). This development build uses BootHush commit `21e05cbbdc7383b56c5b2290fb31032fc2eb790e` (with foreground masks, uploaded waveforms, fast headless `--verify-suite` matchers including `$approx`/filters/`--exclude`/`--tag`/`--repeat`/`--max-failures`/`--baseline` diffing/timing summary/JUnit XML, `worst_frame_psnr_db` + `top_worst_frames` + `p95/p99_frame_mae` + `mean_channel_bias_rgb` + audio RMS/lag sync diagnostics + native `--min-psnr`/`--max-mae`/`--min-audio-corr`/`--max-audio-lag` parity gates + offline `--snes-stride` + `--snes-diff-dir`/`--snes-top-diffs` + `--snes-csv`, and Python SDK overlays/capture). Use the matching checkout for the executable, board library and SDK. The v18 machine lock is unchanged.
 
 From the game checkout with the [build environment](BUILD.md) configured, check the pins and build a private cartridge under a fresh output directory.
 
@@ -171,8 +171,8 @@ From the game checkout with the [build environment](BUILD.md) configured, check 
 python -B "$env:BOOTHUSH_SDK/project.py" check .
 python -B tools/game.py doctor
 $run = Join-Path $env:BOOTHUSH_BUILDS "org.segaboy.motherboard-2/$([guid]::NewGuid())"
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.28.bhc'
-python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements" --out-dir $run --output $cart --channel dev --build 28
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.29.bhc'
+python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements" --out-dir $run --output $cart --channel dev --build 29
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ```
