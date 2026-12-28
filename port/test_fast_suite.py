@@ -69,12 +69,12 @@ def main():
                 'tags': tags,
                 'argv': argv,
                 'expect': {
-                    'status': {'$type': 'string', '$in': ['guest_time_limit', 'completed'], '$not_in': ['error', 'timeout'], '$not': 'error', '$any': ['completed', {'$prefix': 'guest_'}], '$all': [{'$prefix': 'guest_'}, {'$suffix': '_limit'}], '$contains_all': ['guest', 'time', 'limit'], '$prefix': 'guest_', '$suffix': '_limit', '$not_contains': 'error'},
+                    'status': {'$type': 'string', '$glob': 'guest_*_l?mit', '$in': ['guest_time_limit', 'completed'], '$not_in': ['error', 'timeout'], '$not': 'error', '$any': ['completed', {'$prefix': 'guest_'}], '$all': [{'$prefix': 'guest_'}, {'$suffix': '_limit'}], '$contains_all': ['guest', 'time', 'limit'], '$prefix': 'guest_', '$suffix': '_limit', '$not_contains': 'error'},
                     'error': {'$exists': False},
                     'devices': {'$type': 'object'},
                     'ticks_completed': {'$type': 'int', '$exists': True, '$between': [1, 50000000], '$approx': [25000000, 25000000]},
-                    'warp': {'jumps': {'$type': 'number', '$gte': 1}, 'cycles': {'$gt': 0}},
-                    'inspections': {'$type': 'array', '$len': 2, '$every': {'bytes': {'$type': 'string', '$min_len': 2, '$max_len': 8}}, '$all': [{'$some': {'bytes': {'$contains': story_hex, '$hex_mask': [0, 255, int(story_hex, 16)]}}}, {'$some': {'bytes': {'$hex_u16_be': [0, 0x5044], '$hex_u16_le': [0, 0x4450], '$hex_u32_be': [0, {'$gte': 0x50440000, '$lt': 0x50450000}], '$hex_ascii': [0, 2, 'PD']}}}]},
+                    'warp': {'$all': [{'$has_keys': ['jumps', 'cycles']}, {'jumps': {'$type': 'number', '$gte': 1}, 'cycles': {'$gt': 0}}]},
+                    'inspections': {'$type': 'array', '$len': 2, '$every': {'bytes': {'$type': 'string', '$min_len': 2, '$max_len': 8}}, '$all': [{'$some': {'bytes': {'$contains': story_hex, '$hex_u8': [0, int(story_hex, 16)], '$hex_mask': [0, 255, int(story_hex, 16)]}}}, {'$some': {'bytes': {'$hex_u16_be': [0, 0x5044], '$hex_u16_le': [0, 0x4450], '$hex_u32_be': [0, {'$gte': 0x50440000, '$lt': 0x50450000}], '$hex_ascii': [0, 2, 'PD']}}}]},
                 },
             })
 
@@ -160,7 +160,7 @@ def main():
             min_psnr=25.0, max_mae=6.0, max_p50_mae=5.5, max_p95_mae=10.5, min_worst_psnr=24.0, max_worst_mae=13.0,
             min_exact_frac=0.40, min_q3_frac=0.95, max_channel_bias=2.0, min_luma_corr=0.97, max_video_lag=2,
             min_audio_corr=0.995, min_rms_ratio=0.50, max_rms_ratio=0.90,
-            max_audio_lag=0, max_audio_clip=0, max_diff_frames=3552, max_channel_err=100,
+            max_audio_lag=0, max_audio_clip=0, max_audio_silent_frames=2000, max_diff_frames=3552, max_channel_err=100,
         )
         assert res['status'] == 'guest_time_limit'
         assert snes_md.is_file() and '# BootHush SNES Parity Report' in snes_md.read_text(encoding='utf-8')
@@ -174,6 +174,7 @@ def main():
         assert full_seg['diff_frames'] > 0 and len(full_seg.get('worst_diff_bbox', [])) == 4, full_seg
         assert au['best_lag_frames'] == 0 and au['port_rms_mean'] > 0 and au['rms_ratio'] > 0, au
         assert au['port_clipped_samples'] == 0 and au['port_peak_sample'] > 0 and au['snes_peak_sample'] > 0, au
+        assert au['port_silent_frames'] <= 2000 and au['worst_audio_frame'] >= 0 and au['max_frame_rms_diff'] > 0, au
         assert 'worst_frame_psnr_db' in full_seg and full_seg['worst_frame_psnr_db'] > 10.0, full_seg
         assert 'p50_frame_mae' in full_seg and 'p95_frame_mae' in full_seg and 'p99_frame_mae' in full_seg and len(full_seg['mean_channel_bias_rgb']) == 3 and len(full_seg['channel_mae_rgb']) == 3, full_seg
         assert 'best_port_frame' in full_seg and 'min_frame_mae' in full_seg and full_seg['min_frame_mae'] <= full_seg['p50_frame_mae'], full_seg

@@ -376,7 +376,7 @@ static void step(unsigned keys){
     unsigned terrain=field_collision(x,y)&12;
     if(terrain==8)inc>>=1;
     if(terrain==12)inc=((inc>>3)*0x547au)>>13;
-    stride+=bike_riding?bike_speed(inc):(keys&BACK)?inc*2:inc;
+    stride+=bike_riding?bike_speed(inc):((keys&BACK)||skip_timer)?inc*2:inc;
     int speed=stride>>16;stride&=65535u;
     int moved=0;
     for(int k=0;k<speed;k++){
@@ -388,6 +388,7 @@ static void step(unsigned keys){
         if(story&&(px!=x||py!=y))trail_step();
     }
     if(moved){
+        if(skip_timer)--skip_timer;
         motion+=speed;
         SAVE[1]=x;SAVE[2]=y;SAVE[3]=dir;
     }
@@ -1293,7 +1294,7 @@ void start(void){
         INFO(54)=story==EARTHBOUND_END&&mode==TALK&&!pending&&speech&&!*speech;
         INFO(57)=ui_flavor;INFO(58)=eq_weapon[0];INFO(59)=eq_armor[0];
         INFO(60)=bank_cash>>8;INFO(61)=bank_cash&255;INFO(62)=last_service;
-        INFO(63)=last_smash;INFO(64)=page_typing;
+        INFO(63)=last_smash;INFO(64)=page_typing;INFO(66)=skip_timer>255?255:skip_timer;
         cinematic=raster_live;
         if(raster_live&&!(raster_clock&1))music(3);
         publish(mode,x,y);

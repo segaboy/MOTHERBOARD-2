@@ -10,12 +10,12 @@
 enum { HOTEL_ASK=290, MEDIC_ASK=291, HINT_ASK=292 };
 static u8 eq_weapon[4], eq_armor[4], atm_sel, last_service, text_speed, last_smash, paula_shield, teddy_hp;
 static int shop_cur_id, shop_cur_sell, shop_sel;
-static u16 service_price, bank_cash, bank_wins;
+static u16 service_price, bank_cash, bank_wins, skip_timer;
 static char shop_msg[40], item_buf[160], battle_msg_buf[36];
 
 static COLD void shops_reset(void){
     for(int i=0;i<4;i++){eq_weapon[i]=0;eq_armor[i]=0;}
-    bank_cash=0;bank_wins=0;last_service=0;last_smash=0;teddy_hp=0;
+    bank_cash=0;bank_wins=0;last_service=0;last_smash=0;teddy_hp=0;skip_timer=0;
     int sf=B(0x5f0123);
     ui_flavor=sf<5?sf:0;
     u8 spd=B(0x5f0121);
@@ -30,7 +30,7 @@ static COLD void shops_load(void){
     bank_cash=SAVE[29]<=65000u?SAVE[29]:0;
     bank_wins=SAVE[30];
     teddy_hp=B(0x5f0039);
-    last_service=0;last_smash=0;
+    last_service=0;last_smash=0;skip_timer=0;
     if(!su_names_active&&B(0x5f00f0)>=32&&B(0x5f00f0)<=127){
         for(int w=0;w<7;w++){
             int k=0,lim=w<4?5:6;
@@ -265,6 +265,9 @@ static COLD int apply_item(unsigned id,int from_shop,char *msg,int cap){
         p=str_put(p,end,"Refreshed & snack +");
         p=str_num(p,end,add);
         str_put(p,end,"!");
+    }else if(id==224||id==225){
+        skip_timer=id==225?600:300;
+        str_put(p,end,"Skip dash! 2x speed!");
     }else{
         p=str_put(p,end,"Packed in bag (+");
         p=str_num(p,end,add);
@@ -342,11 +345,15 @@ static COLD void shop_draw(void){
             if(t>=0)stat_who=t;
         }
     }
+    unsigned hover_id=shop_sel<count?st[shop_sel]:0;
+    const ShopItem *hover_it=hover_id?shop_item(hover_id):0;
     box(1,1,30,4);
     text(3,2,"Shop");text(10,2,"Cash $");number(16,2,cash);
     text(23,2,"Snk");number(27,2,goods);
     text(3,3,"Off+");number(7,3,hero_off(stat_who));
-    text(12,3,"Def+");number(16,3,hero_def(stat_who));
+    if(hover_id==2||hover_id==3){text(12,3,"Ted ");number(16,3,teddy_hp);}
+    else if(hover_it&&jeff_in_party()&&(hover_it->kind==ITEM_ROCKET||hover_it->kind==ITEM_BROKEN)){text(12,3,"Rk  ");number(16,3,jeff_rockets);}
+    else{text(12,3,"Def+");number(16,3,hero_def(stat_who));}
     text(21,3,"Spc Exit");
 
     box(1,5,30,17);
@@ -395,6 +402,8 @@ static COLD void shop_draw(void){
             if(id==2||id==3){p=str_put(p,end,"Guard ");p=str_num(p,end,id==3?200:80);}
             else{p=str_put(p,end,"Heals ");p=str_num(p,end,it->power);}
             p=str_put(p,end," HP (+");p=str_num(p,end,it->param?it->param:1);str_put(p,end," Snk)");
+        }else if(id==224||id==225){
+            p=str_put(p,end,id==225?"Speed 2x! 20s (+1 Snk)":"Speed 2x! 10s (+1 Snk)");
         }else{
             p=str_put(p,end,"Supply (+");p=str_num(p,end,it->param?it->param:1);str_put(p,end," Snack)");
         }
