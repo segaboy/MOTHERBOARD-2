@@ -762,6 +762,7 @@ static COLD void status_draw(void){
     box(1,1,30,4);
     text(3,2,"Status");text(11,2,"Cash $");number(17,2,cash);
     if(teddy_hp){text(23,2,"Ted");number(27,2,teddy_hp);}
+    else{text(23,2,"Gft");number(27,2,present_count());}
     text(3,3,"Bank $");number(9,3,bank_cash);
     int lv0=level();
     if(lv0<20&&(unsigned)xp<xp_table[lv0]){

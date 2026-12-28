@@ -42,9 +42,9 @@ building. Keep the original ROM outside the checkout and leave it read-only.
 
 ### Build the emulator and verify the board
 
-The development pin `d8b9450d5624b05e1446762a8e7e69d881eadc2e` matches upstream BootHush `main`
-(including foreground stencils, uploaded waveforms, fast headless `--verify-suite` matchers including `$type`/`$not`/`$any`/`$all`/`$contains_all`/`$hex_mask`/`$approx`/`$exists`/`$every`/`$some`/`$not_in`/`$not_contains`/`$min_len`/`$max_len`/filters/`--exclude`/`--tag`/`--exclude-tag`/`--only-failed`/`--shard`/`--repeat`/`--max-failures`/`--max-elapsed-ms`/`--case-max-ms`/`--slowest`/`--list` (`tags_count`)/`--baseline` + `--max-slowdown`/summary + `by_tag`/JUnit XML (`classname`)/`--summary-md`/`--csv`,
-`best_port_frame`/`min_frame_mae` + `worst_frame_psnr_db` + `worst_diff_bbox`/`diff_bbox` + `diff_frames` + `port_black_frames`/`snes_black_frames` + `top_worst_frames` + `p50/p95/p99_frame_mae` + `channel_mae_rgb` + `mean_channel_bias_rgb` + audio RMS/peak/clipping/lag sync diagnostics + `--snes-roi` crop parity + `--snes-scenes` JSON matrix + `--snes-baseline`/`--max-psnr-drop`/`--max-mae-increase`/`--max-audio-corr-drop` regression gating + native `--min-psnr`/`--max-mae`/`--max-p50-mae`/`--max-p95-mae`/`--max-diff-frames`/`--max-channel-err`/`--max-channel-bias`/`--min-worst-psnr`/`--max-worst-mae`/`--min-exact-frac`/`--min-q3-frac`/`--min-audio-corr`/`--min-rms-ratio`/`--max-rms-ratio`/`--max-audio-lag`/`--max-audio-clip` parity gates + offline `--snes-stride` + `--snes-diff-dir`/`--snes-top-diffs` + `--snes-csv` + `--snes-summary-md`, and Python SDK `overlays`/`capture_seconds`/`coalesce_polls`). [prepare.py](tools/prepare.py)
+The development pin `5b9917eb7b68f2aa5e9e9132d5fd53e60f945cdf` matches upstream BootHush `main`
+(including foreground stencils, uploaded waveforms, fast headless `--verify-suite` matchers including `$type`/`$not`/`$any`/`$all`/`$contains_all`/`$hex_mask`/`$hex_u16_be`/`$hex_u16_le`/`$approx`/`$exists`/`$every`/`$some`/`$not_in`/`$not_contains`/`$min_len`/`$max_len`/filters/`--exclude`/`--tag`/`--exclude-tag`/`--only-failed`/`--shard`/`--repeat`/`--max-failures`/`--max-elapsed-ms`/`--case-max-ms`/`--slowest`/`--list` (`tags_count`)/`--baseline` + `--max-slowdown`/summary + `by_tag`/JUnit XML (`classname`)/`--summary-md`/`--csv`,
+`best_port_frame`/`min_frame_mae` + `worst_frame_psnr_db` + `worst_diff_bbox`/`diff_bbox` + `diff_frames` + `port_black_frames`/`snes_black_frames` + `top_worst_frames` + `p50/p95/p99_frame_mae` + `channel_mae_rgb` + `mean_channel_bias_rgb` + temporal `luma_correlation`/`best_luma_lag_frames` + audio RMS/peak/clipping/lag sync diagnostics + `--snes-roi` crop parity + `--snes-scenes` JSON matrix + `--snes-baseline`/`--max-psnr-drop`/`--max-mae-increase`/`--max-audio-corr-drop` regression gating + native `--min-psnr`/`--max-mae`/`--max-p50-mae`/`--max-p95-mae`/`--max-diff-frames`/`--max-channel-err`/`--max-channel-bias`/`--min-luma-corr`/`--max-video-lag`/`--min-worst-psnr`/`--max-worst-mae`/`--min-exact-frac`/`--min-q3-frac`/`--min-audio-corr`/`--min-rms-ratio`/`--max-rms-ratio`/`--max-audio-lag`/`--max-audio-clip` parity gates + offline `--snes-stride` + `--snes-diff-dir`/`--snes-top-diffs` + `--snes-csv` + `--snes-summary-md`, and Python SDK `overlays`/`capture_seconds`/`coalesce_polls`). [prepare.py](tools/prepare.py)
 reads both revisions from [project.lock.json](project.lock.json), prepares
 BootHush and LakeSnes inside the private export and leaves existing checkouts
 untouched. Use `--lakesnes-source` for a local LakeSnes mirror if needed.
@@ -96,8 +96,8 @@ verify and test that closed archive headlessly:
 
 ~~~powershell
 python -B tools/game.py doctor
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.39.bhc'
-python -B tools/game.py pack game --output $cart --build 39 --channel dev
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.40.bhc'
+python -B tools/game.py pack game --output $cart --build 40 --channel dev
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ~~~

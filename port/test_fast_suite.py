@@ -62,6 +62,7 @@ def main():
                 '--warp-idle', '--idle-labels', labels, '--skip-media',
                 '--overlay', f'{RAM}:48:{mode_hex}',
                 '--inspect-bank', f'{RAM}:12:1',
+                '--inspect-bank', 'pce.cd_work_ram_64k:0:2',
             ]
             cases.append({
                 'name': name,
@@ -73,7 +74,7 @@ def main():
                     'devices': {'$type': 'object'},
                     'ticks_completed': {'$type': 'int', '$exists': True, '$between': [1, 50000000], '$approx': [25000000, 25000000]},
                     'warp': {'jumps': {'$type': 'number', '$gte': 1}, 'cycles': {'$gt': 0}},
-                    'inspections': {'$type': 'array', '$len': 1, '$every': {'bytes': {'$type': 'string', '$len': 2, '$min_len': 2, '$max_len': 2}}, '$some': {'bytes': {'$contains': story_hex, '$hex_mask': [0, 255, int(story_hex, 16)]}}},
+                    'inspections': {'$type': 'array', '$len': 2, '$every': {'bytes': {'$type': 'string', '$min_len': 2, '$max_len': 4}}, '$all': [{'$some': {'bytes': {'$contains': story_hex, '$hex_mask': [0, 255, int(story_hex, 16)]}}}, {'$some': {'bytes': {'$hex_u16_be': [0, 0x5044], '$hex_u16_le': [0, 0x4450]}}}]},
                 },
             })
 
@@ -156,7 +157,8 @@ def main():
             snes_diff_dir=diff_dir, snes_top_diffs=3, snes_csv=snes_csv,
             snes_report=snes_rep, snes_summary_md=snes_md,
             min_psnr=25.0, max_mae=6.0, max_p50_mae=5.5, max_p95_mae=10.5, min_worst_psnr=24.0, max_worst_mae=13.0,
-            min_exact_frac=0.40, min_q3_frac=0.95, max_channel_bias=2.0, min_audio_corr=0.995, min_rms_ratio=0.50, max_rms_ratio=0.90,
+            min_exact_frac=0.40, min_q3_frac=0.95, max_channel_bias=2.0, min_luma_corr=0.97, max_video_lag=2,
+            min_audio_corr=0.995, min_rms_ratio=0.50, max_rms_ratio=0.90,
             max_audio_lag=0, max_audio_clip=0, max_diff_frames=3552, max_channel_err=100,
         )
         assert res['status'] == 'guest_time_limit'
@@ -167,6 +169,7 @@ def main():
         au = sdoc['audio']
         corr = au['envelope_correlation']
         assert full_seg['frames_compared'] == 3552 and full_seg['psnr_db'] >= 28.0 and corr >= 0.995, (full_seg, au)
+        assert full_seg.get('luma_correlation', 0) >= 0.99 and full_seg.get('best_luma_lag_frames') == 0, full_seg
         assert full_seg['diff_frames'] > 0 and len(full_seg.get('worst_diff_bbox', [])) == 4, full_seg
         assert au['best_lag_frames'] == 0 and au['port_rms_mean'] > 0 and au['rms_ratio'] > 0, au
         assert au['port_clipped_samples'] == 0 and au['port_peak_sample'] > 0 and au['snes_peak_sample'] > 0, au
@@ -202,7 +205,8 @@ def main():
             snes_ranges=('full:0:0:3552',),
             snes_baseline=snes_rep, max_psnr_drop=0.05, max_mae_increase=0.1, max_audio_corr_drop=0.005,
             min_psnr=25.0, max_mae=6.0, min_worst_psnr=24.0, max_worst_mae=13.0,
-            min_exact_frac=0.40, min_q3_frac=0.95, max_channel_bias=1.0, min_audio_corr=0.995, max_audio_lag=0, max_audio_clip=0,
+            min_exact_frac=0.40, min_q3_frac=0.95, max_channel_bias=1.0, min_luma_corr=0.99, max_video_lag=0,
+            min_audio_corr=0.995, max_audio_lag=0, max_audio_clip=0,
         )
         dt = time.perf_counter() - t0
         sc = s_res['snes_comparison']

@@ -469,6 +469,7 @@ static COLD void draw_menu(void){
             text(4,23,"HP");number(7,23,sb->hp);
             text(13,23,"Off");number(17,23,sb->offense);
             text(21,23,"Def");number(25,23,sb->defense);
+            text(4,24,"L/R Page  R Boss  F Go");
         }else{
             text(4,3,"Teleport");
             text(4,23,"#");number(5,23,idx+1);text(8,23,"/25  L/R Page  F Go");
@@ -964,6 +965,13 @@ static COLD void control_menu(unsigned pressed){
     if(!sub&&(pressed&DUEL)){
         sprite_mode(!original_inks);draw_menu();return;
     }
+    if(sub==2&&(pressed&DUEL)){
+        for(int k=1;k<=BATTLE_COUNT;k++){
+            int nxt=(foe+k)%BATTLE_COUNT;
+            if(SHOP_FOE_SPY[nxt]){foe=nxt;break;}
+        }
+        draw_menu();return;
+    }
     if(!sub&&(pressed&(LEFT|RIGHT))){
         ui_flavor=(ui_flavor+(pressed&RIGHT?1:4))%5;
         apply_ui_flavor();
@@ -1016,51 +1024,69 @@ static COLD void chapter_result(void){
 }
 static COLD void battle_defeat_respawn(void){
     party_full_heal();
-    if(story>=PAST_PREP){location=LAND_LOST_UNDERWORLD;land(6032,272);}
-    else if(story>=MAGICANT_REALM){location=LAND_ONETT;land(6016,4536);}
-    else if(story>=UNDERWORLD_TREK){location=LAND_LOST_UNDERWORLD;land(2600,2808);}
-    else if(story>=LUMINE_TALK){location=LAND_TENDA_VILLAGE;land(152,416);}
-    else if(story>=PINK_CLOUD){location=LAND_DALAAM;land(4560,3592);}
-    else if(story>=DARKNESS_BARF){location=LAND_DEEP_DARKNESS;land(5632,7168);}
-    else if(story>=PYRAMID_BOSS){location=LAND_SCARABA;land(1216,4208);}
-    else if(story>=SEWER_RAT){location=LAND_FOURSIDE;land(3944,4120);}
-    else if(story>=DALAAM_MU){location=LAND_DALAAM;land(4560,3592);}
-    else if(story>=SUMMERS_CAKE){location=LAND_SUMMERS;land(4432,2824);}
-    else if(story>=WINTERS_LAB){location=LAND_WINTERS;land(320,4896);}
-    else if(story>=FOURSIDE_TOPOLLA)land(3040,4040);
-    else if(story>=DESERT_MINE)land(1280,10008);
-    else if(story>=SATURN_VISIT)land(272,7776);
-    else if(story>=THREED_TOWN)land(5536,9008);
-    else if(story>=HAPPY_VILLAGE)land(3752,8144);
-    else if(story>=TWOSON)land(1408,6560);
-    else warp(LAND_BEDROOM);
+    static const struct { u8 st,loc; u16 rx,ry; } resp[]={
+        {PAST_PREP,LAND_LOST_UNDERWORLD,6032,272},
+        {MAGICANT_REALM,LAND_ONETT,6016,4536},
+        {UNDERWORLD_TREK,LAND_LOST_UNDERWORLD,2600,2808},
+        {LUMINE_TALK,LAND_TENDA_VILLAGE,152,416},
+        {PINK_CLOUD,LAND_DALAAM,4560,3592},
+        {DARKNESS_BARF,LAND_DEEP_DARKNESS,5632,7168},
+        {PYRAMID_BOSS,LAND_SCARABA,1216,4208},
+        {SEWER_RAT,LAND_FOURSIDE,3944,4120},
+        {DALAAM_MU,LAND_DALAAM,4560,3592},
+        {SUMMERS_CAKE,LAND_SUMMERS,4432,2824},
+        {WINTERS_LAB,LAND_WINTERS,320,4896},
+        {FOURSIDE_TOPOLLA,255,3040,4040},
+        {DESERT_MINE,255,1280,10008},
+        {SATURN_VISIT,255,272,7776},
+        {THREED_TOWN,255,5536,9008},
+        {HAPPY_VILLAGE,255,3752,8144},
+        {TWOSON,255,1408,6560},
+    };
+    for(unsigned i=0;i<sizeof(resp)/sizeof(resp[0]);i++){
+        if(story>=resp[i].st){
+            if(resp[i].loc!=255)location=resp[i].loc;
+            land(resp[i].rx,resp[i].ry);
+            return;
+        }
+    }
+    warp(LAND_BEDROOM);
 }
 static COLD void draw_chapter_banner(void){
     if(story){
-        box(5,2,22,3);text(7,3,story==KNOCK?"Someone's knocking":
-                                  night_time()?"Onett  /  Night":
-                                  story>=ENDING_HOME?"Onett / Finale":
-                                  story>=PAST_PREP?"Cave of the Past":
-                                  story==MAGICANT_REALM?"Magicant / Eden":
-                                  story>=UNDERWORLD_TREK?"Lost Underworld":
-                                  story>=LUMINE_TALK?"Lumine Hall":
-                                  story>=PINK_CLOUD?"Pink Cloud":
-                                  story>=TENDA_SHYNESS?"Tenda Village":
-                                  story>=DARKNESS_BARF?"Deep Darkness":
-                                  story>=PYRAMID_BOSS?"Scaraba / Pyramid":
-                                  story==SCARABA_SAIL?"Summers / Sea":
-                                  story>=DALAAM_MU?"Dalaam / Sewers":
-                                  story==SUMMERS_CAKE?"Summers":
-                                  story>=WINTERS_LAB?"Winters":
-                                  story==MOONSIDE_ENTER?"Fourside / Moonside":
-                                  story>=FOURSIDE_TOPOLLA?"Fourside":
-                                  story>=DESERT_MINE?"Dusty Dunes Desert":
-                                  story>=SATURN_VISIT?"Saturn Valley":
-                                  story>=THREED_TOWN?"Threed":
-                                  story>=LILLIPUT_CAVE&&story<=MONDO_CLEAR?"Lilliput Steps":
-                                  story>=HAPPY_VILLAGE&&story<=CABIN_KEY?"Happy-Happy":
-                                  story==VALLEY_PATH?"Peaceful Rest":
-                                  story>=TWOSON?"Twoson":"Onett  /  Day");
+        const char *bn="Onett  /  Day";
+        if(story==KNOCK)bn="Someone's knocking";
+        else if(night_time())bn="Onett  /  Night";
+        else{
+            static const struct { u8 lo,hi; const char *name; } banners[]={
+                {ENDING_HOME,255,"Onett / Finale"},
+                {PAST_PREP,255,"Cave of the Past"},
+                {MAGICANT_REALM,MAGICANT_REALM,"Magicant / Eden"},
+                {UNDERWORLD_TREK,255,"Lost Underworld"},
+                {LUMINE_TALK,255,"Lumine Hall"},
+                {PINK_CLOUD,255,"Pink Cloud"},
+                {TENDA_SHYNESS,255,"Tenda Village"},
+                {DARKNESS_BARF,255,"Deep Darkness"},
+                {PYRAMID_BOSS,255,"Scaraba / Pyramid"},
+                {SCARABA_SAIL,SCARABA_SAIL,"Summers / Sea"},
+                {DALAAM_MU,255,"Dalaam / Sewers"},
+                {SUMMERS_CAKE,SUMMERS_CAKE,"Summers"},
+                {WINTERS_LAB,255,"Winters"},
+                {MOONSIDE_ENTER,MOONSIDE_ENTER,"Fourside / Moonside"},
+                {FOURSIDE_TOPOLLA,255,"Fourside"},
+                {DESERT_MINE,255,"Dusty Dunes Desert"},
+                {SATURN_VISIT,255,"Saturn Valley"},
+                {THREED_TOWN,255,"Threed"},
+                {LILLIPUT_CAVE,MONDO_CLEAR,"Lilliput Steps"},
+                {HAPPY_VILLAGE,CABIN_KEY,"Happy-Happy"},
+                {VALLEY_PATH,VALLEY_PATH,"Peaceful Rest"},
+                {TWOSON,255,"Twoson"},
+            };
+            for(unsigned i=0;i<sizeof(banners)/sizeof(banners[0]);i++){
+                if(story>=banners[i].lo&&story<=banners[i].hi){bn=banners[i].name;break;}
+            }
+        }
+        box(5,2,22,3);text(7,3,bn);
         const char *gt=story==TWOSON?twoson_goal_text():sharks_goal_text();
         box(1,23,30,4);text(3,24,gt?gt:goals[story]);text(3,25,has_map?"F Check    R Town Map":"F Check    R Jump ahead");
     }else{
