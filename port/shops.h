@@ -241,11 +241,14 @@ static COLD int apply_item(unsigned id,int from_shop,char *msg,int cap){
     }
     if(it->kind==ITEM_PP){
         int gain=it->power?it->power:10;
+        int add=it->param?it->param:1;
         pp+=gain;if(pp>10)pp=10;
         if(paula_in_party()){paula_pp+=gain;if(paula_pp>paula_maxpp())paula_pp=paula_maxpp();}
         if(poo_in_party()){poo_pp+=gain;if(poo_pp>poo_maxpp())poo_pp=poo_maxpp();}
-        if(goods<99)++goods;
-        str_put(p,end,"PP restored & snack +1!");
+        goods+=add;if(goods>99)goods=99;
+        p=str_put(p,end,"PP restored & snack +");
+        p=str_num(p,end,add);
+        str_put(p,end,"!");
         return 1;
     }
     int add=it->param?it->param:1;
@@ -276,7 +279,12 @@ static COLD void open_present(const CastNPC *n){
     if(n->npc==1418){
         autosave=1;
         p=str_put(p,end,setup_name(0));
-        str_put(p,end," found a Broken machine!");
+        p=str_put(p,end," found a Broken machine!");
+        if(jeff_in_party()){
+            jeff_rockets+=2;if(jeff_rockets>99)jeff_rockets=99;
+            p=str_put(p,end,"\n");p=str_put(p,end,setup_name(2));
+            str_put(p,end," salvaged +2Rk!");
+        }
         say(item_buf);return;
     }
     if(n->npc==1412){
@@ -753,6 +761,7 @@ static COLD void status_draw(void){
     clear();
     box(1,1,30,4);
     text(3,2,"Status");text(11,2,"Cash $");number(17,2,cash);
+    if(teddy_hp){text(23,2,"Ted");number(27,2,teddy_hp);}
     text(3,3,"Bank $");number(9,3,bank_cash);
     int lv0=level();
     if(lv0<20&&(unsigned)xp<xp_table[lv0]){

@@ -458,7 +458,8 @@ static COLD void draw_menu(void){
         if(sub==2){
             const Battle *sb=&BATTLES[foe];
             text(4,3,"Battle #");number(12,3,foe+1);text(15,3,"/55");
-            text(21,3,"$");number(22,3,sb->money);
+            text(20,3,"$");number(21,3,sb->money);
+            if(SHOP_FOE_SPY[foe])text(27,3,"*");
             text(4,21,"EXP");number(8,21,sb->exp);
             if(sb->item){
                 char dbuf[15];

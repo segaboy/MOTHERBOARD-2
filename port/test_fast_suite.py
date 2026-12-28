@@ -73,18 +73,20 @@ def main():
                     'devices': {'$type': 'object'},
                     'ticks_completed': {'$type': 'int', '$exists': True, '$between': [1, 50000000], '$approx': [25000000, 25000000]},
                     'warp': {'jumps': {'$type': 'number', '$gte': 1}, 'cycles': {'$gt': 0}},
-                    'inspections': {'$type': 'array', '$len': 1, '$every': {'bytes': {'$type': 'string', '$len': 2, '$min_len': 2, '$max_len': 2}}, '$some': {'bytes': {'$contains': story_hex}}},
+                    'inspections': {'$type': 'array', '$len': 1, '$every': {'bytes': {'$type': 'string', '$len': 2, '$min_len': 2, '$max_len': 2}}, '$some': {'bytes': {'$contains': story_hex, '$hex_mask': [0, 255, int(story_hex, 16)]}}},
                 },
             })
 
-        # 1. --list enumeration + parallel verify_cases(--repeat 2 determinism) + JUnit XML output
+        # 1. --list enumeration + parallel verify_cases(--repeat 2 determinism) + JUnit XML + CSV output
         listed = bh.verify_cases(cases, list_only=True)
         assert listed['count'] == len(CHAPTERS) and listed['cases'] == [c[0] for c in CHAPTERS], listed
+        assert listed.get('tags_count', {}).get('chapter') == len(CHAPTERS) and listed['tags_count'].get('early') == 5, listed
         full_report = out / 'chapters-report.json'
         junit_xml = out / 'chapters-junit.xml'
         summary_md = out / 'chapters-summary.md'
+        timings_csv = out / 'chapters-timings.csv'
         rep = bh.verify_cases(cases, jobs=4, repeat=2, max_elapsed_ms=30000, case_max_ms=10000, slowest=3,
-                              report=full_report, junit=junit_xml, summary_md=summary_md, timeout=90)
+                              report=full_report, junit=junit_xml, summary_md=summary_md, csv=timings_csv, timeout=90)
         assert rep['status'] == 'passed' and rep['passed'] == len(CHAPTERS) and rep['failed'] == 0, rep
         assert rep.get('case_max_ms') == 10000, rep
         assert rep.get('budget', {}).get('passed') is True and rep['budget']['max_elapsed_ms'] == 30000, rep
@@ -92,7 +94,8 @@ def main():
         by_tag = rep['summary'].get('by_tag', {})
         assert by_tag.get('chapter', {}).get('passed') == len(CHAPTERS) and by_tag.get('early', {}).get('passed') == 5, by_tag
         assert rep.get('repeat') == 2 and all(c.get('deterministic') for c in rep['cases']), rep
-        assert full_report.is_file() and junit_xml.is_file() and summary_md.is_file()
+        assert full_report.is_file() and junit_xml.is_file() and summary_md.is_file() and timings_csv.is_file()
+        assert len(timings_csv.read_text(encoding='utf-8').strip().splitlines()) == 1 + len(CHAPTERS)
         md_txt = summary_md.read_text(encoding='utf-8')
         assert '# BootHush Verification Summary' in md_txt and '| `chapter` | 10 |' in md_txt, md_txt
         tree = ET.fromstring(junit_xml.read_text(encoding='utf-8'))
@@ -152,7 +155,7 @@ def main():
             snes_scenes=scenes_json,
             snes_diff_dir=diff_dir, snes_top_diffs=3, snes_csv=snes_csv,
             snes_report=snes_rep, snes_summary_md=snes_md,
-            min_psnr=25.0, max_mae=6.0, max_p95_mae=10.5, min_worst_psnr=24.0, max_worst_mae=13.0,
+            min_psnr=25.0, max_mae=6.0, max_p50_mae=5.5, max_p95_mae=10.5, min_worst_psnr=24.0, max_worst_mae=13.0,
             min_exact_frac=0.40, min_q3_frac=0.95, max_channel_bias=2.0, min_audio_corr=0.995, min_rms_ratio=0.50, max_rms_ratio=0.90,
             max_audio_lag=0, max_audio_clip=0, max_diff_frames=3552, max_channel_err=100,
         )
@@ -169,6 +172,7 @@ def main():
         assert au['port_clipped_samples'] == 0 and au['port_peak_sample'] > 0 and au['snes_peak_sample'] > 0, au
         assert 'worst_frame_psnr_db' in full_seg and full_seg['worst_frame_psnr_db'] > 10.0, full_seg
         assert 'p50_frame_mae' in full_seg and 'p95_frame_mae' in full_seg and 'p99_frame_mae' in full_seg and len(full_seg['mean_channel_bias_rgb']) == 3 and len(full_seg['channel_mae_rgb']) == 3, full_seg
+        assert 'best_port_frame' in full_seg and 'min_frame_mae' in full_seg and full_seg['min_frame_mae'] <= full_seg['p50_frame_mae'], full_seg
         assert 'port_black_frames' in full_seg and 'snes_black_frames' in full_seg, full_seg
         tw = full_seg['top_worst_frames']
         assert len(tw) == 5 and all(tw[i]['mae'] >= tw[i + 1]['mae'] for i in range(4)), tw
