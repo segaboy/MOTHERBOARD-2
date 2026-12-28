@@ -74,7 +74,7 @@ def main():
                     'devices': {'$type': 'object'},
                     'ticks_completed': {'$type': 'int', '$exists': True, '$between': [1, 50000000], '$approx': [25000000, 25000000]},
                     'warp': {'$all': [{'$has_keys': ['jumps', 'cycles']}, {'jumps': {'$type': 'number', '$gte': 1}, 'cycles': {'$gt': 0}}]},
-                    'inspections': {'$type': 'array', '$len': 2, '$every': {'bytes': {'$type': 'string', '$min_len': 2, '$max_len': 8}}, '$all': [{'$some': {'bytes': {'$contains': story_hex, '$hex_u8': [0, int(story_hex, 16)], '$hex_mask': [0, 255, int(story_hex, 16)]}}}, {'$some': {'bytes': {'$hex_u16_be': [0, 0x5044], '$hex_u16_le': [0, 0x4450], '$hex_u32_be': [0, {'$gte': 0x50440000, '$lt': 0x50450000}], '$hex_ascii': [0, 2, 'PD']}}}]},
+                    'inspections': {'$type': 'array', '$len': 2, '$every': {'bytes': {'$type': 'string', '$min_len': 2, '$max_len': 8}}, '$all': [{'$some': {'bytes': {'$contains': story_hex, '$hex_eq': story_hex.upper(), '$hex_u8': [0, int(story_hex, 16)], '$hex_mask': [0, 255, int(story_hex, 16)]}}}, {'$some': {'bytes': {'$hex_u16_be': [0, 0x5044], '$hex_u16_le': [0, 0x4450], '$hex_u32_be': [0, {'$gte': 0x50440000, '$lt': 0x50450000}], '$hex_ascii': [0, 2, 'PD']}}}]},
                 },
             })
 
@@ -117,6 +117,8 @@ def main():
         sh1 = bh.verify_cases(cases, shard='1/2', jobs=2, timeout=45)
         sh2 = bh.verify_cases(cases, shard='2/2', jobs=2, timeout=45)
         assert sh1['passed'] == 5 and sh2['passed'] == 5 and sh1['shard'] == [1, 2] and sh2['shard'] == [2, 2], (sh1, sh2)
+        shuf = bh.verify_cases(cases, shuffle=42, jobs=4, timeout=45)
+        assert shuf['status'] == 'passed' and shuf['passed'] == len(CHAPTERS) and shuf['shuffle_seed'] == 42, shuf
         brep = bh.verify_cases(cases, jobs=4, baseline=full_report, max_slowdown=10.0, timeout=90)
         assert brep['status'] == 'passed' and brep['passed'] == len(CHAPTERS), brep
         bdiff = brep['baseline']
@@ -159,11 +161,12 @@ def main():
             snes_report=snes_rep, snes_summary_md=snes_md,
             min_psnr=25.0, max_mae=6.0, max_p50_mae=5.5, max_p95_mae=10.5, min_worst_psnr=24.0, max_worst_mae=13.0,
             min_exact_frac=0.40, min_q3_frac=0.95, max_channel_bias=2.0, min_luma_corr=0.97, max_video_lag=2,
-            min_audio_corr=0.995, min_rms_ratio=0.50, max_rms_ratio=0.90,
+            min_audio_corr=0.995, min_rms_ratio=0.50, max_rms_ratio=0.90, max_audio_p95_rms_diff=2500.0,
             max_audio_lag=0, max_audio_clip=0, max_audio_silent_frames=2000, max_diff_frames=3552, max_channel_err=100,
         )
         assert res['status'] == 'guest_time_limit'
-        assert snes_md.is_file() and '# BootHush SNES Parity Report' in snes_md.read_text(encoding='utf-8')
+        snes_md_txt = snes_md.read_text(encoding='utf-8')
+        assert snes_md.is_file() and '# BootHush SNES Parity Report' in snes_md_txt and 'Luma Corr' in snes_md_txt and 'p95_diff' in snes_md_txt, snes_md_txt
         sdoc = json.loads(snes_rep.read_bytes())
         assert sdoc.get('thresholds', {}).get('passed') is True, sdoc.get('thresholds')
         full_seg = sdoc['segments']['full']

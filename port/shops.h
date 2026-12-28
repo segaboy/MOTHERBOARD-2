@@ -666,14 +666,27 @@ static COLD void field_heal_action(void){
         if(who<0){say("Everyone is already healthy.");return;}
         goods--;autosave=1;
         p=str_put(p,end,setup_name(who));
-        str_put(p,end," ate a snack.");
+        p=str_put(p,end," ate a snack.\nHP ");
+        p=str_num(p,end,*hero_hp_ptr(who));
+        p=str_put(p,end,"/");
+        p=str_num(p,end,hero_maxhp(who));
+        str_put(p,end,"!");
         say(item_buf);return;
     }
-    if(pp>=4&&heal_first_hurt(36)>=0){
-        pp-=4;last_service=6;autosave=1;
-        p=str_put(p,end,setup_name(0));
-        str_put(p,end," cast PSI Lifeup!");
-        say(item_buf);return;
+    if(pp>=4){
+        int who=heal_first_hurt(36);
+        if(who>=0){
+            pp-=4;last_service=6;autosave=1;
+            p=str_put(p,end,setup_name(0));
+            p=str_put(p,end," cast PSI Lifeup!\n");
+            p=str_put(p,end,setup_name(who));
+            p=str_put(p,end," HP ");
+            p=str_num(p,end,*hero_hp_ptr(who));
+            p=str_put(p,end,"/");
+            p=str_num(p,end,hero_maxhp(who));
+            str_put(p,end,"!");
+            say(item_buf);return;
+        }
     }
     if(poo_in_party()&&poo_pp>=5&&heal_first_hurt(0)>=0){
         poo_pp-=5;

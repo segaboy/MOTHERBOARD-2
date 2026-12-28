@@ -491,6 +491,8 @@ static COLD void draw_menu(void){
     if(story){const char *gt=story==TWOSON?twoson_goal_text():sharks_goal_text();text(5,3,"Go to objective");text(5,11,"Go home        ");box(1,16,30,4);text(3,17,gt?gt:goals[story]);}
     text(24,2,setup_name(0));text(24,4,"LV");number(27,4,level());text(24,6,"HP");number(27,6,hp);
     text(24,8,"PP");number(27,8,pp);
+    if(skip_timer){text(24,9,"Skp");number(28,9,(skip_timer+29)/30);}
+    else if(teddy_hp){text(24,9,"Ted");number(28,9,teddy_hp);}
     box(1,20,30,7);text(3,21,"Snacks");number(10,21,goods);text(16,21,"Cash $");number(22,21,cash);
     if(poo_in_party()){
         text(3,22,hero_tag(1,2));number(5,22,paula_hp);
