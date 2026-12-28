@@ -14,8 +14,9 @@ the same launcher to continue a saved game.
 
 **Run Sprite-Viewer.cmd to compare 21 sprites.** Both sides use the
 same enlarged tiles. The left shows the SNES palette and the right shows
-the new shading. Press **Left / Right** to change sprites, **F** to change
-the backdrop and **F3** twice to inspect the pixels without scanlines.
+the new shading, along with the live `#N/21  +X new shades` counter. Press
+**Left / Right** to step sprites, **Up / Down** to jump ±5 sprites, **F** to
+change the backdrop and **F3** twice to inspect the pixels without scanlines.
 Sprite-Viewer.cmd and Battle-Viewer.cmd leave your game saves alone.
 
 ## Passing behind people and scenery

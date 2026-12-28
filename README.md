@@ -92,7 +92,7 @@ Stone melodies have their own playback screen and can be replayed from
 ### 6. ROM-backed shops, town services, equipment, presents & all five window flavors
 Walk into Onett's Drugstore, Burger Shop, Bakery, or any of the **54 shopkeepers** across all **66 US cartridge shop inventories** to browse real items with authentic names, prices, and per-hero stat previews. Weapons and armor bought in shops, found in the **177 world presents**, or dropped by enemies equip automatically onto eligible party members and boost real **Offense** and **Defense** in combat across all four heroes.
 
-Every classic *EarthBound* town service is live across the world: **8 town hotels** restore HP and PP for their original nightly rates, **17 telephones** call Dad to save immediately, report exact EXP to next level, and deposit Dad's battle allowance, **21 ATMs** let you withdraw or deposit between your wallet and Dad's bank account, **19 hospital doctors and healers** patch up the party, **6 Hint Shops** offer live contextual guidance, **Tracy** restocks snacks via Escargo Express in daytime, and when your snack bag runs dry, the field menu and battle commands dynamically switch to **PSI Lifeup** (Ness), **PSI Shield** (Paula & Poo), or **Guard / Defense Shower** (Jeff).
+Every classic *EarthBound* town service is live across the world: **13 town hotels, free regional inns and Hot Springs** (from Hotel Onett through Saturn Valley & Tenda Hot Springs, Winters, Tenda Village and Magicant's Dream House) restore HP and PP, **31 telephones** (wall phones, resort desk phones, Dalaam's Talking Rock & Magicant's phone) call Dad to save immediately, report exact EXP to next level, and deposit Dad's battle allowance, **22 ATMs** let you withdraw or deposit between your wallet and Dad's bank account, **19 hospital doctors and healers** patch up the party, **6 Hint Shops** offer live contextual guidance, **Tracy** restocks snacks via Escargo Express in daytime, and when your snack bag runs dry, the field menu and battle commands dynamically switch to **PSI Lifeup** (Ness), **PSI Shield** (Paula & Poo), or **Guard / Defense Shower** (Jeff).
 
 Your chosen EarthBound **window flavor** (**Plain**, **Mint**, **Strawberry**, **Banana**, or **Peanut**) is extracted from the cartridge and carries directly from File Select into every overworld dialogue box, menu, shop, ATM, **Party Status & Equipment screen** (`E → Status` or `E → Keepsakes → E`, showing live Sound Stone `N/8` progress and `PSI <Favorite Thing>`), interactive **55-enemy bestiary** (`E → Battle` with live ROM HP/Off/Def preview), **25-destination Teleport menu**, and battle — or cycle all five live with **Left / Right**. Choosing **Slow** text speed in File Select also streams dialogue live with progressive typewriter pacing (`F` / `Space` finishes a page on demand), and your custom party names carry all the way through presents, field healing, combat, and the final **Chosen Four** credits roll.
 
@@ -163,7 +163,7 @@ The [campaign test](port/test_playthrough.py) drives New Game through all 83 sto
   <img src="docs/assets/snes-parity-and-tests.gif" width="760" alt="BootHush parallel headless verification suite (--repeat 2 determinism, 55/55 encounters, 8/8 town hotels) and 3,552-frame SNES video/audio parity curve">
 </p>
 
-BootHush Desktop recognizes [game.json](game.json) and [project.lock.json](project.lock.json). This development build uses BootHush commit `34d00d33e6c5cad40295688a9ab9f109d0a40f0d` (with foreground masks, uploaded waveforms, fast headless `--verify-suite` matchers/filters/`--repeat` determinism/JUnit XML, `worst_frame_psnr_db` + `--snes-diff-dir` BMPs + `--snes-csv` frame metrics, and Python SDK overlays/capture). Use the matching checkout for the executable, board library and SDK. The v18 machine lock is unchanged.
+BootHush Desktop recognizes [game.json](game.json) and [project.lock.json](project.lock.json). This development build uses BootHush commit `dad1db3e44ff425a8d872197d0d7cf1834616d76` (with foreground masks, uploaded waveforms, fast headless `--verify-suite` matchers/filters/`--exclude`/`--repeat`/timing summary/JUnit XML, `worst_frame_psnr_db` + `p95/p99_frame_mae` + `mean_channel_bias_rgb` + `--snes-diff-dir` + `--snes-csv`, and Python SDK overlays/capture). Use the matching checkout for the executable, board library and SDK. The v18 machine lock is unchanged.
 
 From the game checkout with the [build environment](BUILD.md) configured, check the pins and build a private cartridge under a fresh output directory.
 
@@ -171,8 +171,8 @@ From the game checkout with the [build environment](BUILD.md) configured, check 
 python -B "$env:BOOTHUSH_SDK/project.py" check .
 python -B tools/game.py doctor
 $run = Join-Path $env:BOOTHUSH_BUILDS "org.segaboy.motherboard-2/$([guid]::NewGuid())"
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.24.bhc'
-python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements" --out-dir $run --output $cart --channel dev --build 24
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.25.bhc'
+python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements" --out-dir $run --output $cart --channel dev --build 25
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ```

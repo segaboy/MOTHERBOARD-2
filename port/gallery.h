@@ -49,6 +49,13 @@ static COLD void gallery_draw(int index,int paper){
         number(col+(n<10?4:3),23,n);
         text(col+6,23,"colors");
     }
+    char meta[28];char *mp=meta,*mend=meta+sizeof(meta)-1;*mp=0;
+    mp=str_put(mp,mend,"#");mp=str_num(mp,mend,index+1);
+    mp=str_put(mp,mend,"/");mp=str_num(mp,mend,GALLERY_SIZE);
+    mp=str_put(mp,mend,"  +");mp=str_num(mp,mend,g->mixed>g->source?g->mixed-g->source:0);
+    str_put(mp,mend," new shades");
+    int mlen=0;while(meta[mlen])mlen++;
+    gallery_label((32-mlen)/2,24,0,meta);
     gallery_label(1,26,1,"< > Browse");
     number(15,26,g->zoom);text(16,26,"x");
     gallery_label(21,26,0,"F Backdrop");
@@ -68,10 +75,12 @@ static COLD void sprite_gallery(void){
     unsigned last=BTN(3);
     for(;;){
         unsigned keys=read_buttons(),edge=keys&~prev;prev=keys;
-        if(edge&(LEFT|RIGHT|OK)){
+        if(edge&(LEFT|RIGHT|UP|DOWN|OK)){
             scene_change();
             if(edge&LEFT)index=index?index-1:GALLERY_SIZE-1;
             else if(edge&RIGHT)index=index+1==GALLERY_SIZE?0:index+1;
+            else if(edge&UP)index=(index+GALLERY_SIZE-5)%GALLERY_SIZE;
+            else if(edge&DOWN)index=(index+5)%GALLERY_SIZE;
             else paper=paper==2?0:paper+1;
             gallery_draw(index,paper);
             scene_reveal();

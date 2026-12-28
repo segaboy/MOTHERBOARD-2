@@ -42,9 +42,9 @@ building. Keep the original ROM outside the checkout and leave it read-only.
 
 ### Build the emulator and verify the board
 
-The development pin `34d00d33e6c5cad40295688a9ab9f109d0a40f0d` matches upstream BootHush `main`
-(including foreground stencils, uploaded waveforms, fast headless `--verify-suite` matchers/filters/`--repeat` determinism/JUnit XML,
-`worst_frame_psnr_db` + `--snes-diff-dir` BMPs + `--snes-csv` metrics, and Python SDK `overlays`/`capture_seconds`/`coalesce_polls`). [prepare.py](tools/prepare.py)
+The development pin `dad1db3e44ff425a8d872197d0d7cf1834616d76` matches upstream BootHush `main`
+(including foreground stencils, uploaded waveforms, fast headless `--verify-suite` matchers/filters/`--exclude`/`--repeat`/summary/JUnit XML,
+`worst_frame_psnr_db` + `p95/p99_frame_mae` + `mean_channel_bias_rgb` + `--snes-diff-dir` + `--snes-csv`, and Python SDK `overlays`/`capture_seconds`/`coalesce_polls`). [prepare.py](tools/prepare.py)
 reads both revisions from [project.lock.json](project.lock.json), prepares
 BootHush and LakeSnes inside the private export and leaves existing checkouts
 untouched. Use `--lakesnes-source` for a local LakeSnes mirror if needed.
@@ -96,8 +96,8 @@ verify and test that closed archive headlessly:
 
 ~~~powershell
 python -B tools/game.py doctor
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.24.bhc'
-python -B tools/game.py pack game --output $cart --build 24 --channel dev
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.25.bhc'
+python -B tools/game.py pack game --output $cart --build 25 --channel dev
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ~~~

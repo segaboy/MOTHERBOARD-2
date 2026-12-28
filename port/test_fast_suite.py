@@ -88,11 +88,13 @@ def main():
         print(f"PASS 1/3 - Parallel verify_cases ({rep['passed']}/{len(CHAPTERS)} chapters x2 determinism + JUnit XML) "
               f"in {rep['elapsed_ms']:.1f} ms.", flush=True)
 
-        # 2. Selective --filter re-run
+        # 2. Selective --filter and --exclude re-runs + summary telemetry
         filt_report = out / 'filtered-finale.json'
-        frep = bh.verify_cases(cases, filter='finale', report=filt_report, timeout=30)
-        assert frep['passed'] == 1 and frep['filter'] == 'finale', frep
-        print(f"PASS 2/3 - Filtered verify_cases (--filter finale) passed in {frep['elapsed_ms']:.1f} ms.", flush=True)
+        frep = bh.verify_cases(cases, filter='finale', exclude='arcade', report=filt_report, timeout=30)
+        assert frep['passed'] == 1 and frep['filter'] == 'finale' and frep['exclude'] == 'arcade', frep
+        assert frep['summary']['slowest_case'] == 'finale-magicant' and frep['summary']['speedup'] > 0, frep['summary']
+        print(f"PASS 2/3 - Filtered/excluded verify_cases (--filter finale --exclude arcade) passed in "
+              f"{frep['elapsed_ms']:.1f} ms (10-ch speedup {rep['summary']['speedup']:.2f}x).", flush=True)
 
         # 3. Opening SNES parity via pure BootHush.run() with --snes-diff-dir 768x224 worst-frame BMPs + --snes-csv
         diff_dir = out / 'snes-diffs'
@@ -113,6 +115,7 @@ def main():
         corr = sdoc['audio']['envelope_correlation']
         assert full_seg['frames_compared'] == 3552 and full_seg['psnr_db'] >= 28.0 and corr >= 0.995, (full_seg, corr)
         assert 'worst_frame_psnr_db' in full_seg and full_seg['worst_frame_psnr_db'] > 10.0, full_seg
+        assert 'p95_frame_mae' in full_seg and 'p99_frame_mae' in full_seg and len(full_seg['mean_channel_bias_rgb']) == 3, full_seg
         csv_lines = snes_csv.read_text(encoding='utf-8').strip().splitlines()
         assert len(csv_lines) == 1 + 110 + 350 + 3552, len(csv_lines)
         for seg_name in ('nintendo', 'title', 'full'):
@@ -120,8 +123,10 @@ def main():
             assert bmp.is_file(), bmp
             raw = bmp.read_bytes()
             assert raw[:2] == b'BM' and struct.unpack_from('<II', raw, 18) == (768, 224), bmp
+        bias = [round(v, 2) for v in full_seg['mean_channel_bias_rgb']]
         print(f"PASS 3/3 - Pure SDK SNES parity + 3x 768x224 diff BMPs + {len(csv_lines) - 1}-row CSV verified "
-              f"(PSNR {full_seg['psnr_db']:.2f} dB, worst {full_seg['worst_frame_psnr_db']:.2f} dB, audio corr {corr:.4f}).", flush=True)
+              f"(PSNR {full_seg['psnr_db']:.2f} dB, worst {full_seg['worst_frame_psnr_db']:.2f} dB, "
+              f"p95 MAE {full_seg['p95_frame_mae']:.2f}, RGB bias {bias}, audio corr {corr:.4f}).", flush=True)
 
 
 if __name__ == '__main__':

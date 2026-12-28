@@ -274,12 +274,16 @@ def _extract_shops_and_hotels(rom):
                 continue
         txt = dialogue._read(rom, words, p.text, p.argument)
         low = txt.lower()
-        if p.kind == 3 and 'atm' in low:
+        if p.kind == 3 and (p.sprite == 259 or 'atm' in low):
             atms.append(nid)
+            continue
+        if p.kind == 3 and nid in (742, 1267):
+            # Saturn Valley Hot Springs (742) & Tenda/Underworld Hot Springs (1267).
+            hotels.append((nid, 0))
             continue
         if p.kind != 1:
             continue
-        if p.sprite == 215:
+        if p.sprite in (215, 216) or 'picked up the receiver' in low or nid == 1091:
             phones.append(nid)
             continue
         if p.sprite == 139 and ('examine' in low or 'heal' in low or 'hospital' in low or '$' in txt):
@@ -301,12 +305,16 @@ def _extract_shops_and_hotels(rom):
             # Exclude NPCs who merely mention a hotel rule (e.g. students/townsfolk)
             if 'would you like' in low or 'do you want' in low or 'rooms range' in low:
                 hotels.append((nid, price))
+        elif nid in (625, 1251, 1318):
+            # Authentic free regional inns & rest houses: Winters tent (625),
+            # Tenda Village underground inn (1251) and Magicant dream house (1318).
+            hotels.append((nid, 0))
 
     stocks = [list(rom[0x1576B9 + s * 7:0x1576B9 + (s + 1) * 7]) for s in range(SHOP_COUNT)]
     assert len(shop_npcs) >= 50, len(shop_npcs)
-    assert len(hotels) >= 7, hotels
-    assert len(phones) >= 16, phones
-    assert len(atms) >= 20, atms
+    assert len(hotels) >= 13, hotels
+    assert len(phones) >= 31, phones
+    assert len(atms) >= 22, atms
     assert len(medics) >= 18, medics
     assert len(hints) >= 6, hints
     return stocks, shop_npcs, hotels, phones, atms, medics, hints
