@@ -24,7 +24,7 @@ static COLD void viewer_title(void){
         text(4,21,"Left / Right   Scene");
         text(4,22,"Down   Jump +8 scenes");
         text(4,23,"F   Toggle enemies");
-        text(4,24,"R   Compare motion");
+        text(4,24,"R Motion    Spc Flavor");
         text(4,25,"E   Hide controls");
     }
 }
@@ -43,6 +43,9 @@ static COLD void viewer_tick(unsigned edge){
         if(show_actor)fight_sprites();else no_sprites();
     }else if(edge&DUEL){
         stock^=1;
+        viewer_title();
+    }else if(edge&BACK){
+        ui_flavor=(ui_flavor+1)%5;apply_ui_flavor();
         viewer_title();
     }else if(edge&MENU_KEY){
         help^=1;

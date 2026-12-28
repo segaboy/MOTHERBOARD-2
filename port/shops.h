@@ -8,14 +8,14 @@
 #include "shops_data.h"
 
 enum { HOTEL_ASK=290, MEDIC_ASK=291, HINT_ASK=292 };
-static u8 eq_weapon[4], eq_armor[4], atm_sel, last_service, text_speed, last_smash, paula_shield;
+static u8 eq_weapon[4], eq_armor[4], atm_sel, last_service, text_speed, last_smash, paula_shield, teddy_hp;
 static int shop_cur_id, shop_cur_sell, shop_sel;
 static u16 service_price, bank_cash, bank_wins;
 static char shop_msg[40], item_buf[160], battle_msg_buf[36];
 
 static COLD void shops_reset(void){
     for(int i=0;i<4;i++){eq_weapon[i]=0;eq_armor[i]=0;}
-    bank_cash=0;bank_wins=0;last_service=0;last_smash=0;
+    bank_cash=0;bank_wins=0;last_service=0;last_smash=0;teddy_hp=0;
     int sf=B(0x5f0123);
     ui_flavor=sf<5?sf:0;
     u8 spd=B(0x5f0121);
@@ -29,6 +29,7 @@ static COLD void shops_load(void){
     }
     bank_cash=SAVE[29]<=65000u?SAVE[29]:0;
     bank_wins=SAVE[30];
+    teddy_hp=B(0x5f0039);
     last_service=0;last_smash=0;
     if(!su_names_active&&B(0x5f00f0)>=32&&B(0x5f00f0)<=127){
         for(int w=0;w<7;w++){
@@ -57,6 +58,7 @@ static COLD void shops_save(void){
     }
     if(INFO(49))B(0x5f0123)=ui_flavor;
     else if(ui_flavor||B(0x5f0038))B(0x5f0038)=ui_flavor+1;
+    if(teddy_hp||B(0x5f0039))B(0x5f0039)=teddy_hp;
     if(bank_cash||SAVE[29])SAVE[29]=bank_cash;
     if(bank_wins||SAVE[30])SAVE[30]=bank_wins;
 }
@@ -251,6 +253,12 @@ static COLD int apply_item(unsigned id,int from_shop,char *msg,int cap){
     goods+=add;if(goods>99)goods=99;
     if(it->kind==ITEM_CURE){
         if(hp<maxhp()){hp+=it->power;if(hp>maxhp())hp=maxhp();}
+        if(id==2||id==3){
+            u8 bhp=id==3?200:80;
+            if(teddy_hp<bhp)teddy_hp=bhp;
+            p=str_put(p,end,"Bear guards! ");p=str_num(p,end,teddy_hp);str_put(p,end," HP!");
+            return 1;
+        }
         p=str_put(p,end,"Refreshed & snack +");
         p=str_num(p,end,add);
         str_put(p,end,"!");
@@ -376,7 +384,9 @@ static COLD void shop_draw(void){
         }else if(it->kind==ITEM_PP){
             p=str_put(p,end,"Restores ");p=str_num(p,end,it->power);str_put(p,end," PP + Snack");
         }else if(it->kind==ITEM_CURE){
-            p=str_put(p,end,"Heals ");p=str_num(p,end,it->power);p=str_put(p,end," HP (+");p=str_num(p,end,it->param?it->param:1);str_put(p,end," Snk)");
+            if(id==2||id==3){p=str_put(p,end,"Guard ");p=str_num(p,end,id==3?200:80);}
+            else{p=str_put(p,end,"Heals ");p=str_num(p,end,it->power);}
+            p=str_put(p,end," HP (+");p=str_num(p,end,it->param?it->param:1);str_put(p,end," Snk)");
         }else{
             p=str_put(p,end,"Supply (+");p=str_num(p,end,it->param?it->param:1);str_put(p,end," Snack)");
         }

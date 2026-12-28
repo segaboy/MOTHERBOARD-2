@@ -68,7 +68,7 @@ def main():
                 'tags': tags,
                 'argv': argv,
                 'expect': {
-                    'status': {'$type': 'string', '$in': ['guest_time_limit', 'completed'], '$not_in': ['error', 'timeout'], '$not': 'error', '$any': ['completed', {'$prefix': 'guest_'}], '$all': [{'$prefix': 'guest_'}, {'$suffix': '_limit'}], '$prefix': 'guest_', '$suffix': '_limit', '$not_contains': 'error'},
+                    'status': {'$type': 'string', '$in': ['guest_time_limit', 'completed'], '$not_in': ['error', 'timeout'], '$not': 'error', '$any': ['completed', {'$prefix': 'guest_'}], '$all': [{'$prefix': 'guest_'}, {'$suffix': '_limit'}], '$contains_all': ['guest', 'time', 'limit'], '$prefix': 'guest_', '$suffix': '_limit', '$not_contains': 'error'},
                     'error': {'$exists': False},
                     'devices': {'$type': 'object'},
                     'ticks_completed': {'$type': 'int', '$exists': True, '$between': [1, 50000000], '$approx': [25000000, 25000000]},
@@ -83,9 +83,10 @@ def main():
         full_report = out / 'chapters-report.json'
         junit_xml = out / 'chapters-junit.xml'
         summary_md = out / 'chapters-summary.md'
-        rep = bh.verify_cases(cases, jobs=4, repeat=2, max_elapsed_ms=30000, slowest=3,
+        rep = bh.verify_cases(cases, jobs=4, repeat=2, max_elapsed_ms=30000, case_max_ms=10000, slowest=3,
                               report=full_report, junit=junit_xml, summary_md=summary_md, timeout=90)
         assert rep['status'] == 'passed' and rep['passed'] == len(CHAPTERS) and rep['failed'] == 0, rep
+        assert rep.get('case_max_ms') == 10000, rep
         assert rep.get('budget', {}).get('passed') is True and rep['budget']['max_elapsed_ms'] == 30000, rep
         assert len(rep['summary'].get('slowest_cases', [])) == 3, rep['summary']
         by_tag = rep['summary'].get('by_tag', {})
@@ -152,7 +153,7 @@ def main():
             snes_diff_dir=diff_dir, snes_top_diffs=3, snes_csv=snes_csv,
             snes_report=snes_rep, snes_summary_md=snes_md,
             min_psnr=25.0, max_mae=6.0, max_p95_mae=10.5, min_worst_psnr=24.0, max_worst_mae=13.0,
-            min_exact_frac=0.40, min_q3_frac=0.95, min_audio_corr=0.995, min_rms_ratio=0.50, max_rms_ratio=0.90,
+            min_exact_frac=0.40, min_q3_frac=0.95, max_channel_bias=2.0, min_audio_corr=0.995, min_rms_ratio=0.50, max_rms_ratio=0.90,
             max_audio_lag=0, max_audio_clip=0, max_diff_frames=3552, max_channel_err=100,
         )
         assert res['status'] == 'guest_time_limit'
@@ -195,9 +196,9 @@ def main():
             video_fps=60, capture_seconds=60,
             compare_snes=trace, snes_stride=6, snes_audio=True,
             snes_ranges=('full:0:0:3552',),
-            snes_baseline=snes_rep, max_psnr_drop=0.05,
+            snes_baseline=snes_rep, max_psnr_drop=0.05, max_mae_increase=0.1, max_audio_corr_drop=0.005,
             min_psnr=25.0, max_mae=6.0, min_worst_psnr=24.0, max_worst_mae=13.0,
-            min_exact_frac=0.40, min_q3_frac=0.95, min_audio_corr=0.995, max_audio_lag=0, max_audio_clip=0,
+            min_exact_frac=0.40, min_q3_frac=0.95, max_channel_bias=1.0, min_audio_corr=0.995, max_audio_lag=0, max_audio_clip=0,
         )
         dt = time.perf_counter() - t0
         sc = s_res['snes_comparison']

@@ -531,6 +531,7 @@ static COLD void battle_ui(const char *msg,int dealt,int took){
     text(3,4,msg);
     if(dealt>=0){text(3,6,"Hit");number(7,6,dealt);text(14,6,"Taken");number(20,6,took);}
     if(paula_shield)text(25,6,"[SHD]");
+    else if(teddy_hp)text(25,6,"[TED]");
     box(1,19,30,8);
     int honey=(foe==28&&(threed_flags&TF_HONEY)&&!belch_honey);
     int cmd_row=22;
@@ -916,6 +917,14 @@ static COLD void turn(void){
     if(foe>=19)loss=(loss+1)/2;
     if(foe==53&&(finale_flags&FN_FLYING))loss=(loss+2)/3;
     if(paula_shield){loss=(loss+1)>>1;paula_shield=0;INFO(65)=1;}
+    if(teddy_hp&&loss&&foe!=54){
+        if(teddy_hp>loss){
+            teddy_hp-=loss;autosave=1;
+            battle_ui("Teddy bear blocked the hit!",dmg,0);return;
+        }
+        teddy_hp=0;autosave=1;
+        battle_ui("Teddy bear was torn apart!",dmg,0);return;
+    }
     if(plain_msg)msg=loss?enemy_attack_msg(foe):"Dodged the enemy's strike!";
     int *hp_target=hero_hp_ptr(who);
     *hp_target-=loss;if(*hp_target<0)*hp_target=0;meter_target_at(who,*hp_target);

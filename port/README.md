@@ -54,7 +54,7 @@ an existing Town Map save.
 
 ## Compare the battle motion
 
-- **Battle-Viewer.cmd** starts with Starman Junior, displays live ROM stats (`#N/55 HP / O / D`) on the header bar, and runs the same background code as combat. **Left / Right** cycle fifty-five encounters (through Ness's Nightmare and Giygas!), **Down** jumps +8 scenes at a time, and **F** adds or removes the enemies.
+- **Battle-Viewer.cmd** starts with Starman Junior, displays live ROM stats (`#N/55 HP / O / D`) on the header bar, and runs the same background code as combat. **Left / Right** cycle fifty-five encounters (through Ness's Nightmare and Giygas!), **Down** jumps +8 scenes at a time, **F** adds or removes the enemies, and **Space** cycles all 5 EarthBound window flavors live.
 - **R** compares Enhanced and Original in combat or the viewer. Try **Starman** to see the contrast between smooth and stepped colors. Each cycle lasts 112 ticks. **Starman Junior** and **Kraken** also show the difference between simultaneous and alternating distortion updates.
 - **E** shows or hides help in the viewer. In a fight, **E** hides the command windows until the next button press.
 - The scroll and palette clocks keep running when you switch. Uniform stretches, including the solid field in **Skelpion**, can look still while the wave continues.

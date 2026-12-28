@@ -61,6 +61,12 @@ def _mach_pizza_ov():
     return _named(seed_save(6528, 7780, 0, hp=20, goods=1, cash=300, xp=20000, flavor_ov=3)).hex()
 
 
+def _teddy_ov():
+    b = _named(seed_save(1648, 1392, 4, hp=135, goods=2, xp=20000, flavor_ov=2))
+    b[0x39] = 200  # Super plush bear bodyguard (200 HP)
+    return b.hex()
+
+
 def _tactics_ov():
     b = _named(seed_save(1648, 1392, 4, hp=180, pp=10, xp=24000, flavor_ov=2))
     b[0xE8] = 0x40; b[0xE9] = 120; b[0xEA] = 45
@@ -138,6 +144,17 @@ SHOTS = [
             (700, OK),       # Open Twoson Mach Pizza counter
             (1800, DOWN),    # Highlight Large pizza ($238 -> Heals 240 HP (+3 Snk))
             (3100, OK),      # Buy Large pizza -> Refreshed & snack +3!
+        ],
+    ),
+    (
+        'teddy_bear_bodyguard',
+        4800,
+        _teddy_ov(),
+        0,
+        [
+            (600, MENU), (900, DOWN), (1200, OK),
+            (1500, UP), (1750, UP), (2000, UP), (2250, OK),  # Carbon Dog / high-tier foe
+            (3200, OK),      # Hero Bashes -> Teddy bear blocked the hit! [TED] Taken 0!
         ],
     ),
 ]
