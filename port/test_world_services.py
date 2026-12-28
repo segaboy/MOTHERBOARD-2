@@ -18,7 +18,7 @@ from test_shops_and_flavors import (
 )
 from verify import controls, replay
 
-# All 13 live DAY_FLAGS hotels, free rest houses & hot springs across EarthBound!
+# All 14 live DAY_FLAGS hotels, free rest houses & hot springs across EarthBound!
 # (name, x, y, expected_price)
 WORLD_HOTELS = [
     ('onett-hotel',       8024, 1492, 35),
@@ -34,6 +34,7 @@ WORLD_HOTELS = [
     ('tenda-hotspring',    304,  180, 0),
     ('scaraba-hotel',     6552, 5852, 75),
     ('magicant-dream',    7544, 8028, 0),
+    ('magicant-mom-rest', 6312, 4436, 0),
 ]
 
 # All 6 EarthBound Hint Shops (Onett -> Scaraba)
@@ -69,13 +70,15 @@ WORLD_PHONES = [
     ('dalaam-talking-rock',      6936, 8332, 0),
 ]
 
-# Key regional ROM shops across towns (Onett, Twoson, Happy-Happy, Threed)
+# Key regional ROM shops across towns (Onett -> Happy-Happy Stand -> Threed -> Magicant)
 WORLD_SHOPS = [
-    ('onett-drugstore', 7872, 1500),
-    ('twoson-dept',     6568, 7308),
-    ('burglin-bakery',  1480, 6972),
-    ('happy-happy',     7104, 1756),
-    ('threed-shop',     8128, 9692),
+    ('onett-drugstore',   7872, 1500),
+    ('twoson-dept',       6568, 7308),
+    ('burglin-bakery',    1480, 6972),
+    ('happy-happy',       7104, 1756),
+    ('happy-happy-stand', 3984, 7756),
+    ('threed-shop',       8128, 9692),
+    ('magicant-shop',     7568, 7772),
 ]
 
 
@@ -148,7 +151,7 @@ def main():
                     ],
                 },
             })
-        hrep = bh.verify_cases(hotel_cases, jobs=4, report=out / 'all-13-hotels.json', timeout=90)
+        hrep = bh.verify_cases(hotel_cases, jobs=4, report=out / 'all-14-hotels.json', timeout=90)
         assert hrep['status'] == 'passed' and hrep['passed'] == len(WORLD_HOTELS) and hrep['failed'] == 0, hrep
         print(f"PASS 2/5 - All {len(WORLD_HOTELS)}/{len(WORLD_HOTELS)} EarthBound inns & rest houses (Onett -> Magicant) "
               f"verified in {hrep['elapsed_ms']:.1f} ms.", flush=True)
@@ -180,7 +183,7 @@ def main():
             })
         srep = bh.verify_cases(shop_cases, jobs=4, report=out / 'regional-shops.json', timeout=90)
         assert srep['status'] == 'passed' and srep['passed'] == len(WORLD_SHOPS) and srep['failed'] == 0, srep
-        print(f"PASS 3/5 - {len(WORLD_SHOPS)}/{len(WORLD_SHOPS)} regional ROM shops across Onett/Twoson/Happy-Happy/Threed "
+        print(f"PASS 3/5 - {len(WORLD_SHOPS)}/{len(WORLD_SHOPS)} regional ROM shops across Onett -> Magicant "
               f"verified in {srep['elapsed_ms']:.1f} ms.", flush=True)
 
         # 4. Newly captured regional payphones/desk phones (sprite 216 + Dalaam Talking Rock) & Scaraba Hotel ATM!

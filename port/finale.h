@@ -83,6 +83,11 @@ static COLD char *str_put(char *dst,char *end,const char *s);
 static COLD int finale_talk(int n){
     if(story<MAGICANT_REALM)return 0;
     if(n==1322){say(finale_str(FT_MAGICANT_HI));return 1;}
+    if(n==1335){
+        party_full_heal();autosave=1;
+        say("Hey me! I found my cap that\nyou lost! Courage fills\nyour heart! HP & PP full!");
+        return 1;
+    }
     if(n>=1313&&n<=1317){
         finale_flags|=FN_FLYING;autosave=1;
         say(finale_str(FT_FLYING_MAN));return 1;

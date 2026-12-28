@@ -622,7 +622,7 @@ static void meter_update(void){
     mode=RESULT;erase_battle_ui();box(1,1,30,6);
     text(3,3,jeff_in_party()&&paula_in_party()?"The whole party fell.":
              jeff_in_party()?"Ness and Jeff fell.":
-             paula_in_party()?"Ness and Paula fell.":"Ness lost consciousness.");
+             paula_in_party()?"Ness and Paula fell.":battle_fmt_act(0," lost consciousness."));
     text(3,5,boss==3?"Retry this round.":"Try again at home.");
 }
 static COLD void battle_win(const Battle *b){

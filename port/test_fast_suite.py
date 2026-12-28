@@ -88,15 +88,19 @@ def main():
         print(f"PASS 1/3 - Parallel verify_cases ({rep['passed']}/{len(CHAPTERS)} chapters x2 determinism + JUnit XML) "
               f"in {rep['elapsed_ms']:.1f} ms.", flush=True)
 
-        # 2. Selective --filter and --exclude re-runs + summary telemetry
+        # 2. Selective --filter/--exclude re-runs + --baseline regression diffing!
         filt_report = out / 'filtered-finale.json'
         frep = bh.verify_cases(cases, filter='finale', exclude='arcade', report=filt_report, timeout=30)
         assert frep['passed'] == 1 and frep['filter'] == 'finale' and frep['exclude'] == 'arcade', frep
         assert frep['summary']['slowest_case'] == 'finale-magicant' and frep['summary']['speedup'] > 0, frep['summary']
-        print(f"PASS 2/3 - Filtered/excluded verify_cases (--filter finale --exclude arcade) passed in "
-              f"{frep['elapsed_ms']:.1f} ms (10-ch speedup {rep['summary']['speedup']:.2f}x).", flush=True)
+        brep = bh.verify_cases(cases, jobs=4, baseline=full_report, timeout=90)
+        assert brep['status'] == 'passed' and brep['passed'] == len(CHAPTERS), brep
+        bdiff = brep['baseline']
+        assert bdiff['regressions'] == [] and bdiff['fixed'] == [] and bdiff['added'] == [] and bdiff['removed'] == [], bdiff
+        print(f"PASS 2/3 - Filtered/excluded verify_cases + --baseline diff (0 regressions, "
+              f"10-ch speedup {rep['summary']['speedup']:.2f}x) passed in {frep['elapsed_ms']:.1f} ms.", flush=True)
 
-        # 3. Opening SNES parity via pure BootHush.run() with --snes-diff-dir 768x224 worst-frame BMPs + --snes-csv
+        # 3. Opening SNES parity via pure BootHush.run() with --snes-diff-dir, --snes-csv & --max-audio-lag 0!
         diff_dir = out / 'snes-diffs'
         snes_rep = out / 'opening-snes.json'
         snes_csv = out / 'opening-snes.csv'
@@ -108,14 +112,16 @@ def main():
             compare_snes=trace, snes_audio=True,
             snes_ranges=('nintendo:60:60:110', 'title:2700:2700:350', 'full:0:0:3552'),
             snes_diff_dir=diff_dir, snes_csv=snes_csv, snes_report=snes_rep,
-            min_psnr=25.0, max_mae=6.0, min_audio_corr=0.995,
+            min_psnr=25.0, max_mae=6.0, min_audio_corr=0.995, max_audio_lag=0,
         )
         assert res['status'] == 'guest_time_limit'
         sdoc = json.loads(snes_rep.read_bytes())
         assert sdoc.get('thresholds', {}).get('passed') is True, sdoc.get('thresholds')
         full_seg = sdoc['segments']['full']
-        corr = sdoc['audio']['envelope_correlation']
-        assert full_seg['frames_compared'] == 3552 and full_seg['psnr_db'] >= 28.0 and corr >= 0.995, (full_seg, corr)
+        au = sdoc['audio']
+        corr = au['envelope_correlation']
+        assert full_seg['frames_compared'] == 3552 and full_seg['psnr_db'] >= 28.0 and corr >= 0.995, (full_seg, au)
+        assert au['best_lag_frames'] == 0 and au['port_rms_mean'] > 0 and au['rms_ratio'] > 0, au
         assert 'worst_frame_psnr_db' in full_seg and full_seg['worst_frame_psnr_db'] > 10.0, full_seg
         assert 'p95_frame_mae' in full_seg and 'p99_frame_mae' in full_seg and len(full_seg['mean_channel_bias_rgb']) == 3, full_seg
         csv_lines = snes_csv.read_text(encoding='utf-8').strip().splitlines()
@@ -128,7 +134,8 @@ def main():
         bias = [round(v, 2) for v in full_seg['mean_channel_bias_rgb']]
         print(f"PASS 3/3 - Pure SDK SNES parity + 3x 768x224 diff BMPs + {len(csv_lines) - 1}-row CSV verified "
               f"(PSNR {full_seg['psnr_db']:.2f} dB, worst {full_seg['worst_frame_psnr_db']:.2f} dB, "
-              f"p95 MAE {full_seg['p95_frame_mae']:.2f}, RGB bias {bias}, audio corr {corr:.4f}).", flush=True)
+              f"p95 MAE {full_seg['p95_frame_mae']:.2f}, RGB bias {bias}, "
+              f"audio corr {corr:.4f}, lag {au['best_lag_frames']}f, rms_ratio {au['rms_ratio']:.3f}).", flush=True)
 
 
 if __name__ == '__main__':

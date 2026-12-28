@@ -228,25 +228,38 @@ def _extract_shops_and_hotels(rom):
                 continue
         pc += 1
 
-    def find_stub(addr, depth=0):
+    def find_stub(addr, depth=0, seen_addr=None):
+        if seen_addr is None:
+            seen_addr = set()
         if addr in stub_to_shop:
             return stub_to_shop[addr]
-        if depth > 3 or not (0xC50000 <= addr < 0xF00000):
+        if addr in seen_addr or depth > 4 or not (0xC50000 <= addr < 0xF00000):
             return None
+        seen_addr.add(addr)
         off = addr - 0xC00000
-        for i in range(64):
-            if off + i >= len(rom):
-                break
-            op = rom[off + i]
-            if op in (0x08, 0x0A) and off + i + 5 <= len(rom):
-                dest = unpack_from('<I', rom, off + i + 1)[0]
+        end = min(len(rom), off + 192)
+        i = off
+        while i < end:
+            op = rom[i]
+            if op == 0x1A and i + 2 < end and rom[i + 1] == 0x06 and 1 <= rom[i + 2] <= SHOP_COUNT:
+                return (rom[i + 2], 0)
+            if op in (0x08, 0x0A) and i + 5 <= end:
+                dest = unpack_from('<I', rom, i + 1)[0]
                 if dest in stub_to_shop:
                     return stub_to_shop[dest]
-                res = find_stub(dest, depth + 1)
+                res = find_stub(dest, depth + 1, seen_addr)
+                if res:
+                    return res
+            if op == 0x06 and i + 7 <= end:
+                dest = unpack_from('<I', rom, i + 3)[0]
+                if dest in stub_to_shop:
+                    return stub_to_shop[dest]
+                res = find_stub(dest, depth + 1, seen_addr)
                 if res:
                     return res
             if op == 0x02:
                 break
+            i += 1
         return None
 
     # 3. Scan field NPC placements for shopkeepers, hotels, phones, ATMs, medics and hint shops
@@ -266,7 +279,7 @@ def _extract_shops_and_hotels(rom):
     medics = []
     hints = []
     for nid, p in sorted(seen.items()):
-        if p.kind == 1:
+        if p.kind in (1, 3):
             res = find_stub(p.text)
             if res:
                 sid, can_sell = res
@@ -305,14 +318,15 @@ def _extract_shops_and_hotels(rom):
             # Exclude NPCs who merely mention a hotel rule (e.g. students/townsfolk)
             if 'would you like' in low or 'do you want' in low or 'rooms range' in low:
                 hotels.append((nid, price))
-        elif nid in (625, 1251, 1318):
+        elif nid in (625, 1251, 1318, 1342):
             # Authentic free regional inns & rest houses: Winters tent (625),
-            # Tenda Village underground inn (1251) and Magicant dream house (1318).
+            # Tenda Village underground inn (1251), Magicant dream house (1318)
+            # and Magicant Mom rest (1342).
             hotels.append((nid, 0))
 
     stocks = [list(rom[0x1576B9 + s * 7:0x1576B9 + (s + 1) * 7]) for s in range(SHOP_COUNT)]
-    assert len(shop_npcs) >= 50, len(shop_npcs)
-    assert len(hotels) >= 13, hotels
+    assert len(shop_npcs) >= 55, len(shop_npcs)
+    assert len(hotels) >= 14, hotels
     assert len(phones) >= 31, phones
     assert len(atms) >= 22, atms
     assert len(medics) >= 18, medics

@@ -256,9 +256,9 @@ def make_window_flavors_gif():
         draw_text_px(buf, 34, 124, 'Off+54 Big league bat', txt, 2)
         draw_text_px(buf, 34, 146, 'Def+50 Diamond band', txt, 2)
         draw_text_px(buf, 34, 174, 'Cash $321  Bank $420', hi, 2)
-        draw_text_px(buf, 34, 198, '54 Shops | 21 ATMs', txt, 2)
-        draw_text_px(buf, 34, 220, '17 Phone | 19 Medics', txt, 2)
-        draw_text_px(buf, 34, 242, ' 8 Hotel |  6 Hints', txt, 2)
+        draw_text_px(buf, 34, 198, '56 Shops | 22 ATMs', txt, 2)
+        draw_text_px(buf, 34, 220, '31 Phone | 19 Medics', txt, 2)
+        draw_text_px(buf, 34, 242, '14 Inns  |  6 Hints', txt, 2)
         draw_text_px(buf, 34, 268, 'L/R Flavor  E Status', hi, 2)
 
         # Right Top Window: Combat Action (20 cols = 320 px, x = 384..704)
@@ -524,10 +524,10 @@ def make_snes_parity_gif():
     """GIF 5: BootHush Fast Headless Verification Suite & 3,552-Frame SNES Parity Telemetry."""
     W, H = 720, 326
     suites = [
-        ('10 CHAPTERS x2 DET.',  '0.84s', '10/10 PASS', 1.00),
+        ('10 CHAPTERS x2 DET.',  '0.77s', '10/10 PASS', 1.00),
         ('55 BATTLES BESTIARY',  '1.39s', '55/55 PASS', 1.00),
-        ('13 INNS & HOTSPRING',  '0.75s', '13/13 PASS', 1.00),
-        ('35 RPG & VIEWER TEST', '14.1s', '35/35 PASS', 1.00),
+        ('14 INNS + 6 HINTS',    '0.73s', '20/20 PASS', 1.00),
+        ('37 RPG & VIEWER TEST', '14.6s', '37/37 PASS', 1.00),
         ('3552F SNES VIDEO+AUD', '4.09s', '30.55 DB',   0.96),
     ]
     # Representative per-frame PSNR profile across the 3,552 opening frames (25..46 dB).
@@ -582,8 +582,8 @@ def make_snes_parity_gif():
         stats = [
             ('AVG PSNR:',   '30.55 DB', TEAL),
             ('WORST PSNR:', '25.83 DB', GOLD),
-            ('3-BIT MATCH:','98.69%',   TEAL),
             ('AUDIO CORR:', '0.9984',   TEAL),
+            ('AUDIO LAG:',  '0 FRAMES', TEAL),
             ('WALL TIME:',  '4.09 SEC', CREAM),
             ('SPEEDUP:',    '14.5X RT', GOLD),
         ]
