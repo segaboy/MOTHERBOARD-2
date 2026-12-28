@@ -58,7 +58,7 @@ The **TurboGrafx-16 HuC6280** streams 224 row positions to the VDC while the **G
 Press **R** during battle or in Battle Viewer to compare the original color steps with the smoother transitions. On two-layer scenes such as **Kraken** and **Starman Junior**, Original also alternates the distortion updates. Switching modes keeps the animation at the same point in its cycle.
 
 ### 4. Four playable heroes, 8-direction conga line, quadruple rolling HP reels & `SMAAAASH!!` crits
-Recruit **Paula** in Happy-Happy Village, **Jeff** at the crashed Sky Runner, and **Prince Poo** after Mu Training in Dalaam. All four march in an 8-direction overworld conga line and fight together with **four simultaneous real-time rolling HP odometers** — turning amber on mortal damage so you can eat a snack, rescue yourself with **PSI Lifeup** (Ness & Poo), halve incoming hits with Paula's **PSI Shield**, or land a winning **`SMAAAASH!!`** critical hit, **PSI Starstorm**, or **Pray** before the counter hits zero. All **25 bosses** announce signature counterattacks (such as *"Starman Jr. cast PSI Freeze!"*, *"Frank swung a switchblade!"*, and *"Kraken breathed hot fire!"*), and your custom File Select names carry straight into battle prompts, level-up stat readouts, **`PSI <Favorite Thing>!`**, and Mom's full-party home-cooked **`<Favorite Food>`** heals.
+Recruit **Paula** in Happy-Happy Village, **Jeff** at the crashed Sky Runner, and **Prince Poo** after Mu Training in Dalaam. All four march in an 8-direction overworld conga line and fight together with **four simultaneous real-time rolling HP odometers** — turning amber on mortal damage so you can eat a snack, rescue yourself with **PSI Lifeup** (Ness & Poo), halve incoming hits with Paula's **PSI Shield** or Jeff's **Defense Shower** (`Guard`), inspect real ROM enemy stats & boss weaknesses with Jeff's **Spy**, or land a winning **`SMAAAASH!!`** critical hit, **PSI Starstorm**, or **Pray** before the counter hits zero. All **55 encounters** announce unique signature counterattacks (from *"Runaway Dog bit fiercely!"* and *"Frank swung a switchblade!"* to *"Kraken breathed hot fire!"* and *"You cannot grasp the attack!"*), battle menus dynamically switch to **`Lifeup` / `Shield` / `Guard`** when snacks run dry, and your custom File Select names carry through every hero prompt, level-up readout, **`PSI <Favorite Thing>!`**, and Mom's full-party home-cooked **`<Favorite Food>`** heal.
 
 Walk north in Summers and watch the party turn around. Each character's
 feet determine who stands in front. A car or a sign keeps all its pieces
@@ -92,7 +92,7 @@ Stone melodies have their own playback screen and can be replayed from
 ### 6. ROM-backed shops, town services, equipment, presents & all five window flavors
 Walk into Onett's Drugstore, Burger Shop, Bakery, or any of the **54 shopkeepers** across all **66 US cartridge shop inventories** to browse real items with authentic names, prices, and per-hero stat previews. Weapons and armor bought in shops, found in the **177 world presents**, or dropped by enemies equip automatically onto eligible party members and boost real **Offense** and **Defense** in combat across all four heroes.
 
-Every classic *EarthBound* town service is live across the world: **8 town hotels** restore HP and PP for their original nightly rates, **17 telephones** call Dad to save immediately, report exact EXP to next level, and deposit Dad's battle allowance, **21 ATMs** let you withdraw or deposit between your wallet and Dad's bank account, **19 hospital doctors and healers** patch up the party, **6 Hint Shops** offer live contextual guidance, **Tracy** restocks snacks via Escargo Express in daytime, and when your snack bag runs dry, **E → Eat snack** and in-battle **Snack** automatically fall back to **PSI Lifeup** (Ness & Poo) or **PSI Shield** (Paula).
+Every classic *EarthBound* town service is live across the world: **8 town hotels** restore HP and PP for their original nightly rates, **17 telephones** call Dad to save immediately, report exact EXP to next level, and deposit Dad's battle allowance, **21 ATMs** let you withdraw or deposit between your wallet and Dad's bank account, **19 hospital doctors and healers** patch up the party, **6 Hint Shops** offer live contextual guidance, **Tracy** restocks snacks via Escargo Express in daytime, and when your snack bag runs dry, the field menu and battle commands dynamically switch to **PSI Lifeup** (Ness), **PSI Shield** (Paula & Poo), or **Guard / Defense Shower** (Jeff).
 
 Your chosen EarthBound **window flavor** (**Plain**, **Mint**, **Strawberry**, **Banana**, or **Peanut**) is extracted from the cartridge and carries directly from File Select into every overworld dialogue box, menu, shop, ATM, **Party Status & Equipment screen** (`E → Status` or `E → Keepsakes → E`), and battle — or cycle all five live with **Left / Right**. Choosing **Slow** text speed in File Select also streams dialogue live with progressive typewriter pacing (`F` / `Space` finishes a page on demand).
 
@@ -155,7 +155,7 @@ The [campaign test](port/test_playthrough.py) drives New Game through all 83 sto
 
 ## Build, package (`.bhc`) & verify
 
-BootHush Desktop recognizes [game.json](game.json) and [project.lock.json](project.lock.json). This development build uses local BootHush commit `a539648e6fc1eee5c55e52d754270a44900d35e5` for foreground masks, uploaded waveforms and headless comparison. Use the matching checkout for the executable, board library and SDK. The v18 machine lock is unchanged.
+BootHush Desktop recognizes [game.json](game.json) and [project.lock.json](project.lock.json). This development build uses BootHush commit `b97fed015318b2dff3a04247c3efaaea82078b51` (with foreground masks, uploaded waveforms, fast headless `--verify-suite` matchers/filters, and worst-frame SNES diff BMPs). Use the matching checkout for the executable, board library and SDK. The v18 machine lock is unchanged.
 
 From the game checkout with the [build environment](BUILD.md) configured, check the pins and build a private cartridge under a fresh output directory.
 
@@ -163,8 +163,8 @@ From the game checkout with the [build environment](BUILD.md) configured, check 
 python -B "$env:BOOTHUSH_SDK/project.py" check .
 python -B tools/game.py doctor
 $run = Join-Path $env:BOOTHUSH_BUILDS "org.segaboy.motherboard-2/$([guid]::NewGuid())"
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.17.bhc'
-python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements" --out-dir $run --output $cart --channel dev --build 17
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.21.bhc'
+python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements" --out-dir $run --output $cart --channel dev --build 21
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ```

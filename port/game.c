@@ -463,6 +463,7 @@ static COLD void draw_menu(void){
     for(int j=0;j<6;j++){text(3,3+2*j,j==menu?">":" ");text(5,3+2*j,choices[j]);}
     if(story>=STONE)text(5,13,"Keepsakes");
     else text(5,13,"Status   ");
+    if(!goods&&(pp>=4||(poo_in_party()&&poo_pp>=5)))text(5,7,"PSI Lifeup    ");
     if(bike_rented)text(5,9,bike_riding?"Park bicycle  ":"Ride bicycle  ");
     if(story){const char *gt=story==TWOSON?twoson_goal_text():sharks_goal_text();text(5,3,"Go to objective");text(5,11,"Go home        ");box(1,16,30,4);text(3,17,gt?gt:goals[story]);}
     text(24,2,setup_name(0));text(24,4,"LV");number(27,4,level());text(24,6,"HP");number(27,6,hp);
@@ -512,7 +513,9 @@ static COLD void battle_ui(const char *msg,int dealt,int took){
     if(dealt>=0){text(3,6,"Hit");number(7,6,dealt);text(14,6,"Taken");number(20,6,took);}
     box(1,19,30,8);
     int honey=(foe==28&&(threed_flags&TF_HONEY)&&!belch_honey);
+    int cmd_row=22;
     if(poo_in_party()){
+        cmd_row=23;
         text(2,20,actor_turn==0?">":" ");text(3,20,"Ne");meter_draw_at(0,5,20);
         text(9,20,actor_turn==1?">":" ");text(10,20,"Pa");meter_draw_at(1,12,20);
         text(16,20,actor_turn==2?">":" ");text(17,20,"Je");meter_draw_at(2,19,20);
@@ -521,60 +524,41 @@ static COLD void battle_ui(const char *msg,int dealt,int took){
         text(10,21,"P");number(11,21,paula_pp);
         text(17,21,"R");number(18,21,jeff_rockets);
         text(24,21,"P");number(25,21,poo_pp);
-        if(actor_turn==3){
-            text(4,23,"Bash");text(17,23,"Starstorm");text(4,25,"Lifeup");text(17,25,"Snack");
-        }else if(actor_turn==2){
-            text(4,23,"Shoot");text(17,23,"Rocket");text(4,25,"Spy");text(17,25,"Snack");
-        }else if(actor_turn==1){
-            text(4,23,"Bash");text(17,23,"Freeze");text(4,25,"Pray");text(17,25,"Snack");
-        }else{
-            text(4,23,"Bash");text(17,23,"PSI");text(4,25,honey?"Fly Honey":"Snack");text(17,25,"Run away");
-        }
-        text(3+(action&1)*13,23+(action>>1)*2,">");
-        return;
-    }
-    if(jeff_in_party()&&paula_in_party()){
+    }else if(jeff_in_party()&&paula_in_party()){
+        cmd_row=23;
         text(2,20,actor_turn==0?">":" ");text(3,20,"Nes");meter_draw_at(0,6,20);
         text(11,20,actor_turn==1?">":" ");text(12,20,"Pau");meter_draw_at(1,15,20);
         text(20,20,actor_turn==2?">":" ");text(21,20,"Jef");meter_draw_at(2,24,20);
         text(3,21,"PP");number(6,21,pp);
         text(12,21,"PP");number(15,21,paula_pp);
         text(21,21,"Rk");number(24,21,jeff_rockets);
-        if(actor_turn==2){
-            text(4,23,"Shoot");text(17,23,"Rocket");text(4,25,"Spy");text(17,25,"Snack");
-        }else if(actor_turn==1){
-            text(4,23,"Bash");text(17,23,"Freeze");text(4,25,"Pray");text(17,25,"Snack");
-        }else{
-            text(4,23,"Bash");text(17,23,"PSI");text(4,25,honey?"Fly Honey":"Snack");text(17,25,"Run away");
-        }
-        text(3+(action&1)*13,23+(action>>1)*2,">");
-        return;
-    }
-    if(jeff_in_party()){
+    }else if(jeff_in_party()){
         text(2,20,actor_turn==0?">":" ");text(3,20,setup_name(0));meter_draw_at(0,8,20);
         text(12,20,"P");number(13,20,pp);
         text(16,20,actor_turn==2?">":" ");text(17,20,setup_name(2));meter_draw_at(2,22,20);
         text(26,20,"Rk");number(28,20,jeff_rockets);
-        if(actor_turn==2){
-            text(4,22,"Shoot");text(17,22,"Rocket");text(4,24,"Spy");text(17,24,"Snack");
-        }else{
-            text(4,22,"Bash");text(17,22,"PSI");text(4,24,honey?"Fly Honey":"Snack");text(17,24,"Run away");
-        }
     }else if(paula_in_party()){
         text(2,20,actor_turn==0?">":" ");text(3,20,setup_name(0));meter_draw_at(0,8,20);
         text(12,20,"P");number(13,20,pp);
         text(16,20,actor_turn==1?">":" ");text(17,20,setup_name(1));meter_draw_at(1,23,20);
         text(27,20,"P");number(28,20,paula_pp);
-        if(actor_turn==1){
-            text(4,22,"Bash");text(17,22,"Freeze");text(4,24,"Pray");text(17,24,"Snack");
-        }else{
-            text(4,22,"Bash");text(17,22,"PSI");text(4,24,honey?"Fly Honey":"Snack");text(17,24,"Run away");
-        }
     }else{
         text(3,20,setup_name(0));text(11,20,"HP");meter_draw();text(20,20,"PP");number(23,20,pp);
-        text(4,22,"Bash");text(17,22,"PSI");text(4,24,honey?"Fly Honey":"Snack");text(17,24,"Run away");
     }
-    text(3+(action&1)*13,22+(action>>1)*2,">");
+    if(actor_turn==3&&poo_in_party()){
+        text(4,cmd_row,"Bash");text(17,cmd_row,"Starstorm");
+        text(4,cmd_row+2,"Lifeup");text(17,cmd_row+2,(goods||poo_pp<4)?"Snack":"Shield");
+    }else if(actor_turn==2&&jeff_in_party()){
+        text(4,cmd_row,"Shoot");text(17,cmd_row,"Rocket");
+        text(4,cmd_row+2,"Spy");text(17,cmd_row+2,goods?"Snack":"Guard");
+    }else if(actor_turn==1&&paula_in_party()){
+        text(4,cmd_row,"Bash");text(17,cmd_row,"Freeze");
+        text(4,cmd_row+2,"Pray");text(17,cmd_row+2,(goods||paula_pp<4)?"Snack":"Shield");
+    }else{
+        text(4,cmd_row,"Bash");text(17,cmd_row,"PSI");
+        text(4,cmd_row+2,honey?"Fly Honey":(goods||pp<4)?"Snack":"Lifeup");text(17,cmd_row+2,"Run away");
+    }
+    text(3+(action&1)*13,cmd_row+(action>>1)*2,">");
 }
 static COLD void fight(int i){
     scene_change();
@@ -618,10 +602,8 @@ static void meter_update(void){
         if(jeff_in_party()){INFO(31)=meter_value_at(2);INFO(32)=jeff_hp;}
         if(poo_in_party()){INFO(35)=meter_value_at(3);INFO(36)=poo_hp;}
         if((actor_turn==0&&!n_up)||(actor_turn==1&&!p_up)||(actor_turn==2&&!j_up)||(actor_turn==3&&!o_up)){
-            if(n_up){actor_turn=0;action=0;if(!hide_ui)battle_ui("Ness steps up!",-1,0);}
-            else if(p_up){actor_turn=1;action=0;if(!hide_ui)battle_ui("Paula steps up!",-1,0);}
-            else if(j_up){actor_turn=2;action=0;if(!hide_ui)battle_ui("Jeff steps up!",-1,0);}
-            else if(o_up){actor_turn=3;action=0;if(!hide_ui)battle_ui("Poo steps up!",-1,0);}
+            int nxt=n_up?0:p_up?1:j_up?2:o_up?3:-1;
+            if(nxt>=0){actor_turn=nxt;action=0;if(!hide_ui)battle_ui(battle_fmt_act(nxt," steps up!"),-1,0);}
         }
         if(n_up||p_up||j_up||o_up)return;
     }else if(hp||meter_value_at(0))return;
@@ -659,10 +641,12 @@ static COLD void battle_win(const Battle *b){
         if(!poo_hp)poo_hp=1;
     }
     int drop=b->item&&((random8()&127)<(1u<<b->drop_rate));
+    int eq_drop=0;
     if(drop){
         const ShopItem *it=shop_item(b->item);
         if(it->kind==ITEM_WEAPON||it->kind==ITEM_ARMOR||it->kind==ITEM_ROCKET||it->kind==ITEM_PP){
             char tmp[40];
+            eq_drop=(it->kind==ITEM_WEAPON||it->kind==ITEM_ARMOR)&&find_gear_target(it)>=0;
             apply_item(b->item,0,tmp,sizeof(tmp));
         }else if(goods<99)goods++;
     }
@@ -672,7 +656,7 @@ static COLD void battle_win(const Battle *b){
     result_song=MUSIC_WON[foe];
     mode=RESULT;autosave=1;erase_battle_ui();box(1,1,30,9);text(3,2,"YOU WON!");
     text(3,4,"EXP");number(7,4,b->exp);text(14,4,"Cash $");number(20,4,b->money);
-    if(drop){text(3,6,"Found");text(9,6,battle_item(b));}
+    if(drop){text(3,6,eq_drop?"Equip":"Found");text(9,6,battle_item(b));}
     if(level()>before||plvl||jlvl||olvl){
         int w=level()>before?0:plvl?1:jlvl?2:3;
         int nlv=w==0?level():w==1?paula_level():w==2?jeff_level():poo_level();
@@ -680,38 +664,34 @@ static COLD void battle_win(const Battle *b){
         text(3,8,battle_fmt_lvl(w,nlv,mhp));
     }
 }
+static COLD void battle_heal_one(int who,int amt){
+    int *p=who==0?&hp:who==1?&paula_hp:who==2?&jeff_hp:&poo_hp;
+    int m=who==0?maxhp():who==1?paula_maxhp():who==2?jeff_maxhp():poo_maxhp();
+    if(*p<meter_value_at(who))*p=meter_value_at(who);
+    *p+=amt;if(*p>m)*p=m;
+    meter_target_at(who,*p);
+}
+static COLD void battle_heal_all(int amt){
+    for(int w=0;w<4;w++)if(hero_active(w))battle_heal_one(w,amt);
+}
 static COLD void turn(void){
     const Battle *b=&BATTLES[foe];int dmg=0;
-    const char *msg="Ness attacks!";
+    const char *msg=battle_fmt_act(0," attacks!");
     int plain_msg=0;
     if(poo_in_party()&&actor_turn==3){
-        msg="Poo strikes!";
+        msg=battle_fmt_act(3," strikes!");
         if(action==3){
             if(goods){
-                goods--;
-                if(poo_hp<meter_value_at(3))poo_hp=meter_value_at(3);
-                poo_hp+=32;if(poo_hp>poo_maxhp())poo_hp=poo_maxhp();meter_target_at(3,poo_hp);
-                msg="Poo shared a snack.";
-            }else if(poo_pp>=5){
-                poo_pp-=5;
-                if(hp<meter_value_at(0))hp=meter_value_at(0);
-                hp+=32;if(hp>maxhp())hp=maxhp();meter_target_at(0,hp);
-                if(paula_in_party()){if(paula_hp<meter_value_at(1))paula_hp=meter_value_at(1);paula_hp+=32;if(paula_hp>paula_maxhp())paula_hp=paula_maxhp();meter_target_at(1,paula_hp);}
-                if(jeff_in_party()){if(jeff_hp<meter_value_at(2))jeff_hp=meter_value_at(2);jeff_hp+=32;if(jeff_hp>jeff_maxhp())jeff_hp=jeff_maxhp();meter_target_at(2,jeff_hp);}
-                if(poo_hp<meter_value_at(3))poo_hp=meter_value_at(3);
-                poo_hp+=32;if(poo_hp>poo_maxhp())poo_hp=poo_maxhp();meter_target_at(3,poo_hp);
-                msg="Poo cast PSI Lifeup!";
+                goods--;battle_heal_one(3,32);
+                msg=battle_fmt_act(3," shared a snack.");
+            }else if(poo_pp>=4){
+                poo_pp-=4;paula_shield=1;
+                msg=battle_fmt_act(3," cast PSI Shield!");
             }else{battle_ui("No snacks left!",-1,0);return;}
         }else if(action==2){
             if(poo_pp<5){battle_ui("Not enough PP!",-1,0);return;}
-            poo_pp-=5;
-            if(hp<meter_value_at(0))hp=meter_value_at(0);
-            hp+=32;if(hp>maxhp())hp=maxhp();meter_target_at(0,hp);
-            if(paula_in_party()){if(paula_hp<meter_value_at(1))paula_hp=meter_value_at(1);paula_hp+=32;if(paula_hp>paula_maxhp())paula_hp=paula_maxhp();meter_target_at(1,paula_hp);}
-            if(jeff_in_party()){if(jeff_hp<meter_value_at(2))jeff_hp=meter_value_at(2);jeff_hp+=32;if(jeff_hp>jeff_maxhp())jeff_hp=jeff_maxhp();meter_target_at(2,jeff_hp);}
-            if(poo_hp<meter_value_at(3))poo_hp=meter_value_at(3);
-            poo_hp+=32;if(poo_hp>poo_maxhp())poo_hp=poo_maxhp();meter_target_at(3,poo_hp);
-            msg="Poo cast PSI Lifeup!";
+            poo_pp-=5;battle_heal_all(32);
+            msg=battle_fmt_act(3," cast PSI Lifeup!");
         }else if(action==1){
             if(poo_pp<8){battle_ui("Not enough PP!",-1,0);return;}
             poo_pp-=8;dmg=115+poo_level()*5+(random8()&31);
@@ -729,39 +709,26 @@ static COLD void turn(void){
         actor_turn=(hp||meter_value_at(0))?0:(paula_in_party()&&(paula_hp||meter_value_at(1)))?1:(jeff_in_party()&&(jeff_hp||meter_value_at(2)))?2:3;
         action=0;
     }else if(jeff_in_party()&&actor_turn==2){
-        msg="Jeff fires pop gun!";
+        msg=battle_fmt_act(2," fires pop gun!");
         if(action==3){
-            if(!goods){battle_ui("No snacks left!",-1,0);return;}
-            goods--;
-            if(hp<meter_value_at(0))hp=meter_value_at(0);
-            if(paula_hp<meter_value_at(1))paula_hp=meter_value_at(1);
-            if(jeff_hp<meter_value_at(2))jeff_hp=meter_value_at(2);
-            int dn=maxhp()-hp,dp=paula_in_party()?paula_maxhp()-paula_hp:-1,dj=jeff_maxhp()-jeff_hp;
-            if(dn>=dp&&dn>=dj){hp+=24;if(hp>maxhp())hp=maxhp();meter_target_at(0,hp);}
-            else if(paula_in_party()&&dp>=dj){paula_hp+=24;if(paula_hp>paula_maxhp())paula_hp=paula_maxhp();meter_target_at(1,paula_hp);}
-            else{jeff_hp+=24;if(jeff_hp>jeff_maxhp())jeff_hp=jeff_maxhp();meter_target_at(2,jeff_hp);}
-            msg="Jeff shared a snack.";
+            if(goods){
+                goods--;
+                int dn=maxhp()-(hp<meter_value_at(0)?meter_value_at(0):hp);
+                int dp=paula_in_party()?paula_maxhp()-(paula_hp<meter_value_at(1)?meter_value_at(1):paula_hp):-1;
+                int dj=jeff_maxhp()-(jeff_hp<meter_value_at(2)?meter_value_at(2):jeff_hp);
+                battle_heal_one(dn>=dp&&dn>=dj?0:(paula_in_party()&&dp>=dj)?1:2,24);
+                msg=battle_fmt_act(2," shared a snack.");
+            }else{
+                paula_shield=1;msg=battle_fmt_act(2," used Def. Shower!");
+            }
         }else if(action==2){
-            if(foe==28)msg="Spy: Feed him Fly Honey!";
-            else if(foe==30||foe==21)msg="Spy: Weak to PSI Freeze!";
-            else if(foe==34)msg="Spy: Watch out for PSI!";
-            else if(foe==36)msg="Spy: Shatter the illusion!";
-            else if(foe==37)msg="Spy: Hold out for backup!";
-            else if(foe==39)msg="Spy: Shrooom! Spores!";
-            else if(foe==42)msg="Spy: Beware of poison!";
-            else if(foe==43)msg="Spy: Kraken fears Freeze!";
-            else if(foe==45)msg="Spy: Ancient guardian!";
-            else if(foe==47)msg="Spy: Starstorm finishes!";
-            else if(foe==48)msg="Spy: Storm of lightning!";
-            else if(foe==50)msg="Spy: Heavy PSI specter!";
-            else if(foe==52)msg="Spy: Weak to PSI Freeze!";
-            else if(foe==53)msg="Spy: Flying Man helps!";
-            else if(foe==54)msg="Spy: Paula! Pray for help!";
-            else{dmg=18+jeff_level()*2;msg="Jeff spied a weak spot!";}
+            int is_hint=0;
+            msg=battle_fmt_spy(foe,b,&is_hint);
+            if(!is_hint)dmg=18+jeff_level()*2;
         }else if(action==1){
             if(!jeff_rockets){battle_ui("No rockets left!",-1,0);return;}
             jeff_rockets--;dmg=70+jeff_level()*4+(random8()&15);
-            msg="Jeff fired Bottle Rocket!";
+            msg=battle_fmt_act(2," fired Bottle Rocket!");
         }else{
             int jw=hero_off(2);if(story>=DESERT_MINE&&jw<48)jw=48;
             dmg=hit(12+jeff_level()*2+jw,b->defense,8+jeff_level(),b->speed,1);
@@ -777,20 +744,16 @@ static COLD void turn(void){
         }
         actor_turn=(hp||meter_value_at(0))?0:(paula_in_party()&&(paula_hp||meter_value_at(1)))?1:2;action=0;
     }else if(paula_in_party()&&actor_turn==1){
-        msg="Paula attacks!";
+        msg=battle_fmt_act(1," attacks!");
         if(action==3){
             if(goods){
                 goods--;
-                if(hp<meter_value_at(0))hp=meter_value_at(0);
-                if(paula_hp<meter_value_at(1))paula_hp=meter_value_at(1);
-                if(maxhp()-hp>=paula_maxhp()-paula_hp){
-                    hp+=24;if(hp>maxhp())hp=maxhp();meter_target_at(0,hp);
-                }else{
-                    paula_hp+=24;if(paula_hp>paula_maxhp())paula_hp=paula_maxhp();meter_target_at(1,paula_hp);
-                }
-                msg="Paula shared a snack.";
+                int dn=maxhp()-(hp<meter_value_at(0)?meter_value_at(0):hp);
+                int dp=paula_maxhp()-(paula_hp<meter_value_at(1)?meter_value_at(1):paula_hp);
+                battle_heal_one(dn>=dp?0:1,24);
+                msg=battle_fmt_act(1," shared a snack.");
             }else if(paula_pp>=4){
-                paula_pp-=4;paula_shield=1;msg="Paula cast PSI Shield!";
+                paula_pp-=4;paula_shield=1;msg=battle_fmt_act(1," cast PSI Shield!");
             }else{battle_ui("No snacks left!",-1,0);return;}
         }else if(action==2){
             if(foe==54){
@@ -803,31 +766,15 @@ static COLD void turn(void){
                 };
                 msg=pmsg[giygas_prayers<=4?giygas_prayers-1:3];
                 dmg=giygas_prayers>=4?enemy_hp:2500;
-                if(hp<meter_value_at(0))hp=meter_value_at(0);
-                hp+=40;if(hp>maxhp())hp=maxhp();meter_target_at(0,hp);
-                if(paula_hp<meter_value_at(1))paula_hp=meter_value_at(1);
-                paula_hp+=40;if(paula_hp>paula_maxhp())paula_hp=paula_maxhp();meter_target_at(1,paula_hp);
-                if(jeff_in_party()){if(jeff_hp<meter_value_at(2))jeff_hp=meter_value_at(2);jeff_hp+=40;if(jeff_hp>jeff_maxhp())jeff_hp=jeff_maxhp();meter_target_at(2,jeff_hp);}
-                if(poo_in_party()){if(poo_hp<meter_value_at(3))poo_hp=meter_value_at(3);poo_hp+=40;if(poo_hp>poo_maxhp())poo_hp=poo_maxhp();meter_target_at(3,poo_hp);}
+                battle_heal_all(40);
             }else if(random8()&1){
-                if(hp<meter_value_at(0))hp=meter_value_at(0);
-                if(paula_hp<meter_value_at(1))paula_hp=meter_value_at(1);
-                hp+=18;if(hp>maxhp())hp=maxhp();meter_target_at(0,hp);
-                paula_hp+=18;if(paula_hp>paula_maxhp())paula_hp=paula_maxhp();meter_target_at(1,paula_hp);
-                if(jeff_in_party()){
-                    if(jeff_hp<meter_value_at(2))jeff_hp=meter_value_at(2);
-                    jeff_hp+=18;if(jeff_hp>jeff_maxhp())jeff_hp=jeff_maxhp();meter_target_at(2,jeff_hp);
-                }
-                if(poo_in_party()){
-                    if(poo_hp<meter_value_at(3))poo_hp=meter_value_at(3);
-                    poo_hp+=18;if(poo_hp>poo_maxhp())poo_hp=poo_maxhp();meter_target_at(3,poo_hp);
-                }
+                battle_heal_all(18);
                 pp+=3;if(pp>10)pp=10;
                 paula_pp+=4;if(paula_pp>paula_maxpp())paula_pp=paula_maxpp();
-                msg="Paula prayed! Warm light!";
+                msg=battle_fmt_act(1," prayed! Warm light!");
             }else{
                 dmg=24+paula_level()*3+(random8()&7);
-                msg="Paula prayed! Golden flash!";
+                msg=battle_fmt_act(1," prayed! Golden flash!");
             }
         }else if(action==1){
             if(paula_pp<4){battle_ui("Not enough PP!",-1,0);return;}
@@ -861,14 +808,12 @@ static COLD void turn(void){
             land(x,y);return;
         }
         if(action==2&&foe==28&&(threed_flags&TF_HONEY)&&!belch_honey){
-            belch_honey=1;msg="Ness tossed Fly Honey!";
+            belch_honey=1;msg=battle_fmt_act(0," tossed Fly Honey!");
         }else if(action==2){
             if(goods){
-                if(hp<meter_value_at(0))hp=meter_value_at(0);
-                goods--;hp+=24;if(hp>maxhp())hp=maxhp();meter_target_at(0,hp);msg="Ness ate a snack.";
+                goods--;battle_heal_one(0,24);msg=battle_fmt_act(0," ate a snack.");
             }else if(pp>=4){
-                if(hp<meter_value_at(0))hp=meter_value_at(0);
-                pp-=4;hp+=36;if(hp>maxhp())hp=maxhp();meter_target_at(0,hp);msg="Ness cast PSI Lifeup!";
+                pp-=4;battle_heal_one(0,36);msg=battle_fmt_act(0," cast PSI Lifeup!");
             }else{battle_ui("No snacks left!",-1,0);return;}
         }else if(action==1){
             if(pp<4){battle_ui("Not enough PP!",-1,0);return;}
@@ -954,13 +899,13 @@ static COLD void turn(void){
     if(plain_msg)msg=loss?enemy_attack_msg(foe):"Dodged the enemy's strike!";
     if(who==3){
         poo_hp-=loss;if(poo_hp<0)poo_hp=0;meter_target_at(3,poo_hp);
-        battle_ui(poo_hp?msg:"Poo took a mortal hit!",dmg,loss);
+        battle_ui(poo_hp?msg:battle_fmt_act(3," took a mortal hit!"),dmg,loss);
     }else if(who==2){
         jeff_hp-=loss;if(jeff_hp<0)jeff_hp=0;meter_target_at(2,jeff_hp);
-        battle_ui(jeff_hp?msg:"Jeff took a mortal hit!",dmg,loss);
+        battle_ui(jeff_hp?msg:battle_fmt_act(2," took a mortal hit!"),dmg,loss);
     }else if(who==1){
         paula_hp-=loss;if(paula_hp<0)paula_hp=0;meter_target_at(1,paula_hp);
-        battle_ui(paula_hp?msg:"Paula took a mortal hit!",dmg,loss);
+        battle_ui(paula_hp?msg:battle_fmt_act(1," took a mortal hit!"),dmg,loss);
     }else{
         hp-=loss;if(hp<0)hp=0;meter_target_at(0,hp);
         battle_ui(hp?msg:"Mortal hit! Act quickly!",dmg,loss);
@@ -1046,6 +991,60 @@ static COLD void chapter_result(void){
     else if(boss>=8)threed_result();
     else paula_result();
 }
+static COLD void battle_defeat_respawn(void){
+    party_full_heal();
+    if(story>=PAST_PREP){location=LAND_LOST_UNDERWORLD;land(6032,272);}
+    else if(story>=MAGICANT_REALM){location=LAND_ONETT;land(6016,4536);}
+    else if(story>=UNDERWORLD_TREK){location=LAND_LOST_UNDERWORLD;land(2600,2808);}
+    else if(story>=LUMINE_TALK){location=LAND_TENDA_VILLAGE;land(152,416);}
+    else if(story>=PINK_CLOUD){location=LAND_DALAAM;land(4560,3592);}
+    else if(story>=DARKNESS_BARF){location=LAND_DEEP_DARKNESS;land(5632,7168);}
+    else if(story>=PYRAMID_BOSS){location=LAND_SCARABA;land(1216,4208);}
+    else if(story>=SEWER_RAT){location=LAND_FOURSIDE;land(3944,4120);}
+    else if(story>=DALAAM_MU){location=LAND_DALAAM;land(4560,3592);}
+    else if(story>=SUMMERS_CAKE){location=LAND_SUMMERS;land(4432,2824);}
+    else if(story>=WINTERS_LAB){location=LAND_WINTERS;land(320,4896);}
+    else if(story>=FOURSIDE_TOPOLLA)land(3040,4040);
+    else if(story>=DESERT_MINE)land(1280,10008);
+    else if(story>=SATURN_VISIT)land(272,7776);
+    else if(story>=THREED_TOWN)land(5536,9008);
+    else if(story>=HAPPY_VILLAGE)land(3752,8144);
+    else if(story>=TWOSON)land(1408,6560);
+    else warp(LAND_BEDROOM);
+}
+static COLD void draw_chapter_banner(void){
+    if(story){
+        box(5,2,22,3);text(7,3,story==KNOCK?"Someone's knocking":
+                                  night_time()?"Onett  /  Night":
+                                  story>=ENDING_HOME?"Onett / Finale":
+                                  story>=PAST_PREP?"Cave of the Past":
+                                  story==MAGICANT_REALM?"Magicant / Eden":
+                                  story>=UNDERWORLD_TREK?"Lost Underworld":
+                                  story>=LUMINE_TALK?"Lumine Hall":
+                                  story>=PINK_CLOUD?"Pink Cloud":
+                                  story>=TENDA_SHYNESS?"Tenda Village":
+                                  story>=DARKNESS_BARF?"Deep Darkness":
+                                  story>=PYRAMID_BOSS?"Scaraba / Pyramid":
+                                  story==SCARABA_SAIL?"Summers / Sea":
+                                  story>=DALAAM_MU?"Dalaam / Sewers":
+                                  story==SUMMERS_CAKE?"Summers":
+                                  story>=WINTERS_LAB?"Winters":
+                                  story==MOONSIDE_ENTER?"Fourside / Moonside":
+                                  story>=FOURSIDE_TOPOLLA?"Fourside":
+                                  story>=DESERT_MINE?"Dusty Dunes Desert":
+                                  story>=SATURN_VISIT?"Saturn Valley":
+                                  story>=THREED_TOWN?"Threed":
+                                  story>=LILLIPUT_CAVE&&story<=MONDO_CLEAR?"Lilliput Steps":
+                                  story>=HAPPY_VILLAGE&&story<=CABIN_KEY?"Happy-Happy":
+                                  story==VALLEY_PATH?"Peaceful Rest":
+                                  story>=TWOSON?"Twoson":"Onett  /  Day");
+        const char *gt=story==TWOSON?twoson_goal_text():sharks_goal_text();
+        box(1,23,30,4);text(3,24,gt?gt:goals[story]);text(3,25,has_map?"F Check    R Town Map":"F Check    R Jump ahead");
+    }else{
+        box(6,2,20,3);text(8,3,"Phase Distorter");
+        box(1,23,30,4);text(3,24,"WASD Move    F Talk/Check");text(3,25,"E Menu       R Battle");
+    }
+}
 static void update(unsigned keys,unsigned edge){
     if(song_left&&!--song_left)music(0);
     if(viewer){viewer_tick(edge);raster_tick();return;}
@@ -1076,25 +1075,7 @@ static void update(unsigned keys,unsigned edge){
             if(boss==3)road_result();
             else if(boss>=4)chapter_result();
             else if(!hp&&(!paula_in_party()||!paula_hp)&&(!jeff_in_party()||!jeff_hp)&&(!poo_in_party()||!poo_hp)){
-                party_full_heal();
-                if(story>=PAST_PREP){location=LAND_LOST_UNDERWORLD;land(6032,272);}
-                else if(story>=MAGICANT_REALM){location=LAND_ONETT;land(6016,4536);}
-                else if(story>=UNDERWORLD_TREK){location=LAND_LOST_UNDERWORLD;land(2600,2808);}
-                else if(story>=LUMINE_TALK){location=LAND_TENDA_VILLAGE;land(152,416);}
-                else if(story>=PINK_CLOUD){location=LAND_DALAAM;land(4560,3592);}
-                else if(story>=DARKNESS_BARF){location=LAND_DEEP_DARKNESS;land(5632,7168);}
-                else if(story>=PYRAMID_BOSS){location=LAND_SCARABA;land(1216,4208);}
-                else if(story>=SEWER_RAT){location=LAND_FOURSIDE;land(3944,4120);}
-                else if(story>=DALAAM_MU){location=LAND_DALAAM;land(4560,3592);}
-                else if(story>=SUMMERS_CAKE){location=LAND_SUMMERS;land(4432,2824);}
-                else if(story>=WINTERS_LAB){location=LAND_WINTERS;land(320,4896);}
-                else if(story>=FOURSIDE_TOPOLLA)land(3040,4040);
-                else if(story>=DESERT_MINE)land(1280,10008);
-                else if(story>=SATURN_VISIT)land(272,7776);
-                else if(story>=THREED_TOWN)land(5536,9008);
-                else if(story>=HAPPY_VILLAGE)land(3752,8144);
-                else if(story>=TWOSON)land(1408,6560);
-                else warp(LAND_BEDROOM);
+                battle_defeat_respawn();
             }else {land(x,y);if(boss==1&&story==RETURN_SONS)say(night_event(6));}
             boss=0;
         }
@@ -1212,36 +1193,8 @@ void start(void){
         mode=WALK;clear();road_resume();
     }else if(entry==2){
         mode=WALK;clear();wake=0;
-    }else if(story){
-        box(5,2,22,3);text(7,3,story==KNOCK?"Someone's knocking":
-                                  night_time()?"Onett  /  Night":
-                                  story>=ENDING_HOME?"Onett / Finale":
-                                  story>=PAST_PREP?"Cave of the Past":
-                                  story==MAGICANT_REALM?"Magicant / Eden":
-                                  story>=UNDERWORLD_TREK?"Lost Underworld":
-                                  story>=LUMINE_TALK?"Lumine Hall":
-                                  story>=PINK_CLOUD?"Pink Cloud":
-                                  story>=TENDA_SHYNESS?"Tenda Village":
-                                  story>=DARKNESS_BARF?"Deep Darkness":
-                                  story>=PYRAMID_BOSS?"Scaraba / Pyramid":
-                                  story==SCARABA_SAIL?"Summers / Sea":
-                                  story>=DALAAM_MU?"Dalaam / Sewers":
-                                  story==SUMMERS_CAKE?"Summers":
-                                  story>=WINTERS_LAB?"Winters":
-                                  story==MOONSIDE_ENTER?"Fourside / Moonside":
-                                  story>=FOURSIDE_TOPOLLA?"Fourside":
-                                  story>=DESERT_MINE?"Dusty Dunes Desert":
-                                  story>=SATURN_VISIT?"Saturn Valley":
-                                  story>=THREED_TOWN?"Threed":
-                                  story>=LILLIPUT_CAVE&&story<=MONDO_CLEAR?"Lilliput Steps":
-                                  story>=HAPPY_VILLAGE&&story<=CABIN_KEY?"Happy-Happy":
-                                  story==VALLEY_PATH?"Peaceful Rest":
-                                  story>=TWOSON?"Twoson":"Onett  /  Day");
-        const char *gt=story==TWOSON?twoson_goal_text():sharks_goal_text();
-        box(1,23,30,4);text(3,24,gt?gt:goals[story]);text(3,25,has_map?"F Check    R Town Map":"F Check    R Jump ahead");
     }else{
-        box(6,2,20,3);text(8,3,"Phase Distorter");
-        box(1,23,30,4);text(3,24,"WASD Move    F Talk/Check");text(3,25,"E Menu       R Battle");
+        draw_chapter_banner();
     }
     cinematic=0;
     /* Preserve v0.7-0.8 scripted inputs 10..19 and 20..29. Wider ranges

@@ -42,8 +42,9 @@ building. Keep the original ROM outside the checkout and leave it read-only.
 
 ### Build the emulator and verify the board
 
-The development pin `a539648e6fc1eee5c55e52d754270a44900d35e5` is a local BootHush commit.
-Use the checkout containing it as the Git source. [prepare.py](tools/prepare.py)
+The development pin `b97fed015318b2dff3a04247c3efaaea82078b51` matches upstream BootHush `main`
+(including foreground stencils, uploaded waveforms, fast headless `--verify-suite` matchers/filters
+and worst-frame `--snes-diff-dir` BMP exports). [prepare.py](tools/prepare.py)
 reads both revisions from [project.lock.json](project.lock.json), prepares
 BootHush and LakeSnes inside the private export and leaves existing checkouts
 untouched. Use `--lakesnes-source` for a local LakeSnes mirror if needed.
@@ -95,8 +96,8 @@ verify and test that closed archive headlessly:
 
 ~~~powershell
 python -B tools/game.py doctor
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.17.bhc'
-python -B tools/game.py pack game --output $cart --build 17 --channel dev
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.21.bhc'
+python -B tools/game.py pack game --output $cart --build 21 --channel dev
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ~~~
@@ -165,6 +166,7 @@ python -B port/test_cartridge.py game checks/cartridge
 python -B port/test_checkpoints.py game checks/checkpoints
 python -B port/test_file_style.py game checks/file-style
 python -B port/test_shops_and_flavors.py game checks/shops
+python -B port/test_fast_suite.py game $cart measurements/snes/trace checks/fast-suite
 ~~~
 
 The title test compares decoded art and palettes with the reference before display conversion. The PCM test checks guest DAC writes against the cartridge and verifies their timing across a Z80 bank boundary. The walking test navigates to Mom from the first-night shortcut. The atlas test checks map and door data.
@@ -446,6 +448,7 @@ python -B port/record_saturn.py game checks/saturn-movie saturn.mp4
 python -B port/record_raster.py game checks/movies battles.mp4 viewer
 python -B port/record_raster.py game checks/movies giant-step.mp4 giant
 python -B port/record_rpg_features.py game checks/rpg-movie rpg-features.mp4
+python -B port/record_tactical_combat.py game checks/combat-movie tactical-combat.mp4
 ~~~
 
 To regenerate the public-safe synthetic animated GIFs shown in [README.md](README.md) (`docs/assets/opening-marks.gif`, `window-flavors-and-reels.gif`, `hardware-split-live.gif`) using only owner-authored marks and the MIT font (zero ROM assets), run:

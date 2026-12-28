@@ -22,6 +22,85 @@ ITEM_COUNT = 254
 SHOP_COUNT = 66
 FLAVOR_NAMES = ('Plain', 'Mint', 'Strawberry', 'Banana', 'Peanut')
 
+# Signature counterattack messages for all 55 US encounters (indices 0..54, <=28 chars).
+FOE_ATTACK_MSGS = (
+    'Runaway Dog bit fiercely!',
+    'Spiteful Crow pecked wildly!',
+    'Coil Snake coiled and bit!',
+    'Starman Jr. cast PSI Freeze!',
+    'Rowdy Mouse bit sharply!',
+    'Black Antoid chomped hard!',
+    'Titanic Ant cast PSI Magnet!',
+    'Frank swung a switchblade!',
+    'Mark II blasted hot steam!',
+    'Pogo Punk stomped down!',
+    'Cop swung a nightstick!',
+    'Strong unleashed a choke!',
+    'Mushroom scattered spores!',
+    'Cranky Lady swung her bag!',
+    'Everdred threw a wild punch!',
+    'Oak burst into flames!',
+    'Spinning Robo charged in!',
+    'Cultist painted you blue!',
+    'Carpainter swung his brush!',
+    'Mole scratched furiously!',
+    'Mighty Bear swiped hard!',
+    'Mondo Mole clawed deeply!',
+    'Kid tossed a fiery prank!',
+    'Zombie Dog lunged fiercely!',
+    'Boogey Tent chomped down!',
+    'Urban Zombie stumbled in!',
+    'Foppy bounced into you!',
+    'Slimy Pile oozed acid!',
+    'Belch burps toxic slime!',
+    'Tough Sprout tossed seeds!',
+    'Sprout sprayed spores!',
+    'Skelpion stung with venom!',
+    'Digger clawed relentlessly!',
+    'Coffee Cup splashed hot!',
+    'Spook cast PSI Fire!',
+    'Robo-pump blasted fuel!',
+    'Mani-Mani beamed chaos!',
+    'Clumsy Robot fired a beam!',
+    'Lesser Mook cast PSI Freeze!',
+    'Shrooom! tossed spores!',
+    'Starman cast PSI Starstorm!',
+    'Slimier Pile sprayed goo!',
+    'Plague Rat snapped hard!',
+    'Kraken breathed hot fire!',
+    'Asp struck from the stone!',
+    'General thrust his spear!',
+    'Elder Oak flared brightly!',
+    'Master Barf spewed sludge!',
+    'Thunder crashed lightning!',
+    'Swoosh sparked with volts!',
+    'Specter zapped plasma!',
+    'Chomposaur chomped hard!',
+    'Carbon Dog breathed fire!',
+    'Nightmare cast PSI Rockin!',
+    'You cannot grasp the attack!',
+)
+
+# Boss tactical hints for Jeff's Spy (empty = display live ROM Off/Def stats).
+FOE_SPY_HINTS = {
+    21: 'Spy: Weak to PSI Freeze!',
+    28: 'Spy: Feed him Fly Honey!',
+    30: 'Spy: Weak to PSI Freeze!',
+    34: 'Spy: Watch out for PSI!',
+    36: 'Spy: Shatter the illusion!',
+    37: 'Spy: Hold out for backup!',
+    39: 'Spy: Shrooom! Spores!',
+    42: 'Spy: Beware of poison!',
+    43: 'Spy: Kraken fears Freeze!',
+    45: 'Spy: Ancient guardian!',
+    47: 'Spy: Starstorm finishes!',
+    48: 'Spy: Storm of lightning!',
+    50: 'Spy: Heavy PSI specter!',
+    52: 'Spy: Weak to PSI Freeze!',
+    53: 'Spy: Flying Man helps!',
+    54: 'Spy: Paula! Pray for help!',
+}
+
 
 def _g9(word):
     """Quantize SNES RGB555 to Genesis 9-bit CRAM (0BGR, 3 bits per channel)."""
@@ -278,6 +357,15 @@ def export(rom, stage):
     for nid, price in hints:
         hint_table.extend(pack('>HH', nid, price))
 
+    foe_atk_table = bytearray()
+    foe_spy_table = bytearray()
+    for idx, msg in enumerate(FOE_ATTACK_MSGS):
+        assert len(msg) <= 28, (idx, msg)
+        foe_atk_table.extend(pack('>H', store(msg)))
+        hint = FOE_SPY_HINTS.get(idx, '')
+        assert len(hint) <= 28, (idx, hint)
+        foe_spy_table.extend(pack('>H', store(hint) if hint else 0))
+
     data = bytearray()
     def append_aligned(chunk, align=4):
         data.extend(bytes((-len(data)) % align))
@@ -293,6 +381,8 @@ def export(rom, stage):
     atms_off = append_aligned(atm_table, 2)
     medics_off = append_aligned(medic_table, 4)
     hints_off = append_aligned(hint_table, 4)
+    foe_atk_off = append_aligned(foe_atk_table, 2)
+    foe_spy_off = append_aligned(foe_spy_table, 2)
     strings_off = append_aligned(pool, 2)
 
     if len(data) > SHOPS_LIMIT:
@@ -315,6 +405,7 @@ def export(rom, stage):
 #define SHOP_ATM_COUNT {len(atms)}u
 #define SHOP_MEDIC_COUNT {len(medics)}u
 #define SHOP_HINT_COUNT {len(hints)}u
+#define SHOP_FOE_COUNT {len(FOE_ATTACK_MSGS)}u
 enum {{
     ITEM_MISC=0, ITEM_WEAPON=1, ITEM_ARMOR=2, ITEM_FOOD=3,
     ITEM_PP=4, ITEM_ROCKET=5, ITEM_CURE=6
@@ -340,6 +431,8 @@ typedef ServiceNpc HotelNpc;
 #define SHOP_ATMS ((const uint16_t *)(SHOPS_BASE + {atms_off}UL))
 #define SHOP_MEDICS ((const ServiceNpc *)(SHOPS_BASE + {medics_off}UL))
 #define SHOP_HINTS ((const ServiceNpc *)(SHOPS_BASE + {hints_off}UL))
+#define SHOP_FOE_ATTACK ((const uint16_t *)(SHOPS_BASE + {foe_atk_off}UL))
+#define SHOP_FOE_SPY ((const uint16_t *)(SHOPS_BASE + {foe_spy_off}UL))
 #define SHOP_STRINGS ((const char *)(SHOPS_BASE + {strings_off}UL))
 static const uint16_t shop_flavors[5][7] = {{
     {flavor_rows}

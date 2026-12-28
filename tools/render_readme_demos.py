@@ -264,19 +264,19 @@ def make_window_flavors_gif():
         # Right Top Window: Combat Action (20 cols = 320 px, x = 384..704)
         draw_box_tiles(buf, 384, 58, 20, 7, pal, scale=2)
         if fidx < 25:
-            msg1, msg2, sub_line = 'PSI Gaming!', 'Hit 37   Taken 18', 'STARMAN JR. CAST PSI FREEZE!'
+            msg1, msg2, sub_line = 'PSI Gaming!', 'Hit 37   Taken 18', '55-FOE BANK: STARMAN JR. PSI FREEZE!'
             hp_val = 60 - int(fidx * 1.1)
             lethal = False
         elif fidx < 48:
-            msg1, msg2, sub_line = 'Mortal hit! Act fast', 'Rolling HP -> 000!', 'PAULA CAST PSI SHIELD! (1/2 DMG)'
+            msg1, msg2, sub_line = 'Mortal hit! Act fast', 'Rolling HP -> 000!', 'PAULA SHIELD / JEFF DEF. SHOWER (1/2)'
             hp_val = max(4, 33 - (fidx - 25))
             lethal = True
         elif fidx < 62:
-            msg1, msg2, sub_line = 'Cast PSI Lifeup!', 'Rolling reel saved!', 'NESS +36 HP  (0 SNACKS FALLBACK)'
+            msg1, msg2, sub_line = 'Cast PSI Lifeup!', 'Rolling reel saved!', 'DYNAMIC LIFEUP / SHIELD / GUARD MENUS'
             hp_val = min(56, 10 + (fidx - 48) * 4)
             lethal = False
         else:
-            msg1, msg2, sub_line = 'SMAAAASH!!', '2x Crit! Hit 118!', 'ZERO-RNG-DRIFT 1/16 CRITICAL HIT'
+            msg1, msg2, sub_line = 'SMAAAASH!!', '2x Crit! Hit 118!', 'JEFF SPY: LIVE ROM OFF/DEF + HINTS'
             hp_val = 56
             lethal = False
 

@@ -17,7 +17,7 @@ enum {
 
 static int scaraba_met;
 
-static void scaraba_reset(void){scaraba_flags=0;scaraba_met=0;}
+static COLD void scaraba_reset(void){scaraba_flags=0;scaraba_met=0;}
 static COLD void scaraba_start(void){
     dalaam_start();
     story=SCARABA_SAIL;location=LAND_SUMMERS;
@@ -28,8 +28,8 @@ static COLD void scaraba_start(void){
     poo_xp=65000;poo_hp=poo_maxhp();poo_pp=poo_maxpp();
     scaraba_flags=0;scaraba_met=0;
 }
-static void scaraba_load(void){scaraba_flags=B(0x5f002a);}
-static void scaraba_save(void){
+static COLD void scaraba_load(void){scaraba_flags=B(0x5f002a);}
+static COLD void scaraba_save(void){
     if(scaraba_flags)B(0x5f002a)=scaraba_flags;
 }
 static int scaraba_asks(int event){

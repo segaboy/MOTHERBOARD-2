@@ -16,7 +16,7 @@ enum {
 
 static int lumine_met;
 
-static void lumine_reset(void){lumine_flags=0;lumine_met=0;}
+static COLD void lumine_reset(void){lumine_flags=0;lumine_met=0;}
 static COLD void lumine_start(void){
     scaraba_start();
     story=LUMINE_TALK;location=LAND_TENDA_VILLAGE;
@@ -25,8 +25,8 @@ static COLD void lumine_start(void){
     scaraba_flags=0x7f;
     lumine_flags=0;lumine_met=0;
 }
-static void lumine_load(void){lumine_flags=B(0x5f002b);}
-static void lumine_save(void){
+static COLD void lumine_load(void){lumine_flags=B(0x5f002b);}
+static COLD void lumine_save(void){
     if(lumine_flags)B(0x5f002b)=lumine_flags;
 }
 static COLD void lumine_say(unsigned id,int next){

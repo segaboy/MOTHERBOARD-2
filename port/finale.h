@@ -13,7 +13,7 @@ enum {
     FN_EV_NIGHTMARE_FIGHT=270, FN_EV_DISTORTER_ASK, FN_EV_ENDING_ROLL
 };
 
-static void finale_reset(void){finale_flags=0;}
+static COLD void finale_reset(void){finale_flags=0;}
 static COLD void finale_start(void){
     lumine_start();
     story=MAGICANT_REALM;location=LAND_ONETT;
@@ -22,8 +22,8 @@ static COLD void finale_start(void){
     lumine_flags=0x3f;
     finale_flags=0;
 }
-static void finale_load(void){finale_flags=B(0x5f002c);}
-static void finale_save(void){
+static COLD void finale_load(void){finale_flags=B(0x5f002c);}
+static COLD void finale_save(void){
     if(finale_flags)B(0x5f002c)=finale_flags;
 }
 static int finale_asks(int event){
