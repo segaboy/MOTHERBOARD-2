@@ -82,10 +82,11 @@ def main():
         full_report = out / 'chapters-report.json'
         junit_xml = out / 'chapters-junit.xml'
         summary_md = out / 'chapters-summary.md'
-        rep = bh.verify_cases(cases, jobs=4, repeat=2, max_elapsed_ms=30000,
+        rep = bh.verify_cases(cases, jobs=4, repeat=2, max_elapsed_ms=30000, slowest=3,
                               report=full_report, junit=junit_xml, summary_md=summary_md, timeout=90)
         assert rep['status'] == 'passed' and rep['passed'] == len(CHAPTERS) and rep['failed'] == 0, rep
         assert rep.get('budget', {}).get('passed') is True and rep['budget']['max_elapsed_ms'] == 30000, rep
+        assert len(rep['summary'].get('slowest_cases', [])) == 3, rep['summary']
         assert rep.get('repeat') == 2 and all(c.get('deterministic') for c in rep['cases']), rep
         assert full_report.is_file() and junit_xml.is_file() and summary_md.is_file()
         assert '# BootHush Verification Summary' in summary_md.read_text(encoding='utf-8')
@@ -101,6 +102,8 @@ def main():
         assert frep['summary']['slowest_case'] == 'finale-magicant' and frep['summary']['speedup'] > 0, frep['summary']
         trep = bh.verify_cases(cases, tags=['chapter', 'late'], jobs=2, timeout=30)
         assert trep['passed'] == 2 and trep['tags'] == ['chapter', 'late'], trep
+        etrep = bh.verify_cases(cases, tags=['chapter'], exclude_tags=['early', 'late'], jobs=2, timeout=30)
+        assert etrep['passed'] == 3 and etrep['exclude_tags'] == ['early', 'late'], etrep
         sh1 = bh.verify_cases(cases, shard='1/2', jobs=2, timeout=45)
         sh2 = bh.verify_cases(cases, shard='2/2', jobs=2, timeout=45)
         assert sh1['passed'] == 5 and sh2['passed'] == 5 and sh1['shard'] == [1, 2] and sh2['shard'] == [2, 2], (sh1, sh2)
@@ -111,9 +114,10 @@ def main():
         print(f"PASS 2/4 - Filtered/excluded/tagged/sharded (1/2+2/2=10) + --baseline diff (0 regressions, "
               f"10-ch speedup {rep['summary']['speedup']:.2f}x) passed in {trep['elapsed_ms']:.1f} ms.", flush=True)
 
-        # 3. Opening SNES parity via pure BootHush.run() with --snes-scenes JSON matrix, --snes-diff-dir, --snes-top-diffs 3, --snes-csv, --max-audio-lag 0 & --max-audio-clip 0!
+        # 3. Opening SNES parity via pure BootHush.run() with --snes-scenes JSON matrix, --snes-diff-dir, --snes-top-diffs 3, --snes-csv, --snes-summary-md, --min/max-rms-ratio, --max-audio-lag 0 & --max-audio-clip 0!
         diff_dir = out / 'snes-diffs'
         snes_rep = out / 'opening-snes.json'
+        snes_md = out / 'opening-snes.md'
         snes_csv = out / 'opening-snes.csv'
         scenes_json = out / 'opening-scenes.json'
         scenes_json.write_text(json.dumps({
@@ -131,11 +135,14 @@ def main():
             video_fps=60, capture_seconds=60,
             compare_snes=trace, snes_audio=True,
             snes_scenes=scenes_json,
-            snes_diff_dir=diff_dir, snes_top_diffs=3, snes_csv=snes_csv, snes_report=snes_rep,
+            snes_diff_dir=diff_dir, snes_top_diffs=3, snes_csv=snes_csv,
+            snes_report=snes_rep, snes_summary_md=snes_md,
             min_psnr=25.0, max_mae=6.0, min_worst_psnr=24.0, max_worst_mae=13.0,
-            min_q3_frac=0.95, min_audio_corr=0.995, max_audio_lag=0, max_audio_clip=0,
+            min_q3_frac=0.95, min_audio_corr=0.995, min_rms_ratio=0.50, max_rms_ratio=0.90,
+            max_audio_lag=0, max_audio_clip=0,
         )
         assert res['status'] == 'guest_time_limit'
+        assert snes_md.is_file() and '# BootHush SNES Parity Report' in snes_md.read_text(encoding='utf-8')
         sdoc = json.loads(snes_rep.read_bytes())
         assert sdoc.get('thresholds', {}).get('passed') is True, sdoc.get('thresholds')
         full_seg = sdoc['segments']['full']

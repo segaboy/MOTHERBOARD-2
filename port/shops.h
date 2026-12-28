@@ -103,6 +103,17 @@ static COLD int heal_first_hurt(int amt){
     }
     return -1;
 }
+static COLD int most_hurt_hero(void){
+    int best=0,best_def=-1;
+    for(int w=0;w<4;w++){
+        if(!hero_active(w))continue;
+        int cur=*hero_hp_ptr(w),mv=meter_value_at(w);
+        if(cur<mv)cur=mv;
+        int def=hero_maxhp(w)-cur;
+        if(def>best_def){best_def=def;best=w;}
+    }
+    return best;
+}
 static COLD int present_count(void){
     int c=(opened[175]>>7)&1;
     for(int i=176;i<198;i++){

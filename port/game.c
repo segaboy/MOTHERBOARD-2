@@ -458,27 +458,27 @@ static COLD void draw_menu(void){
     if(sub){
         int idx=sub==1?location:foe, length=sub==1?ATLAS_LANDING_COUNT:BATTLE_COUNT;
         int start=idx<4?0:idx-3;if(start+8>length)start=length>8?length-8:0;
-        box(2,2,28,22);
+        box(2,1,28,25);
         if(sub==2){
             const Battle *sb=&BATTLES[foe];
-            text(4,4,"Battle #");number(12,4,foe+1);text(15,4,"/55");
-            text(21,4,"$");number(22,4,sb->money);
+            text(4,3,"Battle #");number(12,3,foe+1);text(15,3,"/55");
+            text(21,3,"$");number(22,3,sb->money);
             text(4,21,"EXP");number(8,21,sb->exp);
             if(sb->item){
                 char dbuf[15];
                 str_put(dbuf,dbuf+14,battle_item(sb));
                 text(15,21,dbuf);
             }
-            text(4,22,"HP");number(7,22,sb->hp);
-            text(13,22,"Off");number(17,22,sb->offense);
-            text(21,22,"Def");number(25,22,sb->defense);
+            text(4,23,"HP");number(7,23,sb->hp);
+            text(13,23,"Off");number(17,23,sb->offense);
+            text(21,23,"Def");number(25,23,sb->defense);
         }else{
-            text(4,4,"Teleport");
-            text(4,22,"#");number(5,22,idx+1);text(8,22,"/25  L/R Page  F Go");
+            text(4,3,"Teleport");
+            text(4,23,"#");number(5,23,idx+1);text(8,23,"/25  L/R Page  F Go");
         }
         for(int j=0;j<8&&j+start<length;j++){
-            if(idx==start+j)text(4,6+2*j,">");
-            text(6,6+2*j,sub==1?places[start+j]:battle_name(&BATTLES[start+j]));
+            if(idx==start+j)text(4,5+2*j,">");
+            text(6,5+2*j,sub==1?places[start+j]:battle_name(&BATTLES[start+j]));
         }
         return;
     }
@@ -709,7 +709,7 @@ static COLD void turn(void){
         msg=battle_fmt_act(3," strikes!");
         if(action==3){
             if(goods){
-                goods--;battle_heal_one(3,32);
+                goods--;battle_heal_one(most_hurt_hero(),32);
                 msg=battle_fmt_act(3," shared a snack.");
             }else if(poo_pp>=4){
                 poo_pp-=4;paula_shield=1;
@@ -740,11 +740,7 @@ static COLD void turn(void){
         msg=battle_fmt_act(2," fires pop gun!");
         if(action==3){
             if(goods){
-                goods--;
-                int dn=maxhp()-(hp<meter_value_at(0)?meter_value_at(0):hp);
-                int dp=paula_in_party()?paula_maxhp()-(paula_hp<meter_value_at(1)?meter_value_at(1):paula_hp):-1;
-                int dj=jeff_maxhp()-(jeff_hp<meter_value_at(2)?meter_value_at(2):jeff_hp);
-                battle_heal_one(dn>=dp&&dn>=dj?0:(paula_in_party()&&dp>=dj)?1:2,24);
+                goods--;battle_heal_one(most_hurt_hero(),24);
                 msg=battle_fmt_act(2," shared a snack.");
             }else{
                 paula_shield=1;msg=battle_fmt_act(2," used Def. Shower!");
@@ -776,10 +772,7 @@ static COLD void turn(void){
         msg=battle_fmt_act(1," attacks!");
         if(action==3){
             if(goods){
-                goods--;
-                int dn=maxhp()-(hp<meter_value_at(0)?meter_value_at(0):hp);
-                int dp=paula_maxhp()-(paula_hp<meter_value_at(1)?meter_value_at(1):paula_hp);
-                battle_heal_one(dn>=dp?0:1,24);
+                goods--;battle_heal_one(most_hurt_hero(),24);
                 msg=battle_fmt_act(1," shared a snack.");
             }else if(paula_pp>=4){
                 paula_pp-=4;paula_shield=1;msg=battle_fmt_act(1," cast PSI Shield!");
@@ -800,6 +793,7 @@ static COLD void turn(void){
                 battle_heal_all(18);
                 pp+=3;if(pp>10)pp=10;
                 paula_pp+=4;if(paula_pp>paula_maxpp())paula_pp=paula_maxpp();
+                if(poo_in_party()){poo_pp+=4;if(poo_pp>poo_maxpp())poo_pp=poo_maxpp();}
                 msg=battle_fmt_act(1," prayed! Warm light!");
             }else{
                 dmg=24+paula_level()*3+(random8()&7);
