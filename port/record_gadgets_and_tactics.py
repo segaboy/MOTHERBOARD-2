@@ -18,7 +18,7 @@ import sys
 
 from record import SHARE_LIMIT, render_movie, verify_capture, verify_movie
 from test_shops_and_flavors import (
-    BACK, DOWN, MENU, OK, RIGHT, UP, seed_save,
+    BACK, DOWN, DUEL, MENU, OK, RIGHT, UP, seed_save,
 )
 from verify import controls, run
 
@@ -155,6 +155,20 @@ SHOTS = [
             (600, MENU), (900, DOWN), (1200, OK),
             (1500, UP), (1750, UP), (2000, UP), (2250, OK),  # Carbon Dog / high-tier foe
             (3200, OK),      # Hero Bashes -> Teddy bear blocked the hit! [TED] Taken 0!
+        ],
+    ),
+    (
+        'bestiary_boss_jump_and_status',
+        8400,
+        _teddy_ov(),
+        0,
+        [
+            (600, MENU), (900, DOWN), (1200, OK),     # Open 55-enemy Bestiary
+            (1700, DUEL),                             # R Boss jump -> #22/55 Mondo Mole *
+            (2700, DUEL),                             # R Boss jump -> #29/55 Master Belch *
+            (3700, BACK), (4100, UP), (4500, OK),     # Open 25-dest Teleport
+            (5100, DUEL),                             # R Town jump -> #14/25 Twoson!
+            (6100, BACK), (6500, UP), (6900, OK),     # Open Party Status -> Ted 200 live readout!
         ],
     ),
 ]

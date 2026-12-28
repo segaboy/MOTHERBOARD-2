@@ -113,7 +113,7 @@ def test(game, out):
         game, out, 'flavor-opening-continue', keys=cont_keys, ms=14200,
         extra_overlays=(f'{RAM}:49:01', f'{SAVE}:0:{slot.hex()}'))
     assert info_s[57] == 2 and cram_s == palettes[2], (info_s[57], cram_s.hex(), palettes[2].hex())
-    print('PASS 1/52 - All 5 ROM window flavors render, persist and carry over from File Select.', flush=True)
+    print('PASS 1/53 - All 5 ROM window flavors render, persist and carry over from File Select.', flush=True)
 
     # 2. Onett Drugstore (NPC 9 at 7872, 1480): open shop, buy Tee ball bat ($48)
     #    and Baseball cap ($19), sell 1 snack (+$10), verify stats & save persistence.
@@ -132,7 +132,7 @@ def test(game, out):
     assert sv_d[8] == 143 and sv_d[6] == 3, f'Expected cash=$143 goods=3, got {sv_d[8]}, {sv_d[6]}'
     assert sv_d[14] == 1 and save_d[0x30] == 18 and save_d[0x34] == 74, (sv_d[14], save_d[0x30], save_d[0x34])
     assert info_d[58] == 18 and info_d[59] == 74, (info_d[58], info_d[59])
-    print('PASS 2/52 - Onett Drugstore shop buy (Tee ball bat + Baseball cap) & snack sell verified.', flush=True)
+    print('PASS 2/53 - Onett Drugstore shop buy (Tee ball bat + Baseball cap) & snack sell verified.', flush=True)
 
     # 3. Onett Burger Shop (NPC 33 at 7560, 448): buy Hamburger ($14 -> goods +1).
     #    Stock: [0] Fruit juice $4, [1] Coffee $6, [2] Bag of fries $8, [3] Hamburger $14
@@ -141,7 +141,7 @@ def test(game, out):
     info_b, save_b, _ = read_ui_cram(game, out, 'burgershop', keys=burger_keys, ms=3400, overlay=burger_seed)
     sv_b = unpack_from('>16H', save_b, 0)
     assert info_b[4] == 1 and sv_b[8] == 36 and sv_b[6] == 3, (info_b[4], sv_b[8], sv_b[6])
-    print('PASS 3/52 - Onett Burger Shop (Hamburger purchase) verified.', flush=True)
+    print('PASS 3/53 - Onett Burger Shop (Hamburger purchase) verified.', flush=True)
 
     # 4. Hotel Onett (NPC 58 at 8024, 1472): injured Ness stays for $35 -> full HP & PP.
     hotel_seed = seed_save(8024, 1492, 0, hp=12, pp=2, cash=100, xp=240)
@@ -149,7 +149,7 @@ def test(game, out):
     info_h, save_h, _ = read_ui_cram(game, out, 'hotel-onett', keys=hotel_keys, ms=3600, overlay=hotel_seed)
     sv_h = unpack_from('>16H', save_h, 0)
     assert sv_h[8] == 65 and sv_h[4] > 12 and sv_h[5] == 10, (sv_h[8], sv_h[4], sv_h[5])
-    print(f'PASS 4/52 - Hotel Onett ($35 stay -> cash=${sv_h[8]}, HP={sv_h[4]}, PP={sv_h[5]}) verified.', flush=True)
+    print(f'PASS 4/53 - Hotel Onett ($35 stay -> cash=${sv_h[8]}, HP={sv_h[4]}, PP={sv_h[5]}) verified.', flush=True)
 
     # 5. Real ROM presents:
     #    (a) Equipment present NPC 1449 (5240, 176) -> Cheap bracelet (item 64, +5 Def)
@@ -162,7 +162,7 @@ def test(game, out):
     _, save_p2, _ = read_ui_cram(game, out, 'present-cash', keys=taps(600, OK, OK), ms=2200, overlay=cash_seed)
     sv_p2 = unpack_from('>16H', save_p2, 0)
     assert sv_p2[8] == 1050, f'Expected $1050 after opening $1000 present, got ${sv_p2[8]}'
-    print('PASS 5/52 - Real ROM equipment present (Cheap bracelet) & cash present ($1000) verified.', flush=True)
+    print('PASS 5/53 - Real ROM equipment present (Cheap bracelet) & cash present ($1000) verified.', flush=True)
 
     # 6. Combat balance & battle window flavor:
     #    Start a Banana-flavor battle against Starman Junior (victories=3 -> R launches foe 3)
@@ -181,7 +181,7 @@ def test(game, out):
         f'got bare={info_bare[4]} gear={info_gear[4]}')
     assert info_gear[25] > info_bare[25], (
         f'Expected Diamond band (+50 Def) to preserve more HP: gear={info_gear[25]} vs bare={info_bare[25]}')
-    print(f'PASS 6/52 - Equipped gear won in 2 turns (HP {info_gear[25]} vs bare {info_bare[25]}) with Banana battle flavor.', flush=True)
+    print(f'PASS 6/53 - Equipped gear won in 2 turns (HP {info_gear[25]} vs bare {info_bare[25]}) with Banana battle flavor.', flush=True)
 
     # 7. Telephone (Hotel Onett NPC 60 at 8000, 1472): call Dad -> saves game,
     #    deposits $25 * (victories - bank_wins) allowance into ATM bank account.
@@ -190,7 +190,7 @@ def test(game, out):
     bank_ph, bwins_ph = unpack_from('>2H', save_ph, 0x3A)
     assert info_ph[62] == 1 and bank_ph == 200 and bwins_ph == 6, (info_ph[62], bank_ph, bwins_ph)
     assert (info_ph[60] << 8) | info_ph[61] == 200, (info_ph[60], info_ph[61])
-    print(f'PASS 7/52 - Telephone call to Dad saved & deposited $100 allowance (bank=${bank_ph}).', flush=True)
+    print(f'PASS 7/53 - Telephone call to Dad saved & deposited $100 allowance (bank=${bank_ph}).', flush=True)
 
     # 8. ATM (Onett Drugstore NPC 12 at 7784, 1472): open ATM, withdraw $100,
     #    then deposit All (into bank), verify cash/bank persistence and exit.
@@ -205,7 +205,7 @@ def test(game, out):
     sv_a = unpack_from('>16H', save_a, 0)
     bank_a, _ = unpack_from('>2H', save_a, 0x3A)
     assert info_a[4] == 1 and info_a[62] == 2 and sv_a[8] == 300 and bank_a == 0, (info_a[4], info_a[62], sv_a[8], bank_a)
-    print(f'PASS 8/52 - Onett Drugstore ATM withdraw/deposit/withdraw-all (cash=${sv_a[8]}, bank=${bank_a}) verified.', flush=True)
+    print(f'PASS 8/53 - Onett Drugstore ATM withdraw/deposit/withdraw-all (cash=${sv_a[8]}, bank=${bank_a}) verified.', flush=True)
 
     # 9. Hospital Doctor (NPC 113 at 7264, 1224, $20) and Hospital Healer (NPC 111 at 7248, 1000, free):
     doc_seed = seed_save(7264, 1238, 0, hp=10, pp=1, cash=80, xp=240)
@@ -217,14 +217,14 @@ def test(game, out):
     info_hl, save_hl, _ = read_ui_cram(game, out, 'hospital-healer', keys=taps(600, OK, OK, OK), ms=3600, overlay=heal_seed)
     sv_hl = unpack_from('>16H', save_hl, 0)
     assert info_hl[62] == 4 and sv_hl[8] == 80 and sv_hl[4] > 11 and sv_hl[5] == 10, (info_hl[62], sv_hl[8], sv_hl[4], sv_hl[5])
-    print(f'PASS 9/52 - Hospital Doctor ($20 -> cash=${sv_doc[8]}) & Healer (free -> cash=${sv_hl[8]}) full heals verified.', flush=True)
+    print(f'PASS 9/53 - Hospital Doctor ($20 -> cash=${sv_doc[8]}) & Healer (free -> cash=${sv_hl[8]}) full heals verified.', flush=True)
 
     # 10. Hint Shop (Onett Hint Man NPC 39 at 8048, 1224, $35): pay fee for live contextual hint + Gifts N/177.
     hint_seed = seed_save(8048, 1238, 0, story=15, cash=100, xp=240)
     info_hi, save_hi, _, screen_hi = read_ui_cram(game, out, 'hint-onett', keys=taps(600, OK, OK), ms=2600, overlay=hint_seed, want_vram=True)
     sv_hi = unpack_from('>16H', save_hi, 0)
     assert info_hi[62] == 5 and sv_hi[8] == 65 and 'Stone 0/8  Gifts 0/177' in screen_hi, (info_hi[62], sv_hi[8], screen_hi)
-    print(f'PASS 10/52 - Onett Hint Shop ($35 -> cash=${sv_hi[8]}, Stone 0/8 & Gifts 0/177) verified.', flush=True)
+    print(f'PASS 10/53 - Onett Hint Shop ($35 -> cash=${sv_hi[8]}, Stone 0/8 & Gifts 0/177) verified.', flush=True)
 
     # 11. Field PSI Lifeup fallback when snacks == 0 and Ness is injured with PP >= 4.
     psi_seed = seed_save(1648, 1392, 4, hp=14, pp=10, goods=0, xp=240)
@@ -232,7 +232,7 @@ def test(game, out):
     info_ps, save_ps, _ = read_ui_cram(game, out, 'field-psi-lifeup', keys=psi_keys, ms=3400, overlay=psi_seed)
     sv_ps = unpack_from('>16H', save_ps, 0)
     assert info_ps[62] == 6 and sv_ps[4] == 50 and sv_ps[5] == 6, (info_ps[62], sv_ps[4], sv_ps[5])
-    print(f'PASS 11/52 - Field PSI Lifeup fallback (HP 14->{sv_ps[4]}, PP 10->{sv_ps[5]}) verified.', flush=True)
+    print(f'PASS 11/53 - Field PSI Lifeup fallback (HP 14->{sv_ps[4]}, PP 10->{sv_ps[5]}) verified.', flush=True)
 
     # 12. Custom names (0x5f00f0): Hero / Star / Pizza (Favorite Food) / Gaming (Favorite Thing).
     #     (a) Daytime Mom (NPC 14 at 7584, 344) heals BOTH Ness & Paula and substitutes "Pizza".
@@ -259,7 +259,7 @@ def test(game, out):
         game, out, 'custom-psi', keys=[(700, DUEL), (1700, RIGHT), (2100, OK)], ms=2800,
         extra_overlays=(f'{SAVE}:0:{custom_fight.hex()}',), want_vram=True)
     assert 'PSI Gaming!' in screen_psi, screen_psi
-    print('PASS 12/52 - Custom names (Mom full-party Pizza heal & PSI Gaming!) verified.', flush=True)
+    print('PASS 12/53 - Custom names (Mom full-party Pizza heal & PSI Gaming!) verified.', flush=True)
 
     # 13. Party Status & Equipment screen (sub == 12): shows gear names, Bank balance,
     #     supports live L/R window flavor switching and returns cleanly to main menu.
@@ -270,7 +270,7 @@ def test(game, out):
     assert info_st[4] == 3 and info_st[17] == 12 and info_st[57] == 1, (info_st[4], info_st[17], info_st[57])
     assert cram_st == palettes[1], 'Status L/R flavor switch did not update CRAM'
     assert 'Big league bat' in screen_st and 'Diamond band' in screen_st and 'Bank $420' in screen_st, screen_st
-    print('PASS 13/52 - Party Status & Equipment screen (gear, bank, live flavor) verified.', flush=True)
+    print('PASS 13/53 - Party Status & Equipment screen (gear, bank, live flavor) verified.', flush=True)
 
     # 14. Slow text typewriter pacing (su_speed == 2 at save byte 289 = 0x5f0121):
     #     streams characters progressively (INFO(64)==1 mid-page), completes instantly on OK.
@@ -285,7 +285,7 @@ def test(game, out):
         extra_overlays=(f'{SAVE}:0:{slow_block.hex()}',), want_vram=True)
     assert info_mid[4] == 2 and info_mid[64] == 1, (info_mid[4], info_mid[64])
     assert info_fin[4] == 2 and info_fin[64] == 0 and ('>' in screen_fin or '*' in screen_fin), (info_fin[4], info_fin[64], screen_fin)
-    print('PASS 14/52 - Slow text typewriter pacing (progressive stream + OK instant finish) verified.', flush=True)
+    print('PASS 14/53 - Slow text typewriter pacing (progressive stream + OK instant finish) verified.', flush=True)
 
     # 15. SMAAAASH!! critical hit in battle: verify deterministic 1/16 critical hit lands
     #     against Starman Junior over repeated Bash turns and displays "SMAAAASH!!".
@@ -298,7 +298,7 @@ def test(game, out):
             overlay=smash_seed, want_vram=True)
         if info_sm[63] == 1 and 'SMAAAASH!!' in screen_sm:
             hit_smash = True
-            print(f'PASS 15/52 - SMAAAASH!! critical hit verified on turn {turn_count}.', flush=True)
+            print(f'PASS 15/53 - SMAAAASH!! critical hit verified on turn {turn_count}.', flush=True)
             break
     assert hit_smash, 'Expected a deterministic SMAAAASH!! critical hit within 19 Bash turns'
 
@@ -308,7 +308,7 @@ def test(game, out):
         game, out, 'tracy-escargo', keys=taps(600, OK), ms=1800, overlay=tracy_seed, want_vram=True)
     sv_tr = unpack_from('>16H', save_tr, 0)
     assert info_tr[62] == 7 and sv_tr[6] == 5 and 'Escargo Express' in screen_tr, (info_tr[62], sv_tr[6], screen_tr)
-    print(f'PASS 16/52 - Tracy daytime Escargo Express restock (goods 1->{sv_tr[6]}) verified.', flush=True)
+    print(f'PASS 16/53 - Tracy daytime Escargo Express restock (goods 1->{sv_tr[6]}) verified.', flush=True)
 
     # 17. In-battle PSI Lifeup fallback when Ness has 0 snacks and PP >= 4.
     blife_seed = seed_save(1648, 1392, 4, hp=20, pp=10, goods=0, xp=240, victories=3)
@@ -317,7 +317,7 @@ def test(game, out):
         overlay=blife_seed, want_vram=True)
     assert info_bl[4] == 4 and info_bl[46] == 6 and info_bl[25] > 20 and 'PSI Lifeup!' in screen_bl, (
         info_bl[4], info_bl[46], info_bl[25], screen_bl)
-    print(f'PASS 17/52 - In-battle Ness PSI Lifeup rescue (HP 20->{info_bl[25]}, PP 10->{info_bl[46]}) verified.', flush=True)
+    print(f'PASS 17/53 - In-battle Ness PSI Lifeup rescue (HP 20->{info_bl[25]}, PP 10->{info_bl[46]}) verified.', flush=True)
 
     # 18. Signature enemy counterattack line (Starman Jr. cast PSI Freeze! on plain Bash).
     em_seed = seed_save(1648, 1392, 4, hp=250, pp=10, xp=0, victories=3)
@@ -325,7 +325,7 @@ def test(game, out):
         game, out, 'enemy-msg', keys=[(700, DUEL), (1700, OK)], ms=2500,
         overlay=em_seed, want_vram=True)
     assert 'Starman Jr. cast PSI Freeze!' in screen_em, screen_em
-    print('PASS 18/52 - Boss signature counterattack line (Starman Jr. cast PSI Freeze!) verified.', flush=True)
+    print('PASS 18/53 - Boss signature counterattack line (Starman Jr. cast PSI Freeze!) verified.', flush=True)
 
     # 19. Paula in-battle PSI Shield fallback when goods==0 and paula_pp >= 4.
     sh_block = bytearray(256)
@@ -339,7 +339,7 @@ def test(game, out):
         ms=3700, overlay=sh_block.hex(), want_vram=True)
     assert info_sh[4] == 4 and info_sh[47] == 9 and info_sh[65] == 1 and 'Paula cast PSI Shield!' in screen_sh, (
         info_sh[4], info_sh[47], info_sh[65], screen_sh)
-    print(f'PASS 19/52 - Paula in-battle PSI Shield rescue (PP 13->{info_sh[47]}, damage halved) verified.', flush=True)
+    print(f'PASS 19/53 - Paula in-battle PSI Shield rescue (PP 13->{info_sh[47]}, damage halved) verified.', flush=True)
 
     # 20. Dynamic battle/field command labels when snacks == 0 ("Lifeup" in field & battle, "Shield" for Paula).
     _, _, _, screen_fl = read_ui_cram(
@@ -350,7 +350,7 @@ def test(game, out):
         game, out, 'dyn-battle-label', keys=[(700, DUEL)], ms=1600,
         overlay=seed_save(1648, 1392, 4, hp=20, pp=10, goods=0), want_vram=True)
     assert 'Lifeup' in screen_blbl and 'Snack' not in screen_blbl, screen_blbl
-    print('PASS 20/52 - Dynamic field ("PSI Lifeup") and battle ("Lifeup") labels when snacks==0 verified.', flush=True)
+    print('PASS 20/53 - Dynamic field ("PSI Lifeup") and battle ("Lifeup") labels when snacks==0 verified.', flush=True)
 
     # 21. Jeff in-battle Guard / Defense Shower fallback when goods == 0 halves damage (INFO(65)==1).
     jf_block = bytearray(256)
@@ -368,7 +368,7 @@ def test(game, out):
         ms=3700, overlay=jf_block.hex(), want_vram=True)
     assert info_jf[4] == 4 and info_jf[65] == 1 and 'Jeff used Def. Shower!' in screen_jf, (
         info_jf[4], info_jf[65], screen_jf)
-    print('PASS 21/52 - Jeff Guard label & Defense Shower (damage halved) verified.', flush=True)
+    print('PASS 21/53 - Jeff Guard label & Defense Shower (damage halved) verified.', flush=True)
 
     # 22. Custom hero name carries into in-battle PSI Lifeup rescue ("Hero cast PSI Lifeup!").
     cn_block = bytearray(320)
@@ -378,7 +378,7 @@ def test(game, out):
         game, out, 'custom-lifeup-msg', keys=[(700, DUEL), (1700, DOWN), (2100, OK)], ms=2800,
         overlay=cn_block.hex(), want_vram=True)
     assert 'Hero cast PSI Lifeup!' in screen_cn, screen_cn
-    print('PASS 22/52 - Custom hero name ("Hero cast PSI Lifeup!") verified in battle.', flush=True)
+    print('PASS 22/53 - Custom hero name ("Hero cast PSI Lifeup!") verified in battle.', flush=True)
 
     # 23. All-55 encounter counterattack bank in shops.bin (non-boss Runaway Dog).
     dog_seed = seed_save(1648, 1392, 4, hp=150, pp=10, xp=0, victories=0)
@@ -386,7 +386,7 @@ def test(game, out):
         game, out, 'dog-counter', keys=[(700, DUEL), (1700, OK)], ms=2500,
         overlay=dog_seed, want_vram=True)
     assert 'Runaway Dog bit fiercely!' in screen_dog, screen_dog
-    print('PASS 23/52 - All-55 encounter counterattack bank ("Runaway Dog bit fiercely!") verified.', flush=True)
+    print('PASS 23/53 - All-55 encounter counterattack bank ("Runaway Dog bit fiercely!") verified.', flush=True)
 
     # 24. Jeff Spy reports real ROM Off/Def stats on normal enemies ("Spy: Off 11 Def 10!" on Starman Jr.).
     spy_block = bytearray(256)
@@ -399,7 +399,7 @@ def test(game, out):
         keys=[(700, DUEL), (1700, OK), (2400, DOWN), (2800, OK)],
         ms=3500, overlay=spy_block.hex(), want_vram=True)
     assert 'Spy: Off 11 Def 10!' in screen_spy, screen_spy
-    print('PASS 24/52 - Jeff Spy live ROM stats ("Spy: Off 11 Def 10!") verified.', flush=True)
+    print('PASS 24/53 - Jeff Spy live ROM stats ("Spy: Off 11 Def 10!") verified.', flush=True)
 
     # 25. Poo dynamic "Shield" slot (no duplicate Lifeup!) + PSI Shield + custom hero intermediate Bash name.
     poo_block = bytearray(320)
@@ -418,7 +418,7 @@ def test(game, out):
         ms=3700, overlay=poo_block.hex(), want_vram=True)
     assert info_poo[4] == 4 and info_poo[52] == 15 and info_poo[65] == 1 and 'Poo cast PSI Shield!' in screen_poo, (
         info_poo[4], info_poo[52], info_poo[65], screen_poo)
-    print(f'PASS 25/52 - Custom "Hero attacks!", Poo "Shield" menu & PSI Shield (PP 19->{info_poo[52]}) verified.', flush=True)
+    print(f'PASS 25/53 - Custom "Hero attacks!", Poo "Shield" menu & PSI Shield (PP 19->{info_poo[52]}) verified.', flush=True)
 
     # 26. Custom hero name carries into field snack, field PSI Lifeup and present opening!
     fh_block = bytearray(320)
@@ -434,7 +434,7 @@ def test(game, out):
     _, _, _, screen_pr = read_ui_cram(
         game, out, 'custom-present', keys=taps(600, OK), ms=1800, overlay=pr_block.hex(), want_vram=True)
     assert 'Hero opened the present!' in screen_pr, screen_pr
-    print('PASS 26/52 - Custom hero name in field PSI Lifeup & present opening verified.', flush=True)
+    print('PASS 26/53 - Custom hero name in field PSI Lifeup & present opening verified.', flush=True)
 
     # 27. Party Status screen displays live Sound Stone count ("Stone N/8") and custom "PSI Gaming".
     st_block = bytearray(320)
@@ -445,7 +445,7 @@ def test(game, out):
         game, out, 'status-stone-psi',
         keys=taps(600, MENU, UP, OK, MENU), ms=3200, overlay=st_block.hex(), want_vram=True)
     assert 'Stone 0/8' in screen_st2 and 'PSI Gaming' in screen_st2, screen_st2
-    print('PASS 27/52 - Status screen Sound Stone count ("Stone 0/8") & "PSI Gaming" verified.', flush=True)
+    print('PASS 27/53 - Status screen Sound Stone count ("Stone 0/8") & "PSI Gaming" verified.', flush=True)
 
     # 28. Interactive E->Battle bestiary stats ("HP 21", "Off 4", "Def 5") & E->Teleport counter ("#1  /25").
     _, _, _, screen_bst = read_ui_cram(
@@ -456,14 +456,14 @@ def test(game, out):
         game, out, 'teleport-counter',
         keys=taps(600, MENU, OK), ms=2000, overlay=seed_save(1648, 1392, 4), want_vram=True)
     assert 'Teleport' in screen_tp and '/25' in screen_tp, screen_tp
-    print('PASS 28/52 - Interactive 55-foe Battle bestiary stats & Teleport #/25 counter verified.', flush=True)
+    print('PASS 28/53 - Interactive 55-foe Battle bestiary stats & Teleport #/25 counter verified.', flush=True)
 
     # 29. E->Battle bestiary RIGHT page-jump (0 -> 8: Frankystein Mark II, #9/55, $31, HP 91, Off 15, Def 18).
     _, _, _, screen_pg = read_ui_cram(
         game, out, 'bestiary-page-jump',
         keys=taps(600, MENU, DOWN, OK, RIGHT), ms=2900, overlay=seed_save(1648, 1392, 4), want_vram=True)
     assert 'Frankystein Mark II' in screen_pg and '/55' in screen_pg and '$31' in screen_pg and 'HP 91' in screen_pg, screen_pg
-    print('PASS 29/52 - Battle bestiary L/R page-jump (#9/55 Frankystein Mark II, $31, HP 91) verified.', flush=True)
+    print('PASS 29/53 - Battle bestiary L/R page-jump (#9/55 Frankystein Mark II, $31, HP 91) verified.', flush=True)
 
     # 30. Custom Chosen Four party names carry into Mom's finale homecoming greeting & final credits roll!
     end_block = bytearray(320)
@@ -477,7 +477,7 @@ def test(game, out):
     _, _, _, screen_cred = read_ui_cram(
         game, out, 'custom-credits', keys=taps(600, OK, OK, OK), ms=2800, overlay=end_block.hex(), want_vram=True)
     assert 'Hero, Star, Bolt & Zen.' in screen_cred, screen_cred
-    print('PASS 30/52 - Custom Chosen Four names verified in Mom finale greeting & credits roll.', flush=True)
+    print('PASS 30/53 - Custom Chosen Four names verified in Mom finale greeting & credits roll.', flush=True)
 
     # 31. Authentic ROM Sword of kings (+30 Offense for Poo) in Status screen.
     sok_block = bytearray(256)
@@ -490,7 +490,7 @@ def test(game, out):
         game, out, 'sword-of-kings',
         keys=taps(600, MENU, UP, OK), ms=2400, overlay=sok_block.hex(), want_vram=True)
     assert 'Sword of kings' in screen_sok and 'Off+30' in screen_sok, screen_sok
-    print('PASS 31/52 - Poo Sword of kings authentic ROM Offense (+30) verified.', flush=True)
+    print('PASS 31/53 - Poo Sword of kings authentic ROM Offense (+30) verified.', flush=True)
 
     # 32. Multi-hero simultaneous level-up readout ("+Star,Bolt,Zen LV up!" on row 7 + primary on row 8).
     ml_block = bytearray(320)
@@ -515,7 +515,7 @@ def test(game, out):
         keys=[(700, DUEL), (1700, OK)],
         ms=2500, overlay=ml_block.hex(), want_vram=True)
     assert 'YOU WON!' in screen_ml and 'Hero LV 3!' in screen_ml and '+Star,Bolt,Zen LV up!' in screen_ml, screen_ml
-    print('PASS 32/52 - Multi-hero simultaneous level-up readout ("+Star,Bolt,Zen LV up!") verified.', flush=True)
+    print('PASS 32/53 - Multi-hero simultaneous level-up readout ("+Star,Bolt,Zen LV up!") verified.', flush=True)
 
     # 33. Battle Viewer live ROM stats (#4/55 Starman Jr. HP 215 O11 D10) & DOWN (+8 jump -> #12/55 Captain Strong).
     _, _, _, screen_bv1 = read_ui_cram(
@@ -526,7 +526,7 @@ def test(game, out):
         game, out, 'battle-viewer-jump',
         keys=[(600, DOWN)], ms=1600, extra_overlays=(f'{RAM}:48:04',), want_vram=True)
     assert 'Captain Strong' in screen_bv2 and '#12/55' in screen_bv2, screen_bv2
-    print('PASS 33/52 - Battle Viewer live ROM stats & DOWN (+8 scene jump) verified.', flush=True)
+    print('PASS 33/53 - Battle Viewer live ROM stats & DOWN (+8 scene jump) verified.', flush=True)
 
     # 34. Saturn Valley Hot Springs (742, free) & Dalaam Talking Rock Phone (1091).
     sat_seed = seed_save(528, 7396, 0, hp=14, pp=2, xp=240, cash=200)
@@ -538,7 +538,7 @@ def test(game, out):
     info_dal, save_dal, _ = read_ui_cram(
         game, out, 'dalaam-rock-phone', keys=taps(600, OK), ms=1500, overlay=dal_seed)
     assert info_dal[62] == 1 and unpack_from('>H', save_dal, 0x3A)[0] == 200, (info_dal[62], save_dal[0x3A:0x3C].hex())
-    print('PASS 34/52 - Saturn Valley Hot Springs ($0) & Dalaam Talking Rock Phone verified.', flush=True)
+    print('PASS 34/53 - Saturn Valley Hot Springs ($0) & Dalaam Talking Rock Phone verified.', flush=True)
 
     # 35. Sprite Viewer (#1/21 +N new shades counter & DOWN +5 sprite jump -> #6/21).
     _, _, _, screen_sv1 = read_ui_cram(
@@ -547,7 +547,7 @@ def test(game, out):
     _, _, _, screen_sv2 = read_ui_cram(
         game, out, 'sprite-viewer-jump', keys=[(600, DOWN)], ms=1800, extra_overlays=(f'{RAM}:48:05',), want_vram=True)
     assert '#6/21' in screen_sv2 and 'new shades' in screen_sv2, screen_sv2
-    print('PASS 35/52 - Sprite Viewer live #N/21 +shades counter & DOWN (+5 jump) verified.', flush=True)
+    print('PASS 35/53 - Sprite Viewer live #N/21 +shades counter & DOWN (+5 jump) verified.', flush=True)
 
     # 36. Happy-Happy Village Self-Service Stand (NPC 433: Banana $5 + Fresh Egg $12) & Magicant Younger Ness cap heal (NPC 1335).
     hh_seed = seed_save(3984, 7756, 0, cash=50, goods=1)
@@ -562,7 +562,7 @@ def test(game, out):
         keys=taps(600, OK), ms=1800, overlay=cap_seed, want_vram=True)
     sv_cap = unpack_from('>16H', save_cap, 0)
     assert 'found my cap' in screen_cap and sv_cap[4] > 100 and sv_cap[5] == 10, (sv_cap[:8], screen_cap)
-    print('PASS 36/52 - Happy-Happy Self-Service Stand ($5 Banana) & Magicant Younger Ness cap heal verified.', flush=True)
+    print('PASS 36/53 - Happy-Happy Self-Service Stand ($5 Banana) & Magicant Younger Ness cap heal verified.', flush=True)
 
     # 37. Personalized solo custom hero battle defeat message ("Hero lost consciousness.").
     def_block = bytearray(320)
@@ -572,7 +572,7 @@ def test(game, out):
         game, out, 'custom-defeat',
         keys=[(600, DUEL), (1500, OK)], ms=2700, overlay=def_block.hex(), want_vram=True)
     assert 'Hero lost consciousness.' in screen_def, screen_def
-    print('PASS 37/52 - Personalized solo custom hero battle defeat ("Hero lost consciousness.") verified.', flush=True)
+    print('PASS 37/53 - Personalized solo custom hero battle defeat ("Hero lost consciousness.") verified.', flush=True)
 
     # 38. Custom Chosen Four names render in 4-hero Battle HUD (He/St/Bo/Ze), Field Menu (St/Bo/Ze), & 2-hero defeat ("Hero and Star fell.").
     hud_block = bytearray(320)
@@ -599,7 +599,7 @@ def test(game, out):
         game, out, 'custom-2hero-defeat',
         keys=[(600, DUEL), (1400, OK), (2000, OK), (3100, OK)], ms=4200, overlay=pair_block.hex(), want_vram=True)
     assert 'Hero and Star fell.' in screen_p2, screen_p2
-    print('PASS 38/52 - Custom Chosen Four names verified in 4-hero Battle HUD, Field Menu & 2-hero defeat.', flush=True)
+    print('PASS 38/53 - Custom Chosen Four names verified in 4-hero Battle HUD, Field Menu & 2-hero defeat.', flush=True)
 
     # 39. Smart Shop Gear Preview: "(Owned)", "+4" upgrade delta ("Off+8 -> Hero (+4)") & party-absent hint ("Off+10 (For Star)" / "Can't equip right now!").
     up_block = bytearray(320)
@@ -621,7 +621,7 @@ def test(game, out):
         keys=taps(600, OK, DOWN, OK), ms=2600, overlay=fp_block.hex(), want_vram=True)
     assert 'Off+10 (For Star)' in screen_fp and "Can't equip right now!" in screen_fp, screen_fp
     assert unpack_from('>16H', save_fp, 0)[8] == 200
-    print('PASS 39/52 - Smart Shop gear delta ("Off+8 -> Hero (+4)") & absent-hero hint ("For Star") verified.', flush=True)
+    print('PASS 39/53 - Smart Shop gear delta ("Off+8 -> Hero (+4)") & absent-hero hint ("For Star") verified.', flush=True)
 
     # 40. Custom-name Jeff Spy tactical hint on Giygas ("Spy: Star! Pray for help!").
     gs_block = bytearray(320)
@@ -637,7 +637,7 @@ def test(game, out):
               (3200, OK), (3800, OK), (4400, DOWN), (4900, OK)],
         ms=5600, overlay=gs_block.hex(), want_vram=True)
     assert 'Spy: Star! Pray for help!' in screen_gs, screen_gs
-    print('PASS 40/52 - Custom-name Jeff Spy on Giygas ("Spy: Star! Pray for help!") verified.', flush=True)
+    print('PASS 40/53 - Custom-name Jeff Spy on Giygas ("Spy: Star! Pray for help!") verified.', flush=True)
 
     # 41. Jeff ROM Broken-Gadget Repair (Broken harmonica -> Baddest beam +98 Off, Broken bazooka -> Heavy bazooka +3Rk) & Super plush bear (+3 snacks).
     bh_block = bytearray(320)
@@ -666,7 +666,7 @@ def test(game, out):
         keys=taps(600, OK), ms=1800, overlay=tb_seed, want_vram=True)
     sv_tb = unpack_from('>16H', save_tb, 0)
     assert 'Super plush bear' in screen_tb and sv_tb[6] == 4 and sv_tb[4] > 20, (sv_tb[:8], screen_tb)
-    print('PASS 41/52 - Jeff ROM Broken-Gadget Repairs (Baddest beam +98, Heavy bazooka +3Rk) & Super plush bear verified.', flush=True)
+    print('PASS 41/53 - Jeff ROM Broken-Gadget Repairs (Baddest beam +98, Heavy bazooka +3Rk) & Super plush bear verified.', flush=True)
 
     # 42. Expanded Boss Weaknesses: Jeff Rocket overloads Electro Specter (#51/55) & Paula Freeze chills Thunder and Storm (#49/55).
     _, _, _, screen_es = read_ui_cram(
@@ -683,7 +683,7 @@ def test(game, out):
               (3900, OK), (4400, RIGHT), (4800, OK)],
         ms=5500, overlay=gs_block.hex(), want_vram=True)
     assert 'PSI Freeze chills the storm!' in screen_ts, screen_ts
-    print('PASS 42/52 - Boss tactical weaknesses (Rocket vs Electro Specter & Freeze vs Thunder and Storm) verified.', flush=True)
+    print('PASS 42/53 - Boss tactical weaknesses (Rocket vs Electro Specter & Freeze vs Thunder and Storm) verified.', flush=True)
 
     # 43. Authentic tactical presents: Bag of Dragonite (npc=1524 -> +3Rk with Jeff) & Sudden guts pill (npc=1532 -> +96 HP & +2 snacks).
     dr_block = bytearray(320)
@@ -702,7 +702,7 @@ def test(game, out):
         keys=taps(600, OK), ms=1800, overlay=sg_seed, want_vram=True)
     sv_sg = unpack_from('>16H', save_sg, 0)
     assert 'Sudden guts pill' in screen_sg and 'Refreshed & snack +2!' in screen_sg and sv_sg[6] == 3 and sv_sg[4] > 20, (sv_sg[:8], screen_sg)
-    print('PASS 43/52 - Tactical ROM presents (Bag of Dragonite +3Rk & Sudden guts pill +96 HP / +2 snacks) verified.', flush=True)
+    print('PASS 43/53 - Tactical ROM presents (Bag of Dragonite +3Rk & Sudden guts pill +96 HP / +2 snacks) verified.', flush=True)
 
     # 44. Keepsakes live 177-world-present completion tracker (Gifts 0/177 -> opens present -> Gifts 1/177).
     ks_block = bytearray(320)
@@ -716,7 +716,7 @@ def test(game, out):
         keys=[(600, OK), (1400, OK), (2000, MENU), (2300, UP), (2600, OK)],
         ms=3200, overlay=ks_block.hex(), want_vram=True)
     assert 'Gifts 1/177' in screen_k1, screen_k1
-    print('PASS 44/52 - Keepsakes live 177-world-present completion tracker (Gifts 0/177 -> Gifts 1/177) verified.', flush=True)
+    print('PASS 44/53 - Keepsakes live 177-world-present completion tracker (Gifts 0/177 -> Gifts 1/177) verified.', flush=True)
 
     # 45. Bestiary live EXP & Drop item readout (Spiteful Crow #2/55) + Jeff tactical Spy hints on Electro Specter & Thunder and Storm.
     _, _, _, screen_drop = read_ui_cram(
@@ -738,7 +738,7 @@ def test(game, out):
               (3900, OK), (4400, OK), (4900, DOWN), (5300, OK)],
         ms=6000, overlay=gs_block.hex(), want_vram=True)
     assert 'Spy: Weak to PSI Freeze!' in screen_spy_ts, screen_spy_ts
-    print('PASS 45/52 - Bestiary live EXP/Drop readout (Spiteful Crow Cookie) & Jeff tactical boss Spy hints verified.', flush=True)
+    print('PASS 45/53 - Bestiary live EXP/Drop readout (Spiteful Crow Cookie) & Jeff tactical boss Spy hints verified.', flush=True)
 
     # 46. 4-Hero smart snack triage: Bolt (Jeff) & Zen (Poo) share snacks to rescue injured Hero (40 -> 64 -> 96 HP) in battle.
     tr_block = bytearray(320)
@@ -765,7 +765,7 @@ def test(game, out):
               (5600, DOWN), (5900, RIGHT), (6300, OK)],
         ms=6800, overlay=tr_block.hex(), want_vram=True)
     assert info_zp[53] == 1 and info_zp[25] == 96, (info_zp[25], info_zp[53], screen_zp)
-    print('PASS 46/52 - 4-Hero smart snack triage (Bolt +24 HP -> 64, Zen +32 HP -> 96 rescuing Hero) verified.', flush=True)
+    print('PASS 46/53 - 4-Hero smart snack triage (Bolt +24 HP -> 64, Zen +32 HP -> 96 rescuing Hero) verified.', flush=True)
 
     # 47. Mach Pizza (Twoson npc=255): Pizza ($48) & Large pizza ($238 -> Heals 240 HP +3 Snk).
     mp_seed = seed_save(6528, 7780, 0, hp=20, goods=1, cash=300, xp=20000)
@@ -778,7 +778,7 @@ def test(game, out):
         keys=[(600, OK), (1100, DOWN), (1500, OK)], ms=2200, overlay=mp_seed, want_vram=True)
     sv_mp = unpack_from('>16H', save_mp, 0)
     assert 'Refreshed & snack +3!' in screen_mp_buy and sv_mp[4] == 138 and sv_mp[6] == 4 and sv_mp[8] == 62, (sv_mp[:10], screen_mp_buy)
-    print('PASS 47/52 - Mach Pizza (Twoson & Threed counters, Large pizza $238 -> full heal +3 snacks) verified.', flush=True)
+    print('PASS 47/53 - Mach Pizza (Twoson & Threed counters, Large pizza $238 -> full heal +3 snacks) verified.', flush=True)
 
     # 48. Authentic Stat Capsule present (Luck capsule npc=1421 at 5072,1792 -> +50 EXP & full party heal)
     #     and Brain stone present (npc=1544 at 6704,8360 -> PP restore).
@@ -793,7 +793,7 @@ def test(game, out):
         game, out, 'brain-stone', keys=[(600, OK)], ms=1600, overlay=bs_seed, want_vram=True)
     sv_bs = unpack_from('>16H', save_bs, 0)
     assert 'Found Brain stone!' in screen_bs and 'PP restored' in screen_bs and sv_bs[5] == 10, (sv_bs[:10], screen_bs)
-    print('PASS 48/52 - Stat Capsule present (Luck capsule +50 EXP & full heal) & Brain stone PP restore verified.', flush=True)
+    print('PASS 48/53 - Stat Capsule present (Luck capsule +50 EXP & full heal) & Brain stone PP restore verified.', flush=True)
 
     # 49. Active Battle Shield [SHD] HUD indicator (Star casts PSI Shield) & 4-Hero Smart Field Triage
     #     (eating a field snack rescues critically injured Star 20->44 HP over scratched Hero 135/138).
@@ -818,7 +818,7 @@ def test(game, out):
         keys=taps(600, MENU, DOWN, DOWN, OK), ms=2200, overlay=ft_block.hex(), want_vram=True)
     sv_ft = unpack_from('>16H', save_ft, 0)
     assert 'Star ate a snack.' in screen_ft and save_ft[0xE9] == 44 and sv_ft[4] == 135 and sv_ft[6] == 1, (sv_ft[:10], save_ft[0xE9], screen_ft)
-    print('PASS 49/52 - Active Battle [SHD] badge & 4-Hero smart field snack triage (Star 20->44 HP) verified.', flush=True)
+    print('PASS 49/53 - Active Battle [SHD] badge & 4-Hero smart field snack triage (Star 20->44 HP) verified.', flush=True)
 
     # 50. Teddy Bear / Super Plush Bear combat bodyguard ([TED] badge, blocks hits for 0 damage until torn apart)
     #     + Battle Viewer live window-flavor cycling (Space / BACK).
@@ -842,7 +842,7 @@ def test(game, out):
     _, _, cram_bv0 = read_ui_cram(game, out, 'bv-flavor-0', keys=[], ms=900, extra_overlays=[f'{RAM}:48:11'])
     _, _, cram_bv1 = read_ui_cram(game, out, 'bv-flavor-1', keys=[(400, BACK)], ms=900, extra_overlays=[f'{RAM}:48:11'])
     assert cram_bv1 != cram_bv0, (cram_bv0.hex(), cram_bv1.hex())
-    print('PASS 50/52 - Teddy Bear bodyguard ([TED], 0 dmg block & tear-apart) & Battle Viewer live flavor cycle verified.', flush=True)
+    print('PASS 50/53 - Teddy Bear bodyguard ([TED], 0 dmg block & tear-apart) & Battle Viewer live flavor cycle verified.', flush=True)
 
     # 51. Party Status live Teddy Bear HP readout ("Ted 200"), Brain stone +2 snack bonus, & Bestiary Boss '*' star marker.
     st_ted = bytearray(256)
@@ -857,7 +857,7 @@ def test(game, out):
         keys=[(600, MENU), (900, DOWN), (1200, OK), (1500, UP)], ms=2000, overlay=seed_save(1648, 1392, 4), want_vram=True)
     row3 = screen_boss_star.splitlines()[3]
     assert 'Battle #55' in row3 and '*' in row3, row3
-    print('PASS 51/52 - Status live Teddy HP ("Ted 200"), Brain stone +2 snacks & Bestiary Boss "*" marker verified.', flush=True)
+    print('PASS 51/53 - Status live Teddy HP ("Ted 200"), Brain stone +2 snacks & Bestiary Boss "*" marker verified.', flush=True)
 
     # 52. Bestiary R (DUEL) Boss quick-jump (#1 -> #22 Mondo Mole * -> #29 Master Belch * + row 24 hint)
     #     & Party Status live Gifts counter ("Gft 1") when Teddy Bear is not active.
@@ -873,7 +873,30 @@ def test(game, out):
         game, out, 'status-gifts-count',
         keys=taps(600, MENU, UP, OK, MENU), ms=2300, overlay=save_cap.hex(), want_vram=True)
     assert 'Gft 1' in screen_st_gft, screen_st_gft
-    print('PASS 52/52 - Bestiary R Boss quick-jump (Mondo Mole -> Master Belch) & Party Status live Gft counter verified.', flush=True)
+    print('PASS 52/53 - Bestiary R Boss quick-jump (Mondo Mole -> Master Belch) & Party Status live Gft counter verified.', flush=True)
+
+    # 53. Teleport R Regional Town quick-jump (#1 Onett -> #14 Twoson -> #15 Threed + "R Town"),
+    #     Battle Viewer live Flavor name readout ("Flavor    /  Mint") + Boss '*' marker,
+    #     and Scaraba Bazaar Piggy nose ($300 -> Restores 50 PP +2 snacks).
+    _, _, _, screen_tp_jump = read_ui_cram(
+        game, out, 'teleport-town-jump',
+        keys=taps(600, MENU, OK, DUEL), ms=2100, overlay=seed_save(1648, 1392, 4), want_vram=True)
+    assert '#14' in screen_tp_jump and 'Twoson' in screen_tp_jump and 'R Town' in screen_tp_jump, screen_tp_jump
+    _, _, _, screen_tp_jump2 = read_ui_cram(
+        game, out, 'teleport-town-jump-2',
+        keys=taps(600, MENU, OK, DUEL, DUEL), ms=2400, overlay=seed_save(1648, 1392, 4), want_vram=True)
+    assert '#15' in screen_tp_jump2 and 'Threed' in screen_tp_jump2, screen_tp_jump2
+    _, _, _, screen_bv_fl = read_ui_cram(
+        game, out, 'bv-flavor-label',
+        keys=[(400, BACK)], ms=900, extra_overlays=[f'{RAM}:48:65'], want_vram=True)
+    assert 'Mondo Mole' in screen_bv_fl and '*' in screen_bv_fl.splitlines()[2] and 'Flavor    /  Mint' in screen_bv_fl, screen_bv_fl
+    pn_seed = seed_save(1544, 4248, 0, pp=2, goods=1, cash=400)
+    _, save_pn, _, screen_pn = read_ui_cram(
+        game, out, 'piggy-nose',
+        keys=taps(600, OK, DOWN, DOWN, DOWN, DOWN, DOWN, OK), ms=3200, overlay=pn_seed, want_vram=True)
+    sv_pn = unpack_from('>16H', save_pn, 0)
+    assert 'Piggy nose' in screen_pn and 'PP restored & snack +2!' in screen_pn and sv_pn[5] == 10 and sv_pn[6] == 3 and sv_pn[8] == 100, (sv_pn[:10], screen_pn)
+    print('PASS 53/53 - Teleport R Town jump, Battle Viewer flavor label + Boss "*" & Piggy nose PP/snack bonus verified.', flush=True)
 
 
 if __name__ == '__main__':

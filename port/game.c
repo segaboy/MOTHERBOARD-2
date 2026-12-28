@@ -472,7 +472,8 @@ static COLD void draw_menu(void){
             text(4,24,"L/R Page  R Boss  F Go");
         }else{
             text(4,3,"Teleport");
-            text(4,23,"#");number(5,23,idx+1);text(8,23,"/25  L/R Page  F Go");
+            text(4,23,"#");number(5,23,idx+1);text(8,23,"/25  R Town  F Go");
+            text(4,24,"L/R Page    Space Back");
         }
         for(int j=0;j<8&&j+start<length;j++){
             if(idx==start+j)text(4,5+2*j,">");
@@ -964,6 +965,10 @@ static COLD void control_menu(unsigned pressed){
     }
     if(!sub&&(pressed&DUEL)){
         sprite_mode(!original_inks);draw_menu();return;
+    }
+    if(sub==1&&(pressed&DUEL)){
+        location=location<13?13:((unsigned)(location+1)<ATLAS_LANDING_COUNT?location+1:0);
+        draw_menu();return;
     }
     if(sub==2&&(pressed&DUEL)){
         for(int k=1;k<=BATTLE_COUNT;k++){

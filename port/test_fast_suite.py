@@ -62,7 +62,7 @@ def main():
                 '--warp-idle', '--idle-labels', labels, '--skip-media',
                 '--overlay', f'{RAM}:48:{mode_hex}',
                 '--inspect-bank', f'{RAM}:12:1',
-                '--inspect-bank', 'pce.cd_work_ram_64k:0:2',
+                '--inspect-bank', 'pce.cd_work_ram_64k:0:4',
             ]
             cases.append({
                 'name': name,
@@ -74,7 +74,7 @@ def main():
                     'devices': {'$type': 'object'},
                     'ticks_completed': {'$type': 'int', '$exists': True, '$between': [1, 50000000], '$approx': [25000000, 25000000]},
                     'warp': {'jumps': {'$type': 'number', '$gte': 1}, 'cycles': {'$gt': 0}},
-                    'inspections': {'$type': 'array', '$len': 2, '$every': {'bytes': {'$type': 'string', '$min_len': 2, '$max_len': 4}}, '$all': [{'$some': {'bytes': {'$contains': story_hex, '$hex_mask': [0, 255, int(story_hex, 16)]}}}, {'$some': {'bytes': {'$hex_u16_be': [0, 0x5044], '$hex_u16_le': [0, 0x4450]}}}]},
+                    'inspections': {'$type': 'array', '$len': 2, '$every': {'bytes': {'$type': 'string', '$min_len': 2, '$max_len': 8}}, '$all': [{'$some': {'bytes': {'$contains': story_hex, '$hex_mask': [0, 255, int(story_hex, 16)]}}}, {'$some': {'bytes': {'$hex_u16_be': [0, 0x5044], '$hex_u16_le': [0, 0x4450], '$hex_u32_be': [0, {'$gte': 0x50440000, '$lt': 0x50450000}], '$hex_ascii': [0, 2, 'PD']}}}]},
                 },
             })
 
@@ -138,6 +138,7 @@ def main():
         snes_rep = out / 'opening-snes.json'
         snes_md = out / 'opening-snes.md'
         snes_csv = out / 'opening-snes.csv'
+        snes_audio_csv = out / 'opening-audio.csv'
         scenes_json = out / 'opening-scenes.json'
         scenes_json.write_text(json.dumps({
             'schema_version': 'boothush.snes_scenes.v1',
@@ -154,7 +155,7 @@ def main():
             video_fps=60, capture_seconds=60,
             compare_snes=trace, snes_audio=True,
             snes_scenes=scenes_json,
-            snes_diff_dir=diff_dir, snes_top_diffs=3, snes_csv=snes_csv,
+            snes_diff_dir=diff_dir, snes_top_diffs=3, snes_csv=snes_csv, snes_audio_csv=snes_audio_csv,
             snes_report=snes_rep, snes_summary_md=snes_md,
             min_psnr=25.0, max_mae=6.0, max_p50_mae=5.5, max_p95_mae=10.5, min_worst_psnr=24.0, max_worst_mae=13.0,
             min_exact_frac=0.40, min_q3_frac=0.95, max_channel_bias=2.0, min_luma_corr=0.97, max_video_lag=2,
@@ -182,6 +183,9 @@ def main():
         assert sum(1 for item in tw if item.get('diff_bmp') and Path(item['diff_bmp']).is_file()) == 3, tw
         csv_lines = snes_csv.read_text(encoding='utf-8').strip().splitlines()
         assert len(csv_lines) == 1 + 110 + 350 + 3552, len(csv_lines)
+        assert Path(au['audio_csv_path']) == snes_audio_csv and snes_audio_csv.is_file(), au
+        acsv_lines = snes_audio_csv.read_text(encoding='utf-8').strip().splitlines()
+        assert acsv_lines[0] == 'frame,port_rms,snes_rms,rms_ratio' and len(acsv_lines) == 1 + au['frames'], (acsv_lines[:2], len(acsv_lines), au['frames'])
         for seg_name in ('nintendo', 'title', 'full'):
             bmp = Path(sdoc['segments'][seg_name]['worst_diff_bmp'])
             assert bmp.is_file(), bmp

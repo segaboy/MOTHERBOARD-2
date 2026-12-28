@@ -11,6 +11,7 @@ static COLD void viewer_title(void){
     const Battle *b=&BATTLES[foe];
     box(2,1,28,5);
     text(4,2,battle_name(b));
+    if(SHOP_FOE_SPY[foe])text(28,2,"*");
     char st[28];char *p=st,*end=st+sizeof(st)-1;*p=0;
     p=str_put(p,end,"#");p=str_num(p,end,foe+1);p=str_put(p,end,"/");p=str_num(p,end,BATTLE_COUNT);
     p=str_put(p,end," HP ");p=str_num(p,end,b->hp);
@@ -47,6 +48,8 @@ static COLD void viewer_tick(unsigned edge){
     }else if(edge&BACK){
         ui_flavor=(ui_flavor+1)%5;apply_ui_flavor();
         viewer_title();
+        text(4,4,"Flavor    /             ");
+        text(17,4,shop_flavor_names[(unsigned)ui_flavor<5?ui_flavor:0]);
     }else if(edge&MENU_KEY){
         help^=1;
         if(help)viewer_title();else{clear();legend=0;}

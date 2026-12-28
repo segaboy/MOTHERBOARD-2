@@ -189,7 +189,7 @@ def _extract_items(rom):
             kind = 6
             power = 255 if i == 130 else (180 if i == 129 else 240)
             param = 2 if i == 129 else 3
-        elif i == 201:
+        elif i in (162, 201):
             kind = 4
             power = 50
             param = 2
