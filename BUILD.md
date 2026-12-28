@@ -42,9 +42,9 @@ building. Keep the original ROM outside the checkout and leave it read-only.
 
 ### Build the emulator and verify the board
 
-The development pin `21e05cbbdc7383b56c5b2290fb31032fc2eb790e` matches upstream BootHush `main`
-(including foreground stencils, uploaded waveforms, fast headless `--verify-suite` matchers including `$approx`/filters/`--exclude`/`--tag`/`--repeat`/`--max-failures`/`--baseline` diffing/summary/JUnit XML,
-`worst_frame_psnr_db` + `top_worst_frames` + `p95/p99_frame_mae` + `mean_channel_bias_rgb` + audio RMS/lag sync diagnostics + native `--min-psnr`/`--max-mae`/`--min-audio-corr`/`--max-audio-lag` parity gates + offline `--snes-stride` + `--snes-diff-dir`/`--snes-top-diffs` + `--snes-csv`, and Python SDK `overlays`/`capture_seconds`/`coalesce_polls`). [prepare.py](tools/prepare.py)
+The development pin `f0bf5ba7483d97651d80ff61b82d305dd649f8fe` matches upstream BootHush `main`
+(including foreground stencils, uploaded waveforms, fast headless `--verify-suite` matchers including `$approx`/filters/`--exclude`/`--tag`/`--shard`/`--repeat`/`--max-failures`/`--baseline` diffing/summary/JUnit XML,
+`worst_frame_psnr_db` + `top_worst_frames` + `p95/p99_frame_mae` + `mean_channel_bias_rgb` + audio RMS/lag sync diagnostics + native `--min-psnr`/`--max-mae`/`--min-worst-psnr`/`--max-worst-mae`/`--min-audio-corr`/`--max-audio-lag` parity gates + offline `--snes-stride` + `--snes-diff-dir`/`--snes-top-diffs` + `--snes-csv`, and Python SDK `overlays`/`capture_seconds`/`coalesce_polls`). [prepare.py](tools/prepare.py)
 reads both revisions from [project.lock.json](project.lock.json), prepares
 BootHush and LakeSnes inside the private export and leaves existing checkouts
 untouched. Use `--lakesnes-source` for a local LakeSnes mirror if needed.
@@ -96,8 +96,8 @@ verify and test that closed archive headlessly:
 
 ~~~powershell
 python -B tools/game.py doctor
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.29.bhc'
-python -B tools/game.py pack game --output $cart --build 29 --channel dev
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.30.bhc'
+python -B tools/game.py pack game --output $cart --build 30 --channel dev
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ~~~

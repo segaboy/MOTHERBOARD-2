@@ -96,11 +96,14 @@ def main():
         assert frep['summary']['slowest_case'] == 'finale-magicant' and frep['summary']['speedup'] > 0, frep['summary']
         trep = bh.verify_cases(cases, tags=['chapter', 'late'], jobs=2, timeout=30)
         assert trep['passed'] == 2 and trep['tags'] == ['chapter', 'late'], trep
+        sh1 = bh.verify_cases(cases, shard='1/2', jobs=2, timeout=45)
+        sh2 = bh.verify_cases(cases, shard='2/2', jobs=2, timeout=45)
+        assert sh1['passed'] == 5 and sh2['passed'] == 5 and sh1['shard'] == [1, 2] and sh2['shard'] == [2, 2], (sh1, sh2)
         brep = bh.verify_cases(cases, jobs=4, baseline=full_report, timeout=90)
         assert brep['status'] == 'passed' and brep['passed'] == len(CHAPTERS), brep
         bdiff = brep['baseline']
         assert bdiff['regressions'] == [] and bdiff['fixed'] == [] and bdiff['added'] == [] and bdiff['removed'] == [], bdiff
-        print(f"PASS 2/4 - Filtered/excluded/tagged (--tag chapter --tag late) + --baseline diff (0 regressions, "
+        print(f"PASS 2/4 - Filtered/excluded/tagged/sharded (1/2+2/2=10) + --baseline diff (0 regressions, "
               f"10-ch speedup {rep['summary']['speedup']:.2f}x) passed in {trep['elapsed_ms']:.1f} ms.", flush=True)
 
         # 3. Opening SNES parity via pure BootHush.run() with --snes-diff-dir, --snes-top-diffs 3, --snes-csv & --max-audio-lag 0!
@@ -115,7 +118,8 @@ def main():
             compare_snes=trace, snes_audio=True,
             snes_ranges=('nintendo:60:60:110', 'title:2700:2700:350', 'full:0:0:3552'),
             snes_diff_dir=diff_dir, snes_top_diffs=3, snes_csv=snes_csv, snes_report=snes_rep,
-            min_psnr=25.0, max_mae=6.0, min_audio_corr=0.995, max_audio_lag=0,
+            min_psnr=25.0, max_mae=6.0, min_worst_psnr=24.0, max_worst_mae=13.0,
+            min_audio_corr=0.995, max_audio_lag=0,
         )
         assert res['status'] == 'guest_time_limit'
         sdoc = json.loads(snes_rep.read_bytes())
@@ -153,7 +157,8 @@ def main():
             video_fps=60, capture_seconds=60,
             compare_snes=trace, snes_stride=6, snes_audio=True,
             snes_ranges=('full:0:0:3552',),
-            min_psnr=25.0, max_mae=6.0, min_audio_corr=0.995, max_audio_lag=0,
+            min_psnr=25.0, max_mae=6.0, min_worst_psnr=24.0, max_worst_mae=13.0,
+            min_audio_corr=0.995, max_audio_lag=0,
         )
         dt = time.perf_counter() - t0
         sc = s_res['snes_comparison']
