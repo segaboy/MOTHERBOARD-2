@@ -85,7 +85,7 @@ static COLD int finale_talk(int n){
     if(n==1322){say(finale_str(FT_MAGICANT_HI));return 1;}
     if(n==1335){
         party_full_heal();autosave=1;
-        say("Hey me! I found my cap that\nyou lost! Courage fills\nyour heart! HP & PP full!");
+        say("Hey me! I found my cap\nthat you lost! Courage\nfills your heart!\nHP & PP fully restored!");
         return 1;
     }
     if(n>=1313&&n<=1317){

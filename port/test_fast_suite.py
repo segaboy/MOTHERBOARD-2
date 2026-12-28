@@ -26,18 +26,18 @@ from boothush import BootHush
 
 RAM = 'genesis.work_ram_64k'
 
-# (case_name, mode_byte, expected_story_hex)
+# (case_name, mode_byte, expected_story_hex, tags)
 CHAPTERS = [
-    ('onett-free',      '00', '00'),
-    ('first-night',     '01', '01'),
-    ('homecoming',      '02', '0a'),
-    ('giant-step',      '03', '0f'),
-    ('onett-arcade',    '24', '0f'),
-    ('happy-happy',     '08', '1f'),
-    ('saturn-valley',   '1e', '2d'),
-    ('fourside',        '1f', '34'),
-    ('dalaam',          '20', '3c'),
-    ('finale-magicant', '23', '4f'),
+    ('onett-free',      '00', '00', ['chapter', 'early']),
+    ('first-night',     '01', '01', ['chapter', 'early']),
+    ('homecoming',      '02', '0a', ['chapter', 'early']),
+    ('giant-step',      '03', '0f', ['chapter', 'early']),
+    ('onett-arcade',    '24', '0f', ['chapter', 'early']),
+    ('happy-happy',     '08', '1f', ['chapter', 'mid']),
+    ('saturn-valley',   '1e', '2d', ['chapter', 'mid']),
+    ('fourside',        '1f', '34', ['chapter', 'mid']),
+    ('dalaam',          '20', '3c', ['chapter', 'late']),
+    ('finale-magicant', '23', '4f', ['chapter', 'late']),
 ]
 
 
@@ -55,7 +55,7 @@ def main():
         labels = str(mount.root / 'game' / 'assets' / 'dashboard.json')
 
         cases = []
-        for name, mode_hex, story_hex in CHAPTERS:
+        for name, mode_hex, story_hex, tags in CHAPTERS:
             argv = [
                 '--board', board, '--images', images,
                 '--ticks', '50000000', '--until-us', '900000', '--timeout-ms', '20000',
@@ -65,6 +65,7 @@ def main():
             ]
             cases.append({
                 'name': name,
+                'tags': tags,
                 'argv': argv,
                 'expect': {
                     'status': {'$in': ['guest_time_limit', 'completed'], '$prefix': 'guest_', '$suffix': '_limit'},
@@ -85,20 +86,22 @@ def main():
         assert full_report.is_file() and junit_xml.is_file()
         tree = ET.fromstring(junit_xml.read_text(encoding='utf-8'))
         assert (tree.tag, tree.attrib['tests'], tree.attrib['failures']) == ('testsuite', str(len(CHAPTERS)), '0')
-        print(f"PASS 1/3 - Parallel verify_cases ({rep['passed']}/{len(CHAPTERS)} chapters x2 determinism + JUnit XML) "
+        print(f"PASS 1/4 - Parallel verify_cases ({rep['passed']}/{len(CHAPTERS)} chapters x2 determinism + JUnit XML) "
               f"in {rep['elapsed_ms']:.1f} ms.", flush=True)
 
-        # 2. Selective --filter/--exclude re-runs + --baseline regression diffing!
+        # 2. Selective --filter/--exclude/--tag re-runs + --baseline regression diffing!
         filt_report = out / 'filtered-finale.json'
         frep = bh.verify_cases(cases, filter='finale', exclude='arcade', report=filt_report, timeout=30)
         assert frep['passed'] == 1 and frep['filter'] == 'finale' and frep['exclude'] == 'arcade', frep
         assert frep['summary']['slowest_case'] == 'finale-magicant' and frep['summary']['speedup'] > 0, frep['summary']
+        trep = bh.verify_cases(cases, tags=['chapter', 'late'], jobs=2, timeout=30)
+        assert trep['passed'] == 2 and trep['tags'] == ['chapter', 'late'], trep
         brep = bh.verify_cases(cases, jobs=4, baseline=full_report, timeout=90)
         assert brep['status'] == 'passed' and brep['passed'] == len(CHAPTERS), brep
         bdiff = brep['baseline']
         assert bdiff['regressions'] == [] and bdiff['fixed'] == [] and bdiff['added'] == [] and bdiff['removed'] == [], bdiff
-        print(f"PASS 2/3 - Filtered/excluded verify_cases + --baseline diff (0 regressions, "
-              f"10-ch speedup {rep['summary']['speedup']:.2f}x) passed in {frep['elapsed_ms']:.1f} ms.", flush=True)
+        print(f"PASS 2/4 - Filtered/excluded/tagged (--tag chapter --tag late) + --baseline diff (0 regressions, "
+              f"10-ch speedup {rep['summary']['speedup']:.2f}x) passed in {trep['elapsed_ms']:.1f} ms.", flush=True)
 
         # 3. Opening SNES parity via pure BootHush.run() with --snes-diff-dir, --snes-csv & --max-audio-lag 0!
         diff_dir = out / 'snes-diffs'
@@ -132,10 +135,30 @@ def main():
             raw = bmp.read_bytes()
             assert raw[:2] == b'BM' and struct.unpack_from('<II', raw, 18) == (768, 224), bmp
         bias = [round(v, 2) for v in full_seg['mean_channel_bias_rgb']]
-        print(f"PASS 3/3 - Pure SDK SNES parity + 3x 768x224 diff BMPs + {len(csv_lines) - 1}-row CSV verified "
+        print(f"PASS 3/4 - Pure SDK SNES parity + 3x 768x224 diff BMPs + {len(csv_lines) - 1}-row CSV verified "
               f"(PSNR {full_seg['psnr_db']:.2f} dB, worst {full_seg['worst_frame_psnr_db']:.2f} dB, "
               f"p95 MAE {full_seg['p95_frame_mae']:.2f}, RGB bias {bias}, "
               f"audio corr {corr:.4f}, lag {au['best_lag_frames']}f, rms_ratio {au['rms_ratio']:.3f}).", flush=True)
+
+        # 4. Ultra-fast sampled offline SNES parity (--snes-stride 6 + full 3,552-frame audio + 0-frame lag gate!)
+        import time
+        t0 = time.perf_counter()
+        s_res = bh.run(
+            board, images, ticks=800000000, until_us=59250000, timeout_ms=90000,
+            coalesce_polls=True, warp_idle=True, idle_labels=labels,
+            overlays=[(RAM, 49, b'\x02')],
+            video_fps=60, capture_seconds=60,
+            compare_snes=trace, snes_stride=6, snes_audio=True,
+            snes_ranges=('full:0:0:3552',),
+            min_psnr=25.0, max_mae=6.0, min_audio_corr=0.995, max_audio_lag=0,
+        )
+        dt = time.perf_counter() - t0
+        sc = s_res['snes_comparison']
+        assert sc['stride'] == 6 and sc['thresholds']['passed'] is True, sc
+        assert sc['segments']['full']['frames_compared'] == 592, sc['segments']['full']
+        assert sc['audio']['frames'] >= 3552 and sc['audio']['best_lag_frames'] == 0, sc['audio']
+        print(f"PASS 4/4 - Stride-6 offline SNES parity (592 video + {sc['audio']['frames']} audio frames, "
+              f"PSNR {sc['segments']['full']['psnr_db']:.2f} dB, lag 0f) verified in {dt:.2f} s.", flush=True)
 
 
 if __name__ == '__main__':

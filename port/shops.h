@@ -135,7 +135,8 @@ static COLD int apply_item(unsigned id,int from_shop,char *msg,int cap){
         if(jeff_in_party()){
             int add=it->param?it->param:1;
             jeff_rockets+=add;if(jeff_rockets>99)jeff_rockets=99;
-            p=str_put(p,end,"Jeff packed +");
+            p=str_put(p,end,setup_name(2));
+            p=str_put(p,end," packed +");
             p=str_num(p,end,add);
             str_put(p,end," rocket!");
             return 1;
@@ -605,6 +606,22 @@ static COLD const char *battle_fmt_lvl(int who,int lv,int mhp){
     p=str_num(p,end,lv);
     p=str_put(p,end,"! MaxHP ");
     str_num(p,end,mhp);
+    return battle_msg_buf;
+}
+static COLD const char *hero_tag(int who,int maxc){
+    static char tag[4];
+    const char *s=setup_name(who);
+    int i=0;
+    while(i<maxc&&s[i]){tag[i]=s[i];++i;}
+    tag[i]=0;
+    return tag;
+}
+static COLD const char *battle_fmt_pair_fell(int partner){
+    char *p=battle_msg_buf,*end=battle_msg_buf+sizeof(battle_msg_buf)-1;*p=0;
+    p=str_put(p,end,setup_name(0));
+    p=str_put(p,end," and ");
+    p=str_put(p,end,setup_name(partner));
+    str_put(p,end," fell.");
     return battle_msg_buf;
 }
 static COLD const char *battle_fmt_extra_lvl(int mask){

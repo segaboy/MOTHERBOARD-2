@@ -481,19 +481,19 @@ static COLD void draw_menu(void){
     text(24,8,"PP");number(27,8,pp);
     box(1,20,30,7);text(3,21,"Snacks");number(10,21,goods);text(16,21,"Cash $");number(22,21,cash);
     if(poo_in_party()){
-        text(3,22,"Pa");number(5,22,paula_hp);
-        text(10,22,"Je");number(12,22,jeff_hp);
-        text(17,22,"Po");number(19,22,poo_hp);
+        text(3,22,hero_tag(1,2));number(5,22,paula_hp);
+        text(10,22,hero_tag(2,2));number(12,22,jeff_hp);
+        text(17,22,hero_tag(3,2));number(19,22,poo_hp);
         text(24,22,"L");number(25,22,poo_level());
     }else if(jeff_in_party()&&paula_in_party()){
-        text(3,22,"Pau L");number(8,22,paula_level());text(11,22,"H");number(12,22,paula_hp);
-        text(16,22,"Jef L");number(21,22,jeff_level());text(24,22,"H");number(25,22,jeff_hp);
+        text(3,22,hero_tag(1,3));text(7,22,"L");number(8,22,paula_level());text(11,22,"H");number(12,22,paula_hp);
+        text(16,22,hero_tag(2,3));text(20,22,"L");number(21,22,jeff_level());text(24,22,"H");number(25,22,jeff_hp);
     }else if(jeff_in_party()){
-        text(3,22,"Jeff  L");number(10,22,jeff_level());
+        text(3,22,setup_name(2));text(9,22,"L");number(10,22,jeff_level());
         text(13,22,"HP");number(16,22,jeff_hp);
         text(20,22,"Rk");number(23,22,jeff_rockets);
     }else if(paula_in_party()){
-        text(3,22,"Paula L");number(10,22,paula_level());
+        text(3,22,setup_name(1));text(9,22,"L");number(10,22,paula_level());
         text(13,22,"HP");number(16,22,paula_hp);
         text(20,22,"PP");number(23,22,paula_pp);
     }else{
@@ -527,19 +527,19 @@ static COLD void battle_ui(const char *msg,int dealt,int took){
     int cmd_row=22;
     if(poo_in_party()){
         cmd_row=23;
-        text(2,20,actor_turn==0?">":" ");text(3,20,"Ne");meter_draw_at(0,5,20);
-        text(9,20,actor_turn==1?">":" ");text(10,20,"Pa");meter_draw_at(1,12,20);
-        text(16,20,actor_turn==2?">":" ");text(17,20,"Je");meter_draw_at(2,19,20);
-        text(23,20,actor_turn==3?">":" ");text(24,20,"Po");meter_draw_at(3,26,20);
+        text(2,20,actor_turn==0?">":" ");text(3,20,hero_tag(0,2));meter_draw_at(0,5,20);
+        text(9,20,actor_turn==1?">":" ");text(10,20,hero_tag(1,2));meter_draw_at(1,12,20);
+        text(16,20,actor_turn==2?">":" ");text(17,20,hero_tag(2,2));meter_draw_at(2,19,20);
+        text(23,20,actor_turn==3?">":" ");text(24,20,hero_tag(3,2));meter_draw_at(3,26,20);
         text(3,21,"P");number(4,21,pp);
         text(10,21,"P");number(11,21,paula_pp);
         text(17,21,"R");number(18,21,jeff_rockets);
         text(24,21,"P");number(25,21,poo_pp);
     }else if(jeff_in_party()&&paula_in_party()){
         cmd_row=23;
-        text(2,20,actor_turn==0?">":" ");text(3,20,"Nes");meter_draw_at(0,6,20);
-        text(11,20,actor_turn==1?">":" ");text(12,20,"Pau");meter_draw_at(1,15,20);
-        text(20,20,actor_turn==2?">":" ");text(21,20,"Jef");meter_draw_at(2,24,20);
+        text(2,20,actor_turn==0?">":" ");text(3,20,hero_tag(0,3));meter_draw_at(0,6,20);
+        text(11,20,actor_turn==1?">":" ");text(12,20,hero_tag(1,3));meter_draw_at(1,15,20);
+        text(20,20,actor_turn==2?">":" ");text(21,20,hero_tag(2,3));meter_draw_at(2,24,20);
         text(3,21,"PP");number(6,21,pp);
         text(12,21,"PP");number(15,21,paula_pp);
         text(21,21,"Rk");number(24,21,jeff_rockets);
@@ -621,8 +621,8 @@ static void meter_update(void){
     result_song=7;
     mode=RESULT;erase_battle_ui();box(1,1,30,6);
     text(3,3,jeff_in_party()&&paula_in_party()?"The whole party fell.":
-             jeff_in_party()?"Ness and Jeff fell.":
-             paula_in_party()?"Ness and Paula fell.":battle_fmt_act(0," lost consciousness."));
+             jeff_in_party()?battle_fmt_pair_fell(2):
+             paula_in_party()?battle_fmt_pair_fell(1):battle_fmt_act(0," lost consciousness."));
     text(3,5,boss==3?"Retry this round.":"Try again at home.");
 }
 static COLD void battle_win(const Battle *b){
