@@ -402,39 +402,35 @@ static COLD void draw_menu(void){
         gp=str_num(gp,pbuf+15,present_count());
         str_put(gp,pbuf+15,"/177");
         text(17,3,pbuf);
-        text(3,5,(lumine_flags&LF_MELODY8)?"*  *  *  *  *  *  *  *":
-                 (lumine_flags&LF_MELODY7)?"*  *  *  *  *  *  *  o":
-                 (scaraba_flags&SCF_MELODY6)?"*  *  *  *  *  *  o  o":
-                 (dalaam_flags&DF_MELODY5)?"*  *  *  *  *  o  o  o":
-                 (dalaam_flags&DF_MELODY4)?"*  *  *  *  o  o  o  o":
-                 (saturn_flags&SF_MELODY3)?"*  *  *  o  o  o  o  o":
-                 (threed_flags&TF_MELODY2)?"*  *  o  o  o  o  o  o":
-                 story>=GIANT_SONG?"*  o  o  o  o  o  o  o":"o  o  o  o  o  o  o  o");
-        if(lumine_flags&LF_MELODY8){
-            text(3,7,"01 Giant    02 Lilliput");text(3,8,"03 Milky    04 Rainy");
-            text(3,9,"05 Magnet   06 Pink");text(3,10,"07 Lumine   08 Fire");
-            text(3,11,"ALL 8 COMPLETE!  U8/7");
-        }else if(lumine_flags&LF_MELODY7){
-            text(3,7,"01 Giant    02 Lilliput");text(3,8,"03 Milky    04 Rainy");
-            text(3,9,"05 Magnet   06 Pink");text(3,10,"07 Lumine Hall");
-            text(3,11,"L1  R2  D3  U7/6/5/4");
-        }else if(scaraba_flags&SCF_MELODY6){
-            text(3,7,"01 Giant    02 Lilliput");text(3,8,"03 Milky    04 Rainy");
-            text(3,9,"05 Magnet   06 Pink");text(3,11,"L1  R2  D3  U6/5/4");
-        }else if(dalaam_flags&DF_MELODY5){
-            text(3,7,"01 Giant    02 Lilliput");text(3,8,"03 Milky    04 Rainy");
-            text(3,9,"05 Magnet Hill");text(3,11,"L1  R2  D3  U4/5");
-        }else if(dalaam_flags&DF_MELODY4){
-            text(3,7,"01 Giant    02 Lilliput");text(3,8,"03 Milky    04 Rainy");
-            text(3,11,"L1   R2   D3   U4");
-        }else if(saturn_flags&SF_MELODY3){
-            text(3,7,"01   Giant Step");text(3,8,"02   Lilliput Steps");
-            text(3,9,"03   Milky Well");text(3,11,"L 01    R 02    D 03");
-        }else if(threed_flags&TF_MELODY2){
-            text(3,7,"01   Giant Step");text(3,8,"02   Lilliput Steps");
-            text(3,10,"Left  01     Right  02");
-        }else if(story>=GIANT_SONG){
-            text(3,7,"01   Giant Step");text(3,9,"Left   Play melody");
+        int m=(lumine_flags&LF_MELODY8)?8:(lumine_flags&LF_MELODY7)?7:
+              (scaraba_flags&SCF_MELODY6)?6:(dalaam_flags&DF_MELODY5)?5:
+              (dalaam_flags&DF_MELODY4)?4:(saturn_flags&SF_MELODY3)?3:
+              (threed_flags&TF_MELODY2)?2:(story>=GIANT_SONG)?1:0;
+        char stars[24];
+        for(int i=0;i<8;i++){
+            stars[i*3]=(i<m)?'*':'o';
+            if(i<7){stars[i*3+1]=' ';stars[i*3+2]=' ';}
+        }
+        stars[22]=0;
+        text(3,5,stars);
+        if(m>=4){
+            static const char *const cues[5]={
+                "L1   R2   D3   U4","L1  R2  D3  U4/5","L1  R2  D3  U6/5/4",
+                "L1  R2  D3  U7/6/5/4","ALL 8 COMPLETE!  U8/7"
+            };
+            text(3,7,"01 Giant    02 Lilliput");
+            text(3,8,"03 Milky    04 Rainy");
+            if(m>=6)text(3,9,"05 Magnet   06 Pink");
+            else if(m==5)text(3,9,"05 Magnet Hill");
+            if(m==8)text(3,10,"07 Lumine   08 Fire");
+            else if(m==7)text(3,10,"07 Lumine Hall");
+            text(3,11,cues[m-4]);
+        }else if(m>=1){
+            text(3,7,"01   Giant Step");
+            if(m>=2)text(3,8,"02   Lilliput Steps");
+            if(m==3){text(3,9,"03   Milky Well");text(3,11,"L 01    R 02    D 03");}
+            else if(m==2)text(3,10,"Left  01     Right  02");
+            else text(3,9,"Left   Play melody");
         }else{
             text(3,7,"No melodies recorded yet.");
             text(3,9,"First stop   Giant Step");
@@ -534,6 +530,7 @@ static COLD void battle_ui(const char *msg,int dealt,int took){
     text(2,2,battle_name(&BATTLES[foe]));text(hc,2,"HP");number(hc+3,2,enemy_hp);
     text(3,4,msg);
     if(dealt>=0){text(3,6,"Hit");number(7,6,dealt);text(14,6,"Taken");number(20,6,took);}
+    if(paula_shield)text(25,6,"[SHD]");
     box(1,19,30,8);
     int honey=(foe==28&&(threed_flags&TF_HONEY)&&!belch_honey);
     int cmd_row=22;
@@ -834,9 +831,9 @@ static COLD void turn(void){
             belch_honey=1;msg=battle_fmt_act(0," tossed Fly Honey!");
         }else if(action==2){
             if(goods){
-                goods--;battle_heal_one(0,24);msg=battle_fmt_act(0," ate a snack.");
+                goods--;battle_heal_one(most_hurt_hero(),24);msg=battle_fmt_act(0," ate a snack.");
             }else if(pp>=4){
-                pp-=4;battle_heal_one(0,36);msg=battle_fmt_act(0," cast PSI Lifeup!");
+                pp-=4;battle_heal_one(most_hurt_hero(),36);msg=battle_fmt_act(0," cast PSI Lifeup!");
             }else{battle_ui("No snacks left!",-1,0);return;}
         }else if(action==1){
             if(pp<4){battle_ui("Not enough PP!",-1,0);return;}
@@ -920,19 +917,9 @@ static COLD void turn(void){
     if(foe==53&&(finale_flags&FN_FLYING))loss=(loss+2)/3;
     if(paula_shield){loss=(loss+1)>>1;paula_shield=0;INFO(65)=1;}
     if(plain_msg)msg=loss?enemy_attack_msg(foe):"Dodged the enemy's strike!";
-    if(who==3){
-        poo_hp-=loss;if(poo_hp<0)poo_hp=0;meter_target_at(3,poo_hp);
-        battle_ui(poo_hp?msg:battle_fmt_act(3," took a mortal hit!"),dmg,loss);
-    }else if(who==2){
-        jeff_hp-=loss;if(jeff_hp<0)jeff_hp=0;meter_target_at(2,jeff_hp);
-        battle_ui(jeff_hp?msg:battle_fmt_act(2," took a mortal hit!"),dmg,loss);
-    }else if(who==1){
-        paula_hp-=loss;if(paula_hp<0)paula_hp=0;meter_target_at(1,paula_hp);
-        battle_ui(paula_hp?msg:battle_fmt_act(1," took a mortal hit!"),dmg,loss);
-    }else{
-        hp-=loss;if(hp<0)hp=0;meter_target_at(0,hp);
-        battle_ui(hp?msg:"Mortal hit! Act quickly!",dmg,loss);
-    }
+    int *hp_target=hero_hp_ptr(who);
+    *hp_target-=loss;if(*hp_target<0)*hp_target=0;meter_target_at(who,*hp_target);
+    battle_ui(*hp_target?msg:(who?battle_fmt_act(who," took a mortal hit!"):"Mortal hit! Act quickly!"),dmg,loss);
 }
 static COLD void control_menu(unsigned pressed){
     if(!pressed)return;

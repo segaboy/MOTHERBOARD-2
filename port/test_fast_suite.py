@@ -68,7 +68,7 @@ def main():
                 'tags': tags,
                 'argv': argv,
                 'expect': {
-                    'status': {'$type': 'string', '$in': ['guest_time_limit', 'completed'], '$not_in': ['error', 'timeout'], '$prefix': 'guest_', '$suffix': '_limit', '$not_contains': 'error'},
+                    'status': {'$type': 'string', '$in': ['guest_time_limit', 'completed'], '$not_in': ['error', 'timeout'], '$not': 'error', '$any': ['completed', {'$prefix': 'guest_'}], '$all': [{'$prefix': 'guest_'}, {'$suffix': '_limit'}], '$prefix': 'guest_', '$suffix': '_limit', '$not_contains': 'error'},
                     'error': {'$exists': False},
                     'devices': {'$type': 'object'},
                     'ticks_completed': {'$type': 'int', '$exists': True, '$between': [1, 50000000], '$approx': [25000000, 25000000]},
@@ -88,11 +88,15 @@ def main():
         assert rep['status'] == 'passed' and rep['passed'] == len(CHAPTERS) and rep['failed'] == 0, rep
         assert rep.get('budget', {}).get('passed') is True and rep['budget']['max_elapsed_ms'] == 30000, rep
         assert len(rep['summary'].get('slowest_cases', [])) == 3, rep['summary']
+        by_tag = rep['summary'].get('by_tag', {})
+        assert by_tag.get('chapter', {}).get('passed') == len(CHAPTERS) and by_tag.get('early', {}).get('passed') == 5, by_tag
         assert rep.get('repeat') == 2 and all(c.get('deterministic') for c in rep['cases']), rep
         assert full_report.is_file() and junit_xml.is_file() and summary_md.is_file()
-        assert '# BootHush Verification Summary' in summary_md.read_text(encoding='utf-8')
+        md_txt = summary_md.read_text(encoding='utf-8')
+        assert '# BootHush Verification Summary' in md_txt and '| `chapter` | 10 |' in md_txt, md_txt
         tree = ET.fromstring(junit_xml.read_text(encoding='utf-8'))
         assert (tree.tag, tree.attrib['tests'], tree.attrib['failures']) == ('testsuite', str(len(CHAPTERS)), '0')
+        assert tree.find('testcase').attrib.get('classname') == 'chapter'
         print(f"PASS 1/4 - Parallel verify_cases ({rep['passed']}/{len(CHAPTERS)} chapters x2 determinism + JUnit XML) "
               f"in {rep['elapsed_ms']:.1f} ms.", flush=True)
 
@@ -149,7 +153,7 @@ def main():
             snes_report=snes_rep, snes_summary_md=snes_md,
             min_psnr=25.0, max_mae=6.0, max_p95_mae=10.5, min_worst_psnr=24.0, max_worst_mae=13.0,
             min_exact_frac=0.40, min_q3_frac=0.95, min_audio_corr=0.995, min_rms_ratio=0.50, max_rms_ratio=0.90,
-            max_audio_lag=0, max_audio_clip=0, max_diff_frames=3552,
+            max_audio_lag=0, max_audio_clip=0, max_diff_frames=3552, max_channel_err=100,
         )
         assert res['status'] == 'guest_time_limit'
         assert snes_md.is_file() and '# BootHush SNES Parity Report' in snes_md.read_text(encoding='utf-8')
@@ -163,7 +167,8 @@ def main():
         assert au['best_lag_frames'] == 0 and au['port_rms_mean'] > 0 and au['rms_ratio'] > 0, au
         assert au['port_clipped_samples'] == 0 and au['port_peak_sample'] > 0 and au['snes_peak_sample'] > 0, au
         assert 'worst_frame_psnr_db' in full_seg and full_seg['worst_frame_psnr_db'] > 10.0, full_seg
-        assert 'p95_frame_mae' in full_seg and 'p99_frame_mae' in full_seg and len(full_seg['mean_channel_bias_rgb']) == 3 and len(full_seg['channel_mae_rgb']) == 3, full_seg
+        assert 'p50_frame_mae' in full_seg and 'p95_frame_mae' in full_seg and 'p99_frame_mae' in full_seg and len(full_seg['mean_channel_bias_rgb']) == 3 and len(full_seg['channel_mae_rgb']) == 3, full_seg
+        assert 'port_black_frames' in full_seg and 'snes_black_frames' in full_seg, full_seg
         tw = full_seg['top_worst_frames']
         assert len(tw) == 5 and all(tw[i]['mae'] >= tw[i + 1]['mae'] for i in range(4)), tw
         assert sum(1 for item in tw if item.get('diff_bmp') and Path(item['diff_bmp']).is_file()) == 3, tw

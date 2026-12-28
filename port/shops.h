@@ -93,15 +93,16 @@ static COLD int hero_maxhp(int who){
     return who==0?maxhp():who==1?paula_maxhp():who==2?jeff_maxhp():poo_maxhp();
 }
 static COLD int heal_first_hurt(int amt){
+    int best=-1,best_def=0;
     for(int w=0;w<4;w++){
         if(!hero_active(w))continue;
-        int *p=hero_hp_ptr(w),m=hero_maxhp(w);
-        if(*p<m){
-            *p+=amt;if(*p>m)*p=m;
-            return w;
-        }
+        int def=hero_maxhp(w)-*hero_hp_ptr(w);
+        if(def>best_def){best_def=def;best=w;}
     }
-    return -1;
+    if(best<0)return -1;
+    int *p=hero_hp_ptr(best),m=hero_maxhp(best);
+    *p+=amt;if(*p>m)*p=m;
+    return best;
 }
 static COLD int most_hurt_hero(void){
     int best=0,best_def=-1;
