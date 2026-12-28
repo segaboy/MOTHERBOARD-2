@@ -668,11 +668,14 @@ static COLD void battle_win(const Battle *b){
     mode=RESULT;autosave=1;erase_battle_ui();box(1,1,30,9);text(3,2,"YOU WON!");
     text(3,4,"EXP");number(7,4,b->exp);text(14,4,"Cash $");number(20,4,b->money);
     if(drop){text(3,6,eq_drop?"Equip":"Found");text(9,6,battle_item(b));}
-    if(level()>before||plvl||jlvl||olvl){
+    int lmask=(level()>before)|(plvl<<1)|(jlvl<<2)|(olvl<<3);
+    if(lmask){
         int w=level()>before?0:plvl?1:jlvl?2:3;
         int nlv=w==0?level():w==1?paula_level():w==2?jeff_level():poo_level();
         int mhp=w==0?maxhp():w==1?paula_maxhp():w==2?jeff_maxhp():poo_maxhp();
         text(3,8,battle_fmt_lvl(w,nlv,mhp));
+        int extra=lmask&~(1<<w);
+        if(extra)text(3,7,battle_fmt_extra_lvl(extra));
     }
 }
 static COLD void battle_heal_one(int who,int amt){
@@ -1059,7 +1062,7 @@ static COLD void draw_chapter_banner(void){
         box(1,23,30,4);text(3,24,"WASD Move    F Talk/Check");text(3,25,"E Menu       R Battle");
     }
 }
-static void update(unsigned keys,unsigned edge){
+static COLD void update(unsigned keys,unsigned edge){
     if(song_left&&!--song_left)music(0);
     if(viewer){viewer_tick(edge);raster_tick();return;}
     int check=(mode==WALK||mode==INTRO)&&(edge&OK);

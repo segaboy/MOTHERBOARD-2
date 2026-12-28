@@ -607,6 +607,19 @@ static COLD const char *battle_fmt_lvl(int who,int lv,int mhp){
     str_num(p,end,mhp);
     return battle_msg_buf;
 }
+static COLD const char *battle_fmt_extra_lvl(int mask){
+    char *p=battle_msg_buf,*end=battle_msg_buf+sizeof(battle_msg_buf)-1;*p=0;
+    int first=1;
+    p=str_put(p,end,"+");
+    for(int w=0;w<4;w++){
+        if(!(mask&(1<<w)))continue;
+        if(!first)p=str_put(p,end,",");
+        p=str_put(p,end,setup_name(w));
+        first=0;
+    }
+    str_put(p,end," LV up!");
+    return battle_msg_buf;
+}
 static COLD void status_draw(void){
     clear();
     box(1,1,30,4);

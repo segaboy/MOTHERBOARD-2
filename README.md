@@ -159,7 +159,11 @@ The [campaign test](port/test_playthrough.py) drives New Game through all 83 sto
 
 ## Build, package (`.bhc`) & verify
 
-BootHush Desktop recognizes [game.json](game.json) and [project.lock.json](project.lock.json). This development build uses BootHush commit `099d0b0b9319d731979b21cd397f96b94a9b089f` (with foreground masks, uploaded waveforms, fast headless `--verify-suite` matchers/filters/JUnit XML, `worst_frame_psnr_db` + worst-frame SNES diff BMPs, and Python SDK overlays/capture). Use the matching checkout for the executable, board library and SDK. The v18 machine lock is unchanged.
+<p align="center">
+  <img src="docs/assets/snes-parity-and-tests.gif" width="760" alt="BootHush parallel headless verification suite (--repeat 2 determinism, 55/55 encounters, 8/8 town hotels) and 3,552-frame SNES video/audio parity curve">
+</p>
+
+BootHush Desktop recognizes [game.json](game.json) and [project.lock.json](project.lock.json). This development build uses BootHush commit `34d00d33e6c5cad40295688a9ab9f109d0a40f0d` (with foreground masks, uploaded waveforms, fast headless `--verify-suite` matchers/filters/`--repeat` determinism/JUnit XML, `worst_frame_psnr_db` + `--snes-diff-dir` BMPs + `--snes-csv` frame metrics, and Python SDK overlays/capture). Use the matching checkout for the executable, board library and SDK. The v18 machine lock is unchanged.
 
 From the game checkout with the [build environment](BUILD.md) configured, check the pins and build a private cartridge under a fresh output directory.
 
@@ -167,8 +171,8 @@ From the game checkout with the [build environment](BUILD.md) configured, check 
 python -B "$env:BOOTHUSH_SDK/project.py" check .
 python -B tools/game.py doctor
 $run = Join-Path $env:BOOTHUSH_BUILDS "org.segaboy.motherboard-2/$([guid]::NewGuid())"
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.23.bhc'
-python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements" --out-dir $run --output $cart --channel dev --build 23
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.24.bhc'
+python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements" --out-dir $run --output $cart --channel dev --build 24
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ```

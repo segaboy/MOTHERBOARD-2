@@ -74,17 +74,18 @@ def main():
                 },
             })
 
-        # 1. --list enumeration + parallel verify_cases() + JUnit XML output
+        # 1. --list enumeration + parallel verify_cases(--repeat 2 determinism) + JUnit XML output
         listed = bh.verify_cases(cases, list_only=True)
         assert listed['count'] == len(CHAPTERS) and listed['cases'] == [c[0] for c in CHAPTERS], listed
         full_report = out / 'chapters-report.json'
         junit_xml = out / 'chapters-junit.xml'
-        rep = bh.verify_cases(cases, jobs=4, report=full_report, junit=junit_xml, timeout=60)
+        rep = bh.verify_cases(cases, jobs=4, repeat=2, report=full_report, junit=junit_xml, timeout=90)
         assert rep['status'] == 'passed' and rep['passed'] == len(CHAPTERS) and rep['failed'] == 0, rep
+        assert rep.get('repeat') == 2 and all(c.get('deterministic') for c in rep['cases']), rep
         assert full_report.is_file() and junit_xml.is_file()
         tree = ET.fromstring(junit_xml.read_text(encoding='utf-8'))
         assert (tree.tag, tree.attrib['tests'], tree.attrib['failures']) == ('testsuite', str(len(CHAPTERS)), '0')
-        print(f"PASS 1/3 - Parallel verify_cases ({rep['passed']}/{len(CHAPTERS)} chapters + JUnit XML) "
+        print(f"PASS 1/3 - Parallel verify_cases ({rep['passed']}/{len(CHAPTERS)} chapters x2 determinism + JUnit XML) "
               f"in {rep['elapsed_ms']:.1f} ms.", flush=True)
 
         # 2. Selective --filter re-run
@@ -93,9 +94,10 @@ def main():
         assert frep['passed'] == 1 and frep['filter'] == 'finale', frep
         print(f"PASS 2/3 - Filtered verify_cases (--filter finale) passed in {frep['elapsed_ms']:.1f} ms.", flush=True)
 
-        # 3. Opening SNES parity via pure BootHush.run() with --snes-diff-dir 768x224 worst-frame BMPs
+        # 3. Opening SNES parity via pure BootHush.run() with --snes-diff-dir 768x224 worst-frame BMPs + --snes-csv
         diff_dir = out / 'snes-diffs'
         snes_rep = out / 'opening-snes.json'
+        snes_csv = out / 'opening-snes.csv'
         res = bh.run(
             board, images, ticks=800000000, until_us=59250000, timeout_ms=90000,
             coalesce_polls=True, warp_idle=True, idle_labels=labels,
@@ -103,7 +105,7 @@ def main():
             video_fps=60, capture_seconds=60,
             compare_snes=trace, snes_audio=True,
             snes_ranges=('nintendo:60:60:110', 'title:2700:2700:350', 'full:0:0:3552'),
-            snes_diff_dir=diff_dir, snes_report=snes_rep,
+            snes_diff_dir=diff_dir, snes_csv=snes_csv, snes_report=snes_rep,
         )
         assert res['status'] == 'guest_time_limit'
         sdoc = json.loads(snes_rep.read_bytes())
@@ -111,12 +113,14 @@ def main():
         corr = sdoc['audio']['envelope_correlation']
         assert full_seg['frames_compared'] == 3552 and full_seg['psnr_db'] >= 28.0 and corr >= 0.995, (full_seg, corr)
         assert 'worst_frame_psnr_db' in full_seg and full_seg['worst_frame_psnr_db'] > 10.0, full_seg
+        csv_lines = snes_csv.read_text(encoding='utf-8').strip().splitlines()
+        assert len(csv_lines) == 1 + 110 + 350 + 3552, len(csv_lines)
         for seg_name in ('nintendo', 'title', 'full'):
             bmp = Path(sdoc['segments'][seg_name]['worst_diff_bmp'])
             assert bmp.is_file(), bmp
             raw = bmp.read_bytes()
             assert raw[:2] == b'BM' and struct.unpack_from('<II', raw, 18) == (768, 224), bmp
-        print(f"PASS 3/3 - Pure SDK SNES parity + 3x 768x224 diff BMPs verified "
+        print(f"PASS 3/3 - Pure SDK SNES parity + 3x 768x224 diff BMPs + {len(csv_lines) - 1}-row CSV verified "
               f"(PSNR {full_seg['psnr_db']:.2f} dB, worst {full_seg['worst_frame_psnr_db']:.2f} dB, audio corr {corr:.4f}).", flush=True)
 
 

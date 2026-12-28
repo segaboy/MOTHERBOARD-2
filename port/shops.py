@@ -156,7 +156,9 @@ def _extract_items(rom):
         mask = flags & 0x0F
         if t in (0x10, 0x11):
             kind = 1
-            power = max(1, min(125, abs(strength)))
+            # Poo's exclusive Sword of kings stores his +30 Offense in the 'extra' byte.
+            raw_off = extra if (mask == 8 and extra > abs(strength)) else abs(strength)
+            power = max(1, min(125, raw_off))
             param = 0
         elif t in (0x14, 0x18, 0x1C):
             kind = 2

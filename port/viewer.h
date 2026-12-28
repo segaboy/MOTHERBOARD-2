@@ -8,23 +8,30 @@ static void viewer_erase(void){
 }
 static COLD void viewer_title(void){
     legend=120;
+    const Battle *b=&BATTLES[foe];
     box(2,1,28,5);
-    text(4,2,battle_name(&BATTLES[foe]));
+    text(4,2,battle_name(b));
+    char st[28];char *p=st,*end=st+sizeof(st)-1;*p=0;
+    p=str_put(p,end,"#");p=str_num(p,end,foe+1);p=str_put(p,end,"/");p=str_num(p,end,BATTLE_COUNT);
+    p=str_put(p,end," HP ");p=str_num(p,end,b->hp);
+    p=str_put(p,end," O");p=str_num(p,end,b->offense);
+    p=str_put(p,end," D");str_num(p,end,b->defense);
+    text(4,3,st);
     text(4,4,motion_label());
     if(help){
         box(2,19,28,8);
         text(4,20,"Up  Compare sprite color");
         text(4,21,"Left / Right   Scene");
-        text(4,22,"F   Toggle enemies");
-        text(4,23,"R   Compare motion");
-        text(4,24,"E   Hide controls");
+        text(4,22,"Down   Jump +8 scenes");
+        text(4,23,"F   Toggle enemies");
+        text(4,24,"R   Compare motion");
+        text(4,25,"E   Hide controls");
     }
 }
 static COLD void viewer_tick(unsigned edge){
-    if(edge&(LEFT|RIGHT)){
-        int next=foe+((edge&LEFT)?-1:1);
-        if(next<0)next=BATTLE_COUNT-1;
-        if(next>=BATTLE_COUNT)next=0;
+    if(edge&(LEFT|RIGHT|DOWN)){
+        int step=(edge&DOWN)?8:((edge&LEFT)?-1:1);
+        int next=(foe+step+BATTLE_COUNT)%BATTLE_COUNT;
         fight(next);viewer_title();
     }else if(edge&UP){
         sprite_mode(!original_inks);
