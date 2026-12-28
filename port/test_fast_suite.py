@@ -68,7 +68,7 @@ def main():
                 'argv': argv,
                 'expect': {
                     'status': {'$in': ['guest_time_limit', 'completed'], '$prefix': 'guest_', '$suffix': '_limit'},
-                    'ticks_completed': {'$between': [1, 50000000]},
+                    'ticks_completed': {'$between': [1, 50000000], '$approx': [25000000, 25000000]},
                     'warp': {'jumps': {'$gte': 1}, 'cycles': {'$gt': 0}},
                     'inspections': [{'bytes': {'$contains': story_hex, '$len': 2}}],
                 },
@@ -108,9 +108,11 @@ def main():
             compare_snes=trace, snes_audio=True,
             snes_ranges=('nintendo:60:60:110', 'title:2700:2700:350', 'full:0:0:3552'),
             snes_diff_dir=diff_dir, snes_csv=snes_csv, snes_report=snes_rep,
+            min_psnr=25.0, max_mae=6.0, min_audio_corr=0.995,
         )
         assert res['status'] == 'guest_time_limit'
         sdoc = json.loads(snes_rep.read_bytes())
+        assert sdoc.get('thresholds', {}).get('passed') is True, sdoc.get('thresholds')
         full_seg = sdoc['segments']['full']
         corr = sdoc['audio']['envelope_correlation']
         assert full_seg['frames_compared'] == 3552 and full_seg['psnr_db'] >= 28.0 and corr >= 0.995, (full_seg, corr)

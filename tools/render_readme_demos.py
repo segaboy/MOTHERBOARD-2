@@ -524,10 +524,10 @@ def make_snes_parity_gif():
     """GIF 5: BootHush Fast Headless Verification Suite & 3,552-Frame SNES Parity Telemetry."""
     W, H = 720, 326
     suites = [
-        ('10 CHAPTERS x2 DET.',  '0.89s', '10/10 PASS', 1.00),
-        ('55 BATTLES BESTIARY',  '1.53s', '55/55 PASS', 1.00),
-        ('8 WORLD TOWN HOTELS',  '0.44s', '8/8   PASS', 1.00),
-        ('33 RPG & FLAVOR TEST', '13.2s', '33/33 PASS', 1.00),
+        ('10 CHAPTERS x2 DET.',  '0.84s', '10/10 PASS', 1.00),
+        ('55 BATTLES BESTIARY',  '1.39s', '55/55 PASS', 1.00),
+        ('13 INNS & HOTSPRING',  '0.75s', '13/13 PASS', 1.00),
+        ('35 RPG & VIEWER TEST', '14.1s', '35/35 PASS', 1.00),
         ('3552F SNES VIDEO+AUD', '4.09s', '30.55 DB',   0.96),
     ]
     # Representative per-frame PSNR profile across the 3,552 opening frames (25..46 dB).

@@ -42,9 +42,9 @@ building. Keep the original ROM outside the checkout and leave it read-only.
 
 ### Build the emulator and verify the board
 
-The development pin `dad1db3e44ff425a8d872197d0d7cf1834616d76` matches upstream BootHush `main`
-(including foreground stencils, uploaded waveforms, fast headless `--verify-suite` matchers/filters/`--exclude`/`--repeat`/summary/JUnit XML,
-`worst_frame_psnr_db` + `p95/p99_frame_mae` + `mean_channel_bias_rgb` + `--snes-diff-dir` + `--snes-csv`, and Python SDK `overlays`/`capture_seconds`/`coalesce_polls`). [prepare.py](tools/prepare.py)
+The development pin `7e66cadfc9fbb1f90219952dd858429e79ee6bfb` matches upstream BootHush `main`
+(including foreground stencils, uploaded waveforms, fast headless `--verify-suite` matchers including `$approx`/filters/`--exclude`/`--repeat`/summary/JUnit XML,
+`worst_frame_psnr_db` + `p95/p99_frame_mae` + `mean_channel_bias_rgb` + native `--min-psnr`/`--max-mae`/`--min-audio-corr` parity gates + `--snes-diff-dir` + `--snes-csv`, and Python SDK `overlays`/`capture_seconds`/`coalesce_polls`). [prepare.py](tools/prepare.py)
 reads both revisions from [project.lock.json](project.lock.json), prepares
 BootHush and LakeSnes inside the private export and leaves existing checkouts
 untouched. Use `--lakesnes-source` for a local LakeSnes mirror if needed.
@@ -96,8 +96,8 @@ verify and test that closed archive headlessly:
 
 ~~~powershell
 python -B tools/game.py doctor
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.25.bhc'
-python -B tools/game.py pack game --output $cart --build 25 --channel dev
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.26.bhc'
+python -B tools/game.py pack game --output $cart --build 26 --channel dev
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ~~~
@@ -167,6 +167,7 @@ python -B port/test_checkpoints.py game checks/checkpoints
 python -B port/test_file_style.py game checks/file-style
 python -B port/test_shops_and_flavors.py game checks/shops
 python -B port/test_fast_suite.py game $cart measurements/snes/trace checks/fast-suite
+python -B port/test_world_services.py game $cart checks/world-services
 ~~~
 
 The title test compares decoded art and palettes with the reference before display conversion. The PCM test checks guest DAC writes against the cartridge and verifies their timing across a Z80 bank boundary. The walking test navigates to Mom from the first-night shortcut. The atlas test checks map and door data.

@@ -36,6 +36,30 @@ WORLD_HOTELS = [
     ('magicant-dream',    7544, 8028, 0),
 ]
 
+# All 6 EarthBound Hint Shops (Onett -> Scaraba)
+# (name, x, y, expected_price)
+WORLD_HINTS = [
+    ('onett-hint',     8048, 1244, 35),
+    ('twoson-hint',    8048, 7260, 50),
+    ('threed-hint',    8048, 9820, 60),
+    ('fourside-hint',  2776, 4468, 75),
+    ('summers-hint',   6288, 2700, 150),
+    ('scaraba-hint',   1360, 4692, 100),
+]
+
+# Regional Hospital Doctors & Free Healers across towns
+# (name, x, y, expected_price, expected_service_code)
+WORLD_MEDICS = [
+    ('onett-doctor',      7264, 1244, 20, 3),
+    ('onett-healer',      7248, 1020,  0, 4),
+    ('twoson-doctor',     7776, 7388, 30, 3),
+    ('happy-happy-doc',   7576, 1764, 35, 3),
+    ('threed-doctor',     7264, 9948, 40, 3),
+    ('fourside-healer',   5584, 6236,  0, 4),
+    ('summers-doctor',    7264, 9692, 70, 3),
+    ('scaraba-doctor',    7824, 8532, 80, 3),
+]
+
 # Regional telephones (sprite=216 desk/payphones + Dalaam Talking Rock!)
 # (name, x, y, direction)
 WORLD_PHONES = [
@@ -94,7 +118,7 @@ def main():
 
         brep = bh.verify_cases(battle_cases, jobs=4, report=out / 'all-55-battles.json', timeout=90)
         assert brep['status'] == 'passed' and brep['passed'] == 55 and brep['failed'] == 0, brep
-        print(f"PASS 1/4 - All 55/55 EarthBound encounters booted & verified in parallel in {brep['elapsed_ms']:.1f} ms "
+        print(f"PASS 1/5 - All 55/55 EarthBound encounters booted & verified in parallel in {brep['elapsed_ms']:.1f} ms "
               f"(speedup {brep['summary']['speedup']:.2f}x).", flush=True)
 
         # 2. All 13 regional town hotels & free inns verified in parallel (stay -> cash -= price, HP restored to 60)!
@@ -126,7 +150,7 @@ def main():
             })
         hrep = bh.verify_cases(hotel_cases, jobs=4, report=out / 'all-13-hotels.json', timeout=90)
         assert hrep['status'] == 'passed' and hrep['passed'] == len(WORLD_HOTELS) and hrep['failed'] == 0, hrep
-        print(f"PASS 2/4 - All {len(WORLD_HOTELS)}/{len(WORLD_HOTELS)} EarthBound inns & rest houses (Onett -> Magicant) "
+        print(f"PASS 2/5 - All {len(WORLD_HOTELS)}/{len(WORLD_HOTELS)} EarthBound inns & rest houses (Onett -> Magicant) "
               f"verified in {hrep['elapsed_ms']:.1f} ms.", flush=True)
 
         # 3. Multi-town ROM shops open live shop UI (mode=MENU=3) & exit cleanly in parallel!
@@ -156,7 +180,7 @@ def main():
             })
         srep = bh.verify_cases(shop_cases, jobs=4, report=out / 'regional-shops.json', timeout=90)
         assert srep['status'] == 'passed' and srep['passed'] == len(WORLD_SHOPS) and srep['failed'] == 0, srep
-        print(f"PASS 3/4 - {len(WORLD_SHOPS)}/{len(WORLD_SHOPS)} regional ROM shops across Onett/Twoson/Happy-Happy/Threed "
+        print(f"PASS 3/5 - {len(WORLD_SHOPS)}/{len(WORLD_SHOPS)} regional ROM shops across Onett/Twoson/Happy-Happy/Threed "
               f"verified in {srep['elapsed_ms']:.1f} ms.", flush=True)
 
         # 4. Newly captured regional payphones/desk phones (sprite 216 + Dalaam Talking Rock) & Scaraba Hotel ATM!
@@ -199,8 +223,60 @@ def main():
         })
         vrep = bh.verify_cases(svc_cases, jobs=4, report=out / 'phones-and-atm.json', timeout=90)
         assert vrep['status'] == 'passed' and vrep['passed'] == len(svc_cases) and vrep['failed'] == 0, vrep
-        print(f"PASS 4/4 - {len(WORLD_PHONES)} regional phones (Onett/Happy-Happy/Summers/Dalaam) + Scaraba ATM "
+        print(f"PASS 4/5 - {len(WORLD_PHONES)} regional phones (Onett/Happy-Happy/Summers/Dalaam) + Scaraba ATM "
               f"verified in {vrep['elapsed_ms']:.1f} ms.", flush=True)
+
+        # 5. All 6/6 Hint Shops + 8 regional Hospital Doctors & Healers verified in parallel!
+        hm_cases = []
+        for name, hx, hy, price in WORLD_HINTS:
+            start_cash = 300
+            exp_cash = start_cash - price
+            seed = seed_save(hx, hy, 0, cash=start_cash)
+            hm_cases.append({
+                'name': name,
+                'argv': [
+                    '--board', board, '--images', images,
+                    '--ticks', '80000000', '--until-us', '2800000', '--timeout-ms', '20000',
+                    '--coalesce-polls', '--warp-idle', '--idle-labels', labels, '--skip-media', '--skip-audio',
+                    '--input', str(hotel_in),
+                    '--overlay', f'{SAVE}:0:{seed}',
+                    '--inspect-bank', f'{RAM}:62:1',    # last_service == 5 (hint)
+                    '--inspect-bank', f'{SAVE}:16:2',   # cash -> start_cash - price
+                ],
+                'expect': {
+                    'status': 'guest_time_limit',
+                    'inspections': [{'bytes': '05'}, {'bytes': f'{exp_cash:04x}'}],
+                },
+            })
+        for name, mx, my, price, svc_code in WORLD_MEDICS:
+            start_cash = 300
+            exp_cash = start_cash - price
+            seed = seed_save(mx, my, 0, hp=14, pp=2, xp=240, cash=start_cash)
+            hm_cases.append({
+                'name': name,
+                'argv': [
+                    '--board', board, '--images', images,
+                    '--ticks', '80000000', '--until-us', '2800000', '--timeout-ms', '20000',
+                    '--coalesce-polls', '--warp-idle', '--idle-labels', labels, '--skip-media', '--skip-audio',
+                    '--input', str(hotel_in),
+                    '--overlay', f'{SAVE}:0:{seed}',
+                    '--inspect-bank', f'{RAM}:62:1',    # last_service == 3 (doc) or 4 (healer)
+                    '--inspect-bank', f'{SAVE}:8:2',    # HP -> 60 (0x003c)
+                    '--inspect-bank', f'{SAVE}:16:2',   # cash -> start_cash - price
+                ],
+                'expect': {
+                    'status': 'guest_time_limit',
+                    'inspections': [
+                        {'bytes': f'{svc_code:02x}'},
+                        {'bytes': '003c'},
+                        {'bytes': f'{exp_cash:04x}'},
+                    ],
+                },
+            })
+        hmrep = bh.verify_cases(hm_cases, jobs=4, report=out / 'hints-and-medics.json', timeout=90)
+        assert hmrep['status'] == 'passed' and hmrep['passed'] == len(hm_cases) and hmrep['failed'] == 0, hmrep
+        print(f"PASS 5/5 - All {len(WORLD_HINTS)}/{len(WORLD_HINTS)} Hint Shops + {len(WORLD_MEDICS)} regional Doctors/Healers "
+              f"verified in {hmrep['elapsed_ms']:.1f} ms.", flush=True)
 
 
 if __name__ == '__main__':

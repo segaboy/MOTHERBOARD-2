@@ -8,6 +8,7 @@ custom hero names, and 4-hero quadruple rolling HP reels vs Kraken (128x64).
 import json
 from pathlib import Path
 from struct import pack
+import shutil
 import subprocess
 import sys
 
@@ -133,17 +134,17 @@ def shoot(game, folder, name, ms, initial, entry, events):
     d = folder / name
     verify_capture(exe, d / 'run', d / 'view.bmp', d / 'panel')
     render_movie(exe, d / 'run', d / 'panel', folder / (name + '.mp4'))
+    frames = json.loads((d / 'run/run_manifest.json').read_bytes())['video']['captured_frames']
+    shutil.rmtree(d / 'panel', ignore_errors=True)
+    shutil.rmtree(d / 'run', ignore_errors=True)
+    return frames
 
 
-def finish(folder, out):
+def finish(folder, out, frames):
     listing = folder / 'shots.txt'
     listing.write_text(
         ''.join(f"file '{name}.mp4'\n" for name, *_ in SHOTS),
         encoding='ascii',
-    )
-    frames = sum(
-        json.loads((folder / name / 'run/run_manifest.json').read_bytes())['video']['captured_frames']
-        for name, *_ in SHOTS
     )
     subprocess.run(
         ['ffmpeg', '-nostdin', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i',
@@ -171,9 +172,8 @@ def main():
         raise SystemExit('Usage: python -B port/record_tactical_combat.py GAME WORK_DIR OUT.mp4')
     game, work, out = (Path(a).resolve() for a in sys.argv[1:4])
     work.mkdir(parents=True, exist_ok=False)
-    for name, ms, initial, entry, events in SHOTS:
-        shoot(game, work, name, ms, initial, entry, events)
-    finish(work, out)
+    total_frames = sum(shoot(game, work, name, ms, initial, entry, events) for name, ms, initial, entry, events in SHOTS)
+    finish(work, out, total_frames)
     print(f'DONE: {out}', flush=True)
 
 
