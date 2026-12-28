@@ -452,7 +452,18 @@ static COLD void draw_menu(void){
     if(sub){
         int idx=sub==1?location:foe, length=sub==1?ATLAS_LANDING_COUNT:BATTLE_COUNT;
         int start=idx<4?0:idx-3;if(start+8>length)start=length>8?length-8:0;
-        box(2,2,28,22);text(4,4,sub==1?"Teleport":"Choose a battle");
+        box(2,2,28,22);
+        if(sub==2){
+            const Battle *sb=&BATTLES[foe];
+            text(4,4,"Battle #");number(12,4,foe+1);text(15,4,"/55");
+            text(21,4,"$");number(22,4,sb->money);
+            text(4,22,"HP");number(7,22,sb->hp);
+            text(13,22,"Off");number(17,22,sb->offense);
+            text(21,22,"Def");number(25,22,sb->defense);
+        }else{
+            text(4,4,"Teleport");
+            text(4,22,"#");number(5,22,idx+1);text(8,22,"/25  L/R Page  F Go");
+        }
         for(int j=0;j<8&&j+start<length;j++){
             if(idx==start+j)text(4,6+2*j,">");
             text(6,6+2*j,sub==1?places[start+j]:battle_name(&BATTLES[start+j]));
@@ -951,10 +962,13 @@ static COLD void control_menu(unsigned pressed){
         else B(0x5f0038)=ui_flavor+1;
         autosave=1;draw_menu();return;
     }
-    int delta=!!(pressed&(DOWN|RIGHT))-!!(pressed&(UP|LEFT));
+    int step=(sub==1||sub==2)&&(pressed&(LEFT|RIGHT))?8:1;
+    int delta=(!!(pressed&(DOWN|RIGHT))-!!(pressed&(UP|LEFT)))*step;
     int length=sub==1?ATLAS_LANDING_COUNT:sub==2?BATTLE_COUNT:6;
     int *idx=sub==1?&location:sub==2?&foe:&menu;
-    *idx+=delta;if(*idx<0)*idx=length-1;if(*idx>=length)*idx=0;
+    *idx+=delta;
+    if(*idx<0)*idx=step>1?0:length-1;
+    if(*idx>=length)*idx=step>1?length-1:0;
     if(pressed&(BACK|MENU_KEY)){
         if(sub)sub=0;
         else{clear();mode=WALK;return;}

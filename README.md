@@ -94,7 +94,7 @@ Walk into Onett's Drugstore, Burger Shop, Bakery, or any of the **54 shopkeepers
 
 Every classic *EarthBound* town service is live across the world: **8 town hotels** restore HP and PP for their original nightly rates, **17 telephones** call Dad to save immediately, report exact EXP to next level, and deposit Dad's battle allowance, **21 ATMs** let you withdraw or deposit between your wallet and Dad's bank account, **19 hospital doctors and healers** patch up the party, **6 Hint Shops** offer live contextual guidance, **Tracy** restocks snacks via Escargo Express in daytime, and when your snack bag runs dry, the field menu and battle commands dynamically switch to **PSI Lifeup** (Ness), **PSI Shield** (Paula & Poo), or **Guard / Defense Shower** (Jeff).
 
-Your chosen EarthBound **window flavor** (**Plain**, **Mint**, **Strawberry**, **Banana**, or **Peanut**) is extracted from the cartridge and carries directly from File Select into every overworld dialogue box, menu, shop, ATM, **Party Status & Equipment screen** (`E → Status` or `E → Keepsakes → E`), and battle — or cycle all five live with **Left / Right**. Choosing **Slow** text speed in File Select also streams dialogue live with progressive typewriter pacing (`F` / `Space` finishes a page on demand).
+Your chosen EarthBound **window flavor** (**Plain**, **Mint**, **Strawberry**, **Banana**, or **Peanut**) is extracted from the cartridge and carries directly from File Select into every overworld dialogue box, menu, shop, ATM, **Party Status & Equipment screen** (`E → Status` or `E → Keepsakes → E`, showing live Sound Stone `N/8` progress and `PSI <Favorite Thing>`), interactive **55-enemy bestiary** (`E → Battle` with live ROM HP/Off/Def preview), **25-destination Teleport menu**, and battle — or cycle all five live with **Left / Right**. Choosing **Slow** text speed in File Select also streams dialogue live with progressive typewriter pacing (`F` / `Space` finishes a page on demand), and your custom party names carry all the way through presents, field healing, combat, and the final **Chosen Four** credits roll.
 
 <p align="center">
   <img src="docs/assets/window-flavors-and-reels.gif" width="760" alt="All five window flavor themes, Party Status equipment summary, rolling HP odometer in lethal amber, PSI Lifeup rescue and SMAAAASH critical hit">
@@ -123,6 +123,10 @@ The original **256 × 224** picture fills a pixel-aspect-corrected **4:3** viewp
 ---
 
 ## The complete campaign
+
+<p align="center">
+  <img src="docs/assets/campaign-sanctuaries.gif" width="760" alt="Complete 83-stage EarthBound campaign across all eight Sound Stone Sanctuaries, Magicant, the Phase Distorter Mark II, and Giygas 4-Prayer Climax">
+</p>
 
 Start **Play.cmd**, select an empty file and choose **Yep** to begin. The [player guide](port/README.md) explains where to go between chapters. You can reach the last page of the credits by walking, riding lifts and vehicles, talking to people and fighting. The objective shortcut is optional. The chapter launchers keep separate saves.
 
@@ -155,7 +159,7 @@ The [campaign test](port/test_playthrough.py) drives New Game through all 83 sto
 
 ## Build, package (`.bhc`) & verify
 
-BootHush Desktop recognizes [game.json](game.json) and [project.lock.json](project.lock.json). This development build uses BootHush commit `b97fed015318b2dff3a04247c3efaaea82078b51` (with foreground masks, uploaded waveforms, fast headless `--verify-suite` matchers/filters, and worst-frame SNES diff BMPs). Use the matching checkout for the executable, board library and SDK. The v18 machine lock is unchanged.
+BootHush Desktop recognizes [game.json](game.json) and [project.lock.json](project.lock.json). This development build uses BootHush commit `099d0b0b9319d731979b21cd397f96b94a9b089f` (with foreground masks, uploaded waveforms, fast headless `--verify-suite` matchers/filters/JUnit XML, `worst_frame_psnr_db` + worst-frame SNES diff BMPs, and Python SDK overlays/capture). Use the matching checkout for the executable, board library and SDK. The v18 machine lock is unchanged.
 
 From the game checkout with the [build environment](BUILD.md) configured, check the pins and build a private cartridge under a fresh output directory.
 
@@ -163,8 +167,8 @@ From the game checkout with the [build environment](BUILD.md) configured, check 
 python -B "$env:BOOTHUSH_SDK/project.py" check .
 python -B tools/game.py doctor
 $run = Join-Path $env:BOOTHUSH_BUILDS "org.segaboy.motherboard-2/$([guid]::NewGuid())"
-$cart = Join-Path $run 'motherboard-2-1.2.0-dev.21.bhc'
-python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements" --out-dir $run --output $cart --channel dev --build 21
+$cart = Join-Path $run 'motherboard-2-1.2.0-dev.23.bhc'
+python -B tools/game.py build --rom "D:\games\Earthbound.smc" --cache "..\Builds\measurements" --out-dir $run --output $cart --channel dev --build 23
 python -B tools/game.py verify $cart
 python -B tools/game.py test $cart
 ```

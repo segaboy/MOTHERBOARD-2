@@ -430,11 +430,102 @@ def make_hardware_split_gif():
     save_gif(frames, OUT / 'hardware-split-live.gif', duration_ms=65, colors=64, shared_palette=True)
 
 
+def make_campaign_sanctuaries_gif():
+    """GIF 4: All 8 Sound Stone Sanctuaries -> Magicant -> Giygas 4-Prayer Climax -> THE END ... ?"""
+    W, H = 720, 320
+    sanctuaries = [
+        ('01 GIANT STEP',     'TITANIC ANT',       'NESS',                1,  20),
+        ('02 LILLIPUT STEPS', 'MONDO MOLE',        'NESS + PAULA',        2,  41),
+        ('03 MILKY WELL',     'TRILLIONAGE SPROUT','NESS + PAULA + JEFF', 3,  51),
+        ('04 RAINY CIRCLE',   'SHROOOM!',          'NESS + PAULA + JEFF', 3,  62),
+        ('05 MAGNET HILL',    'PLAGUE RAT OF DOOM','CHOSEN FOUR!',        4,  66),
+        ('06 PINK CLOUD',     'THUNDER AND STORM', 'CHOSEN FOUR!',        4,  73),
+        ('07 LUMINE HALL',    'ELECTRO SPECTER',   'CHOSEN FOUR!',        4,  76),
+        ('08 FIRE SPRING',    'CARBON DOG',        '8/8 COMPLETE!',       4,  78),
+        ('MAGICANT & EDEN',   'NESS NIGHTMARE',    '+40 MAX HP (184)',    1,  80),
+        ('CAVE OF THE PAST',  'GIYGAS (9,999 HP)', '4-PRAYER CLIMAX!',    4,  83),
+    ]
+    hero_cols = [
+        ('NESS',  (236, 74, 86)),
+        ('PAULA', (244, 134, 186)),
+        ('JEFF',  (88, 182, 240)),
+        ('POO',   (255, 198, 64)),
+    ]
+    frames = []
+    # 10 chapters x 6 frames = 60 frames (clean 4.8s loop)
+    for idx, (place, boss, badge, heroes, stage) in enumerate(sanctuaries):
+        lit_count = min(8, idx + 1)
+        for sub in range(6):
+            pulse = 0.72 + 0.28 * math.sin(2.0 * math.pi * sub / 6.0)
+            buf = np.full((H, W, 3), NAVY, dtype=np.uint8)
+            draw_text_px(buf, 16, 12, 'COMPLETE 83-STAGE CAMPAIGN  |  8 SOUND STONE SANCTUARIES -> GIYGAS', CREAM, 1)
+            buf[26, 16:W - 16] = GRID
+
+            # Top panel: 8 Sound Stone glowing emblems
+            buf[36:132, 16:W - 16] = PANEL
+            buf[36:39, 16:W - 16] = TEAL if lit_count == 8 else GOLD
+            draw_text_px(buf, 28, 46, f'SOUND STONE MELODIES: {lit_count} / 8', CREAM, 1)
+            draw_text_px(buf, 494, 46, f'STORY STAGE {stage:02d} / 83', GOLD if stage < 83 else TEAL, 1)
+
+            for s in range(8):
+                cx = 56 + s * 84
+                cy = 88
+                is_lit = s < lit_count
+                is_cur = s == idx
+                r_out = 21 if is_cur else 18
+                for dy in range(-r_out, r_out + 1):
+                    for dx in range(-r_out, r_out + 1):
+                        d2 = dx * dx + dy * dy
+                        if d2 <= r_out * r_out:
+                            if is_cur:
+                                c = tuple(int(min(255, ch * pulse)) for ch in GOLD)
+                            elif is_lit:
+                                c = TEAL if d2 < 14 * 14 else (90, 238, 220)
+                            else:
+                                c = (26, 36, 72) if d2 < 15 * 15 else GRID
+                            buf[cy + dy, cx + dx] = c
+                num_col = NAVY if (is_lit or is_cur) else MUTED
+                draw_text_px(buf, cx - 7, cy - 4, f'0{s + 1}', num_col, 1)
+
+            # Middle-left panel: Active Chapter & Boss Card
+            buf[144:254, 16:454] = PANEL
+            buf[144:147, 16:454] = GOLD if idx < 9 else CORAL
+            draw_text_px(buf, 28, 156, place, GOLD if idx < 9 else CORAL, 2)
+            draw_text_px(buf, 28, 184, f'BOSS: {boss}', CREAM, 2)
+            draw_text_px(buf, 28, 214, f'MILESTONE: {badge}', TEAL, 1)
+            foot_msg = 'THE END ... ?  (VERIFIED IN GENESIS VRAM)' if idx == 9 else 'CONTROLLER-ONLY WALK  |  0 SHORTCUTS'
+            draw_text_px(buf, 28, 232, foot_msg, MUTED, 1)
+
+            # Middle-right panel: Active Chosen Four Party Badges
+            buf[144:254, 468:W - 16] = PANEL
+            buf[144:147, 468:W - 16] = TEAL
+            draw_text_px(buf, 480, 154, 'ACTIVE PARTY', CREAM, 1)
+            for hi, (hname, hcol) in enumerate(hero_cols):
+                hy = 172 + hi * 19
+                active = (hi == 0) or (idx != 8 and hi < heroes)
+                buf[hy:hy + 14, 480:596] = hcol if active else NAVY
+                draw_text_px(buf, 488, hy + 3, hname, NAVY if active else GRID, 1)
+                st_txt = 'READY' if active else ('SOLO' if idx == 8 else 'LOCKED')
+                draw_text_px(buf, 608, hy + 3, st_txt, TEAL if active else GRID, 1)
+
+            # Bottom progress bar across 83 story stages
+            buf[266:306, 16:W - 16] = PANEL
+            draw_text_px(buf, 28, 274, 'CONTINUOUS NEW GAME -> 8 SANCTUARIES -> 4 PRAYERS -> CREDITS', CREAM, 1)
+            bx, by, bw, bh = 28, 288, W - 56, 10
+            buf[by:by + bh, bx:bx + bw] = NAVY
+            fill_w = int(bw * stage / 83)
+            buf[by:by + bh, bx:bx + fill_w] = TEAL if stage == 83 else GOLD
+            frames.append(buf)
+
+    save_gif(frames, OUT / 'campaign-sanctuaries.gif', duration_ms=95, colors=64, shared_palette=True)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     make_opening_marks_gif()
     make_window_flavors_gif()
     make_hardware_split_gif()
+    make_campaign_sanctuaries_gif()
     print('All README animated GIF demos generated successfully.')
 
 

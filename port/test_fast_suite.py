@@ -1,11 +1,12 @@
-"""Fast parallel verification suite & visual SNES worst-frame diff check.
+"""Fast parallel verification suite, JUnit XML export & visual SNES diff check.
 
 Exercises BootHush's headless testing capabilities on a packaged MOTHERBOARD 2
 .bhc cartridge:
-  1. Parallel --verify-suite with numeric/predicate matchers ($gte, $lte, $gt,
-     $in, $contains) across 10 chapter boots from Onett to the Giygas Finale.
+  1. In-memory BootHush.verify_cases() with --list enumeration, numeric/string
+     predicate matchers ($gte, $between, $in, $prefix, $suffix, $len), --report
+     JSON and --junit JUnit XML output across 10 chapter boots (Onett -> Finale).
   2. Selective single-case execution via --filter and canonical --report output.
-  3. Opening SNES parity via --compare-snes + --snes-audio + --snes-diff-dir,
+  3. Opening SNES parity via BootHush.run(..., compare_snes=..., snes_diff_dir=...)
      generating 768x224 [SNES | PORT | 4x DIFF] worst-frame BMP diagnostics.
 
     python -B port/test_fast_suite.py GAME CARTRIDGE SNES_TRACE OUT_DIR
@@ -16,6 +17,7 @@ from pathlib import Path
 import struct
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 SDK = Path(os.environ.get('BOOTHUSH_SDK') or (ROOT.parent / 'boothush' / 'sdk')).resolve()
@@ -52,7 +54,6 @@ def main():
         images = str(mount.images)
         labels = str(mount.root / 'game' / 'assets' / 'dashboard.json')
 
-        # 1. Parallel --verify-suite with tolerance matchers across 10 chapters
         cases = []
         for name, mode_hex, story_hex in CHAPTERS:
             argv = [
@@ -66,70 +67,57 @@ def main():
                 'name': name,
                 'argv': argv,
                 'expect': {
-                    'status': {'$in': ['guest_time_limit', 'completed']},
-                    'ticks_completed': {'$gt': 0},
+                    'status': {'$in': ['guest_time_limit', 'completed'], '$prefix': 'guest_', '$suffix': '_limit'},
+                    'ticks_completed': {'$between': [1, 50000000]},
                     'warp': {'jumps': {'$gte': 1}, 'cycles': {'$gt': 0}},
-                    'inspections': [{'bytes': story_hex}],
+                    'inspections': [{'bytes': {'$contains': story_hex, '$len': 2}}],
                 },
             })
-        suite_path = out / 'chapters-suite.json'
-        suite_path.write_text(
-            json.dumps({'schema_version': 'boothush.verify_suite.v1', 'jobs': 4, 'cases': cases}, indent=2),
-            encoding='ascii',
-        )
+
+        # 1. --list enumeration + parallel verify_cases() + JUnit XML output
+        listed = bh.verify_cases(cases, list_only=True)
+        assert listed['count'] == len(CHAPTERS) and listed['cases'] == [c[0] for c in CHAPTERS], listed
         full_report = out / 'chapters-report.json'
-        proc = subprocess.run(
-            [str(exe), '--verify-suite', str(suite_path), '--jobs', '4', '--report', str(full_report)],
-            capture_output=True, text=True, timeout=60,
-        )
-        assert proc.returncode == 0, (proc.returncode, proc.stdout[:1000], proc.stderr[:400])
-        rep = json.loads(proc.stdout)
+        junit_xml = out / 'chapters-junit.xml'
+        rep = bh.verify_cases(cases, jobs=4, report=full_report, junit=junit_xml, timeout=60)
         assert rep['status'] == 'passed' and rep['passed'] == len(CHAPTERS) and rep['failed'] == 0, rep
-        assert full_report.is_file()
-        print(f"PASS 1/3 - Parallel verify-suite ({rep['passed']}/{len(CHAPTERS)} chapters with $gte/$in matchers) "
+        assert full_report.is_file() and junit_xml.is_file()
+        tree = ET.fromstring(junit_xml.read_text(encoding='utf-8'))
+        assert (tree.tag, tree.attrib['tests'], tree.attrib['failures']) == ('testsuite', str(len(CHAPTERS)), '0')
+        print(f"PASS 1/3 - Parallel verify_cases ({rep['passed']}/{len(CHAPTERS)} chapters + JUnit XML) "
               f"in {rep['elapsed_ms']:.1f} ms.", flush=True)
 
         # 2. Selective --filter re-run
         filt_report = out / 'filtered-finale.json'
-        proc_f = subprocess.run(
-            [str(exe), '--verify-suite', str(suite_path), '--filter', 'finale', '--report', str(filt_report)],
-            capture_output=True, text=True, timeout=30,
-        )
-        assert proc_f.returncode == 0, (proc_f.returncode, proc_f.stdout[:1000])
-        frep = json.loads(proc_f.stdout)
+        frep = bh.verify_cases(cases, filter='finale', report=filt_report, timeout=30)
         assert frep['passed'] == 1 and frep['filter'] == 'finale', frep
-        print(f"PASS 2/3 - Filtered verify-suite (--filter finale) passed in {frep['elapsed_ms']:.1f} ms.", flush=True)
+        print(f"PASS 2/3 - Filtered verify_cases (--filter finale) passed in {frep['elapsed_ms']:.1f} ms.", flush=True)
 
-        # 3. Opening SNES parity with --snes-diff-dir 768x224 worst-frame diagnostic BMPs
+        # 3. Opening SNES parity via pure BootHush.run() with --snes-diff-dir 768x224 worst-frame BMPs
         diff_dir = out / 'snes-diffs'
         snes_rep = out / 'opening-snes.json'
-        cmd = [
-            str(exe), '--machine', 'custom',
-            '--board', board, '--images', images,
-            '--ticks', '800000000', '--until-us', '59250000', '--timeout-ms', '90000',
-            '--warp-idle', '--idle-labels', labels,
-            '--overlay', f'{RAM}:49:02',  # original lighting for source parity
-            '--video-fps', '60', '--capture-seconds', '60',
-            '--compare-snes', str(trace), '--snes-audio',
-            '--snes-range', 'nintendo:60:60:110',
-            '--snes-range', 'title:2700:2700:350',
-            '--snes-range', 'full:0:0:3552',
-            '--snes-diff-dir', str(diff_dir),
-            '--snes-report', str(snes_rep),
-        ]
-        proc_s = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
-        assert proc_s.returncode == 0, (proc_s.returncode, proc_s.stdout[:1000], proc_s.stderr[:400])
+        res = bh.run(
+            board, images, ticks=800000000, until_us=59250000, timeout_ms=90000,
+            coalesce_polls=True, warp_idle=True, idle_labels=labels,
+            overlays=[(RAM, 49, b'\x02')],  # original lighting for source parity
+            video_fps=60, capture_seconds=60,
+            compare_snes=trace, snes_audio=True,
+            snes_ranges=('nintendo:60:60:110', 'title:2700:2700:350', 'full:0:0:3552'),
+            snes_diff_dir=diff_dir, snes_report=snes_rep,
+        )
+        assert res['status'] == 'guest_time_limit'
         sdoc = json.loads(snes_rep.read_bytes())
         full_seg = sdoc['segments']['full']
         corr = sdoc['audio']['envelope_correlation']
         assert full_seg['frames_compared'] == 3552 and full_seg['psnr_db'] >= 28.0 and corr >= 0.995, (full_seg, corr)
+        assert 'worst_frame_psnr_db' in full_seg and full_seg['worst_frame_psnr_db'] > 10.0, full_seg
         for seg_name in ('nintendo', 'title', 'full'):
             bmp = Path(sdoc['segments'][seg_name]['worst_diff_bmp'])
             assert bmp.is_file(), bmp
             raw = bmp.read_bytes()
             assert raw[:2] == b'BM' and struct.unpack_from('<II', raw, 18) == (768, 224), bmp
-        print(f"PASS 3/3 - SNES parity + 3x 768x224 worst-frame diff BMPs verified "
-              f"(PSNR {full_seg['psnr_db']:.2f} dB, audio corr {corr:.4f}).", flush=True)
+        print(f"PASS 3/3 - Pure SDK SNES parity + 3x 768x224 diff BMPs verified "
+              f"(PSNR {full_seg['psnr_db']:.2f} dB, worst {full_seg['worst_frame_psnr_db']:.2f} dB, audio corr {corr:.4f}).", flush=True)
 
 
 if __name__ == '__main__':
