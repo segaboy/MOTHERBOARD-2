@@ -7,10 +7,8 @@ static COLD void viewer_erase(void){
     for(int j=1;j<6;j++){cell(2,j);for(int k=0;k<28;k++)VD=0;}
 }
 static COLD void viewer_drop_line(int row,const Battle *b){
-    char ln[26];char *ip=str_put(ln,ln+25,"Drop: ");
-    ip=str_put(ip,ln+19,battle_item(b));
-    ip=str_put(ip,ln+25," ");
-    str_put(ip,ln+25,shop_drop_odds[b->drop_rate&7]);
+    char ln[26];binit(ln,20);bput("Drop: ");bput(battle_item(b));
+    bend=ln+25;bput(" ");bput(shop_drop_odds[b->drop_rate&7]);
     text(4,row,ln);
 }
 static COLD void viewer_title(void){
@@ -19,26 +17,21 @@ static COLD void viewer_title(void){
     box(2,1,28,5);
     text(4,2,battle_name(b));
     if(SHOP_FOE_SPY[foe])text(28,2,"*");
-    char st[28];char *p=st,*end=st+sizeof(st)-1;*p=0;
-    p=str_put(p,end,"#");p=str_num(p,end,foe+1);p=str_put(p,end,"/");p=str_num(p,end,BATTLE_COUNT);
-    p=str_put(p,end," HP ");p=str_num(p,end,b->hp);
-    p=str_put(p,end," O");p=str_num(p,end,b->offense);
-    p=str_put(p,end," D");str_num(p,end,b->defense);
+    char st[28];binit(st,sizeof(st));
+    bput("#");bnum(foe+1);bput("/");bnum(BATTLE_COUNT);
+    bput(" HP ");bnum(b->hp);bput(" O");bnum(b->offense);bput(" D");bnum(b->defense);
     text(4,3,st);
     text(4,4,motion_label());
     if(help){
         box(2,19,28,8);
-        char ds[26];char *dp=ds,*dend=ds+sizeof(ds)-1;*dp=0;
-        dp=str_put(dp,dend,"EXP ");dp=str_num(dp,dend,b->exp);
-        dp=str_put(dp,dend," $");dp=str_num(dp,dend,b->money);
-        dp=str_put(dp,dend," LV ");dp=str_num(dp,dend,b->level);
-        dp=str_put(dp,dend," S");str_num(dp,dend,b->speed);
+        char ds[26];binit(ds,sizeof(ds));
+        bput("EXP ");bnum(b->exp);bput(" $");bnum(b->money);
+        bput(" LV ");bnum(b->level);bput(" S");bnum(b->speed);
         text(4,20,ds);
         int dummy=0;
         const char *sh=SHOP_FOE_SPY[foe]?battle_fmt_spy(foe,b,&dummy):0;
         if(sh&&sh[0]=='S'&&sh[1]=='p'&&sh[2]=='y'&&sh[3]==':'&&sh[4]==' ')sh+=5;
-        char ln[26];*ln=0;
-        if(sh){str_put(ln,ln+25,sh);text(4,21,ln);}
+        if(sh){char ln[26];binit(ln,sizeof(ln));bput(sh);text(4,21,ln);}
         else if(b->item)viewer_drop_line(21,b);
         else text(4,21,"No item drop");
         if(sh&&b->item)viewer_drop_line(22,b);

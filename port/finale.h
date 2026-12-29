@@ -79,7 +79,8 @@ static COLD int finale_check(int dx,int dy){
     return 0;
 }
 
-static COLD char *str_put(char *dst,char *end,const char *s);
+static COLD void binit(char *dst,int cap);
+static COLD void bput(const char *s);
 static COLD int finale_talk(int n){
     if(story<MAGICANT_REALM)return 0;
     if(n==1322){say(finale_str(FT_MAGICANT_HI));return 1;}
@@ -101,12 +102,10 @@ static COLD int finale_talk(int n){
         party_full_heal();autosave=1;
         pending=FN_EV_ENDING_ROLL;
         static char home_msg[128];
-        char *p=home_msg,*end=home_msg+sizeof(home_msg)-1;*p=0;
-        p=str_put(p,end,"Welcome home, ");p=str_put(p,end,setup_name(0));
-        p=str_put(p,end,"! You, ");p=str_put(p,end,setup_name(1));
-        p=str_put(p,end,", ");p=str_put(p,end,setup_name(2));
-        p=str_put(p,end," and ");p=str_put(p,end,setup_name(3));
-        str_put(p,end," saved the whole world!");
+        binit(home_msg,sizeof(home_msg));
+        bput("Welcome home, ");bput(setup_name(0));bput("! You, ");
+        bput(setup_name(1));bput(", ");bput(setup_name(2));
+        bput(" and ");bput(setup_name(3));bput(" saved the whole world!");
         say(home_msg);
         return 1;
     }
@@ -117,13 +116,11 @@ static COLD void finale_credits(void){
     /* The US staff roll command at $C756ED starts song $5F. */
     staff_roll=1;
     static char cred[256];
-    char *p=cred,*end=cred+sizeof(cred)-1;*p=0;
-    p=str_put(p,end,"GIYGAS IS DEFEATED!\nPeace returns to Onett, Twoson, Threed, Fourside, Summers, Dalaam & Scaraba!\n\nCHOSEN FOUR:\n");
-    p=str_put(p,end,setup_name(0));p=str_put(p,end,", ");
-    p=str_put(p,end,setup_name(1));p=str_put(p,end,", ");
-    p=str_put(p,end,setup_name(2));p=str_put(p,end," & ");
-    p=str_put(p,end,setup_name(3));
-    str_put(p,end,".\nAll 8 Sound Stone Melodies Complete.\n\nMOTHERBOARD 2  v1.2.0\nSega Genesis x TurboGrafx-16\n\n      THE END ... ?");
+    binit(cred,sizeof(cred));
+    bput("GIYGAS IS DEFEATED!\nPeace returns to Onett, Twoson, Threed, Fourside, Summers, Dalaam & Scaraba!\n\nCHOSEN FOUR:\n");
+    bput(setup_name(0));bput(", ");bput(setup_name(1));bput(", ");
+    bput(setup_name(2));bput(" & ");bput(setup_name(3));
+    bput(".\nAll 8 Sound Stone Melodies Complete.\n\nMOTHERBOARD 2  v1.2.0\nSega Genesis x TurboGrafx-16\n\n      THE END ... ?");
     say(cred);
 }
 

@@ -412,10 +412,8 @@ static COLD void draw_menu(void){
     clear();
     if(sub==3){
         box(1,1,30,12);text(3,3,"Sound Stone");
-        char pbuf[16];
-        char *gp=str_put(pbuf,pbuf+15,"Gifts ");
-        gp=str_num(gp,pbuf+15,present_count());
-        str_put(gp,pbuf+15,"/177");
+        char pbuf[16];binit(pbuf,sizeof(pbuf));
+        bput("Gifts ");bnum(present_count());bput("/177");
         text(17,3,pbuf);
         int m=(lumine_flags&LF_MELODY8)?8:(lumine_flags&LF_MELODY7)?7:
               (scaraba_flags&SCF_MELODY6)?6:(dalaam_flags&DF_MELODY5)?5:
@@ -465,7 +463,12 @@ static COLD void draw_menu(void){
         else if(teddy_hp)text(3,19,teddy_hp>80?"Super plush":"Teddy bear");
         if(sharks_flags&SH_KEY)text(18,19,"Key to shack");
         if(bike_rented)text(17,18,"Bicycle");
-        else if(bank_cash)text(17,18,"ATM Card");
+        else if(bank_cash){
+            char ab[15];binit(ab,sizeof(ab));bput("ATM Card $");
+            if(bank_cash<10000u)bnum(bank_cash);
+            else{bnum(bank_cash/1000u);bput("k");}
+            text(16,18,ab);
+        }
         text(3,20,"E Status       Space Back");return;
     }
     if(sub){
@@ -482,16 +485,15 @@ static COLD void draw_menu(void){
             const char *sh=SHOP_FOE_SPY[foe]?battle_fmt_spy(foe,sb,&dummy):0;
             if(sh&&sh[0]=='S'&&sh[1]=='p'&&sh[2]=='y'&&sh[3]==':'&&sh[4]==' ')sh+=5;
             if(sb->item){
-                char dbuf[15];str_put(dbuf,dbuf+14,battle_item(sb));text(15,21,dbuf);
-                char sbuf[26];char *p=sbuf;
-                if(sh){p=str_put(p,sbuf+25,shop_drop_odds[sb->drop_rate&7]);p=str_put(p,sbuf+25," ");str_put(p,sbuf+25,sh);}
-                else{p=str_put(p,sbuf+25,"Drop ");p=str_put(p,sbuf+25,shop_drop_odds[sb->drop_rate&7]);p=str_put(p,sbuf+25," LV ");p=str_num(p,sbuf+25,sb->level);p=str_put(p,sbuf+25," Spd ");str_num(p,sbuf+25,sb->speed);}
+                char dbuf[15];binit(dbuf,sizeof(dbuf));bput(battle_item(sb));text(15,21,dbuf);
+                char sbuf[26];binit(sbuf,sizeof(sbuf));
+                if(sh){bput(shop_drop_odds[sb->drop_rate&7]);bput(" ");bput(sh);}
+                else{bput("Drop ");bput(shop_drop_odds[sb->drop_rate&7]);bput(" LV ");bnum(sb->level);bput(" Spd ");bnum(sb->speed);}
                 text(4,22,sbuf);
             }else{
-                char lvbuf[16];char *lp=str_put(lvbuf,lvbuf+15,"LV ");
-                lp=str_num(lp,lvbuf+15,sb->level);lp=str_put(lp,lvbuf+15," Spd ");
-                str_num(lp,lvbuf+15,sb->speed);text(15,21,lvbuf);
-                if(sh){char sbuf[26];str_put(sbuf,sbuf+25,sh);text(4,22,sbuf);}
+                char lvbuf[16];binit(lvbuf,sizeof(lvbuf));bput("LV ");bnum(sb->level);bput(" Spd ");bnum(sb->speed);
+                text(15,21,lvbuf);
+                if(sh){char sbuf[26];binit(sbuf,sizeof(sbuf));bput(sh);text(4,22,sbuf);}
                 else text(4,22,"No item drop");
             }
             text(4,23,"HP");number(7,23,sb->hp);
@@ -559,17 +561,49 @@ static COLD void erase_battle_ui(void){
                          :: "d"((u16)0),"a"(&VD) : "memory","cc");
     }
 }
+static COLD void battle_action_hint(int honey){
+    char hb[22];binit(hb,sizeof(hb));
+    int who=(actor_turn==3&&poo_in_party())?3:(actor_turn==2&&jeff_in_party())?2:(actor_turn==1&&paula_in_party())?1:0;
+    if(action==0){
+        int ow=hero_off(who);
+        if(who==0&&story>=WINTERS_LAB&&ow<40)ow=40;
+        if(who==2&&story>=DESERT_MINE&&ow<48)ow=48;
+        bput(who==2?"Shoot Off+":"Bash Off+");bnum(ow);
+    }else if(action==3&&who){
+        if(goods){bput("Snack (");bnum(goods);bput(" left)");}
+        else bput(who==2?"Free -> Halve hit":"4 PP -> Halve hit");
+    }else if(who==3){
+        bput(action==1?"8 PP -> Starstorm":"5 PP -> Party +32");
+    }else if(who==2){
+        if(action==1){bput("Rocket (");bnum(jeff_rockets);bput(" left)");}
+        else bput("Inspect foe & tip");
+    }else if(who==1){
+        if(action==1)bput("4 PP -> PSI Freeze");
+        else if(foe==54){bput("Pray (");bnum(giygas_prayers);bput("/4) Giygas!");}
+        else bput("Miracle heal/beam");
+    }else if(action==1){
+        bput("4 PP -> PSI ");bput(setup_name(6));
+    }else if(action==2){
+        if(honey)bput("Entrance Belch!");
+        else if(goods){bput("Snack (");bnum(goods);bput(" left)");}
+        else bput("4 PP -> Heal +36");
+    }else{
+        bput(boss?"Boss: No escape!":"Flee to field");
+    }
+    text(3,6,hb);
+}
 static COLD void battle_ui(const char *msg,int dealt,int took){
     box(1,1,30,7);
     int hc=enemy_hp>=1000?23:24;
     text(2,2,battle_name(&BATTLES[foe]));text(hc,2,"HP");number(hc+3,2,enemy_hp);
     text(3,4,msg);
+    int honey=(foe==28&&(threed_flags&TF_HONEY)&&!belch_honey);
     if(dealt>=0){text(3,6,"Hit");number(7,6,dealt);text(14,6,"Taken");number(20,6,took);}
+    else battle_action_hint(honey);
     if(paula_shield&&teddy_hp)text(25,6,"[S+T]");
     else if(paula_shield)text(25,6,"[SHD]");
     else if(teddy_hp)text(25,6,"[TED]");
     box(1,19,30,8);
-    int honey=(foe==28&&(threed_flags&TF_HONEY)&&!belch_honey);
     int cmd_row=22;
     if(poo_in_party()){
         cmd_row=23;
@@ -724,9 +758,8 @@ static COLD void battle_win(const Battle *b){
     }else{
         int lv0=level();
         if(lv0<20&&(unsigned)xp<xp_table[lv0]){
-            char nx[28];char *np=str_put(nx,nx+27,"Next LV in ");
-            np=str_num(np,nx+27,xp_table[lv0]-(unsigned)xp);
-            str_put(np,nx+27," EXP");
+            char nx[28];binit(nx,sizeof(nx));
+            bput("Next LV in ");bnum(xp_table[lv0]-(unsigned)xp);bput(" EXP");
             text(3,8,nx);
         }else text(3,8,"Max LV reached!");
     }

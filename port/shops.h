@@ -12,6 +12,14 @@ static u8 eq_weapon[4], eq_armor[4], atm_sel, last_service, text_speed, last_sma
 static int shop_cur_id, shop_cur_sell, shop_sel;
 static u16 service_price, bank_cash, bank_wins, skip_timer;
 static char shop_msg[40], item_buf[160], battle_msg_buf[36];
+static char *bp, *bend;
+static COLD void binit(char *dst,int cap){bp=dst;bend=dst+cap-1;*bp=0;}
+static COLD void bput(const char *s){while(*s&&bp<bend)*bp++=*s++;*bp=0;}
+static COLD void bnum(unsigned n){
+    char tmp[11];char *p=&tmp[10];*p=0;
+    do{*--p='0'+(n%10);n/=10;}while(n);
+    bput(p);
+}
 
 static COLD void shops_reset(void){
     for(int i=0;i<4;i++){eq_weapon[i]=0;eq_armor[i]=0;}
@@ -109,10 +117,10 @@ static COLD void cycle_flavor(int delta){
 }
 static COLD void flavor_toast(void){
     cycle_flavor(1);
-    char *p=shop_msg,*end=shop_msg+sizeof(shop_msg)-1;
-    p=str_put(p,end,"Flavor: ");
-    p=str_put(p,end,shop_flavor_names[(unsigned)ui_flavor<5?ui_flavor:0]);
-    str_put(p,end,"!");
+    binit(shop_msg,sizeof(shop_msg));
+    bput("Flavor: ");
+    bput(shop_flavor_names[(unsigned)ui_flavor<5?ui_flavor:0]);
+    bput("!");
 }
 static COLD int heal_first_hurt(int amt){
     int best=-1,best_def=0;
@@ -145,15 +153,6 @@ static COLD int present_count(void){
     }
     return c;
 }
-static COLD char *str_put(char *dst,char *end,const char *s){
-    while(*s&&dst<end)*dst++=*s++;
-    *dst=0;return dst;
-}
-static COLD char *str_num(char *dst,char *end,unsigned n){
-    char tmp[11];char *p=&tmp[10];*p=0;
-    do{*--p='0'+(n%10);n/=10;}while(n);
-    return str_put(dst,end,p);
-}
 static COLD int find_gear_target(const ShopItem *it){
     int best=-1,best_gain=0;
     for(int w=0;w<4;w++){
@@ -175,8 +174,7 @@ static COLD int gear_can_active(const ShopItem *it){
 /* Apply a ROM item ID. Returns 1 if consumed/equipped, 0 if shop should decline. */
 static COLD int apply_item(unsigned id,int from_shop,char *msg,int cap){
     const ShopItem *it=shop_item(id);
-    char *p=msg,*end=msg+cap-1;
-    *p=0;
+    binit(msg,cap);
     if(it->kind==ITEM_WEAPON||it->kind==ITEM_ARMOR){
         int who=find_gear_target(it);
         if(who>=0){
@@ -184,18 +182,18 @@ static COLD int apply_item(unsigned id,int from_shop,char *msg,int cap){
                 eq_weapon[who]=id;
                 if(who==0)bat=1;
             }else eq_armor[who]=id;
-            p=str_put(p,end,setup_name(who));
-            p=str_put(p,end," equipped it! ");
-            p=str_put(p,end,it->kind==ITEM_WEAPON?"Off +":"Def +");
-            str_num(p,end,it->power);
+            bput(setup_name(who));
+            bput(" equipped it! ");
+            bput(it->kind==ITEM_WEAPON?"Off +":"Def +");
+            bnum(it->power);
             return 1;
         }
         if(from_shop){
-            str_put(p,end,gear_can_active(it)?"Already equipped better!":"Can't equip right now!");
+            bput(gear_can_active(it)?"Already equipped better!":"Can't equip right now!");
             return 0;
         }
         if(goods<99)++goods;
-        str_put(p,end,"Packed as spare (+1 snack).");
+        bput("Packed as spare (+1 snack).");
         return 1;
     }
     if(it->kind==ITEM_BROKEN){
@@ -203,47 +201,33 @@ static COLD int apply_item(unsigned id,int from_shop,char *msg,int cap){
             const ShopItem *rep=shop_item(it->power);
             if(rep->kind==ITEM_WEAPON&&rep->power>hero_off(2)){
                 eq_weapon[2]=it->power;
-                p=str_put(p,end,setup_name(2));
-                p=str_put(p,end," fixed ");
-                p=str_put(p,end,shop_item_name(it->power));
-                p=str_put(p,end,"! Off +");
-                str_num(p,end,rep->power);
+                bput(setup_name(2));bput(" fixed ");bput(shop_item_name(it->power));
+                bput("! Off +");bnum(rep->power);
                 return 1;
             }
             int add=it->param?it->param:2;
             jeff_rockets+=add;if(jeff_rockets>99)jeff_rockets=99;
-            p=str_put(p,end,setup_name(2));
-            p=str_put(p,end," built ");
-            p=str_put(p,end,shop_item_name(it->power));
-            p=str_put(p,end,"! +");
-            p=str_num(p,end,add);
-            str_put(p,end,"Rk");
+            bput(setup_name(2));bput(" built ");bput(shop_item_name(it->power));
+            bput("! +");bnum(add);bput("Rk");
             return 1;
         }
         if(from_shop){
-            p=str_put(p,end,"Only ");p=str_put(p,end,setup_name(2));
-            str_put(p,end," can fix this!");
+            bput("Only ");bput(setup_name(2));bput(" can fix this!");
             return 0;
         }
         if(goods<99)++goods;
-        p=str_put(p,end,"Saved for ");p=str_put(p,end,setup_name(2));
-        str_put(p,end," (+1 snack).");
+        bput("Saved for ");bput(setup_name(2));bput(" (+1 snack).");
         return 1;
     }
     if(it->kind==ITEM_ROCKET){
         int add=it->param?it->param:1;
         if(jeff_in_party()){
             jeff_rockets+=add;if(jeff_rockets>99)jeff_rockets=99;
-            p=str_put(p,end,setup_name(2));
-            p=str_put(p,end," packed +");
-            p=str_num(p,end,add);
-            str_put(p,end," rocket!");
+            bput(setup_name(2));bput(" packed +");bnum(add);bput(" rocket!");
             return 1;
         }
         goods+=add;if(goods>99)goods=99;
-        p=str_put(p,end,"Packed as snack (+");
-        p=str_num(p,end,add);
-        str_put(p,end,").");
+        bput("Packed as snack (+");bnum(add);bput(").");
         return 1;
     }
     if(it->kind==ITEM_CAPSULE){
@@ -251,9 +235,7 @@ static COLD int apply_item(unsigned id,int from_shop,char *msg,int cap){
         for(int w=0;w<4;w++)if(hero_active(w)){int *q=hero_xp_ptr(w);*q+=gain;if(*q>65000)*q=65000;}
         party_full_heal();
         if(goods<99)++goods;
-        p=str_put(p,end,"Power surged! +");
-        p=str_num(p,end,gain);
-        str_put(p,end," EXP!");
+        bput("Power surged! +");bnum(gain);bput(" EXP!");
         return 1;
     }
     if(it->kind==ITEM_PP){
@@ -263,69 +245,58 @@ static COLD int apply_item(unsigned id,int from_shop,char *msg,int cap){
         if(paula_in_party()){paula_pp+=gain;if(paula_pp>paula_maxpp())paula_pp=paula_maxpp();}
         if(poo_in_party()){poo_pp+=gain;if(poo_pp>poo_maxpp())poo_pp=poo_maxpp();}
         goods+=add;if(goods>99)goods=99;
-        p=str_put(p,end,"PP restored & snack +");
-        p=str_num(p,end,add);
-        str_put(p,end,"!");
+        bput("PP restored & snack +");bnum(add);bput("!");
         return 1;
     }
     int add=it->param?it->param:1;
-    if(from_shop&&goods>=99){str_put(p,end,"Your snack bag is full.");return 0;}
+    if(from_shop&&goods>=99){bput("Your snack bag is full.");return 0;}
     goods+=add;if(goods>99)goods=99;
     if(id==224||id==225){
         skip_timer=id==225?600:300;
-        str_put(p,end,"Skip dash! 2x speed!");
+        bput("Skip dash! 2x speed!");
     }else if(it->kind==ITEM_CURE||it->kind==ITEM_FOOD){
         heal_first_hurt(it->power);
         if(id==2||id==3){
             u8 bhp=id==3?200:80;
             if(teddy_hp<bhp)teddy_hp=bhp;
-            p=str_put(p,end,"Bear guards! ");p=str_num(p,end,teddy_hp);str_put(p,end," HP!");
+            bput("Bear guards! ");bnum(teddy_hp);bput(" HP!");
             return 1;
         }
-        p=str_put(p,end,"Refreshed & snack +");
-        p=str_num(p,end,add);
-        str_put(p,end,"!");
+        bput("Refreshed & snack +");bnum(add);bput("!");
     }else if(id==250){
         unsigned next=(unsigned)cash+2000u;
         cash=next>65000u?65000:next;
-        str_put(p,end,"Rare ore! Sold for $2000!");
+        bput("Rare ore! Sold for $2000!");
     }else{
-        p=str_put(p,end,"Packed in bag (+");
-        p=str_num(p,end,add);
-        str_put(p,end," snack).");
+        bput("Packed in bag (+");bnum(add);bput(" snack).");
     }
     return 1;
 }
 static COLD void open_present(const CastNPC *n){
     opened[n->npc>>3]|=1<<(n->npc&7);
-    char *p=item_buf,*end=item_buf+sizeof(item_buf)-1;
-    *p=0;
     if(n->npc==1418){
         autosave=1;
-        p=str_put(p,end,setup_name(0));
-        p=str_put(p,end," found a Broken machine!");
+        binit(item_buf,sizeof(item_buf));
+        bput(setup_name(0));bput(" found a Broken machine!");
         if(jeff_in_party()){
             jeff_rockets+=2;if(jeff_rockets>99)jeff_rockets=99;
-            p=str_put(p,end,"\n");p=str_put(p,end,setup_name(2));
-            str_put(p,end," salvaged +2Rk!");
+            bput("\n");bput(setup_name(2));bput(" salvaged +2Rk!");
         }
         say(item_buf);return;
     }
     if(n->npc==1412){
         bat=1;if(!eq_weapon[0])eq_weapon[0]=17;
         autosave=1;
-        p=str_put(p,end,setup_name(0));
-        str_put(p,end," found the Cracked bat! Offense went up by 4.");
+        binit(item_buf,sizeof(item_buf));
+        bput(setup_name(0));bput(" found the Cracked bat! Offense went up by 4.");
         say(item_buf);return;
     }
     if(n->argument>=256){
         unsigned amt=n->argument-256;
         if(amt){
             cash+=amt;autosave=1;
-            p=str_put(p,end,setup_name(0));
-            p=str_put(p,end," opened the present!\nFound $");
-            p=str_num(p,end,amt);
-            str_put(p,end,"!");
+            binit(item_buf,sizeof(item_buf));
+            bput(setup_name(0));bput(" opened the present!\nFound $");bnum(amt);bput("!");
             say(item_buf);return;
         }
     }
@@ -333,17 +304,15 @@ static COLD void open_present(const CastNPC *n){
         char note[48];
         apply_item(n->argument,0,note,sizeof(note));
         autosave=1;
-        p=str_put(p,end,setup_name(0));
-        p=str_put(p,end," opened the present!\nFound ");
-        p=str_put(p,end,shop_item_name(n->argument));
-        p=str_put(p,end,"!\n");
-        str_put(p,end,note);
+        binit(item_buf,sizeof(item_buf));
+        bput(setup_name(0));bput(" opened the present!\nFound ");
+        bput(shop_item_name(n->argument));bput("!\n");bput(note);
         say(item_buf);return;
     }
     if(goods<99)goods++;
     autosave=1;
-    p=str_put(p,end,setup_name(0));
-    str_put(p,end," opened the present! A snack was inside.");
+    binit(item_buf,sizeof(item_buf));
+    bput(setup_name(0));bput(" opened the present! A snack was inside.");
     say(item_buf);
 }
 static COLD int shop_stock_count(void){
@@ -405,61 +374,52 @@ static COLD void shop_draw(void){
     }
 
     box(1,22,30,5);
+    char info[32];binit(info,sizeof(info));
     if(shop_sel<count){
         unsigned id=st[shop_sel];
         const ShopItem *it=shop_item(id);
-        char info[32];char *p=info,*end=info+sizeof(info)-1;*p=0;
         if(it->kind==ITEM_WEAPON||it->kind==ITEM_ARMOR){
             int t=find_gear_target(it);
-            p=str_put(p,end,it->kind==ITEM_WEAPON?"Off+":"Def+");
-            p=str_num(p,end,it->power);
+            bput(it->kind==ITEM_WEAPON?"Off+":"Def+");bnum(it->power);
             if(t>=0){
                 int cur=it->kind==ITEM_WEAPON?hero_off(t):hero_def(t);
-                p=str_put(p,end," -> ");p=str_put(p,end,setup_name(t));
-                p=str_put(p,end," (+");p=str_num(p,end,(unsigned)((int)it->power-cur));str_put(p,end,")");
+                bput(" -> ");bput(setup_name(t));bput(" (+");bnum((unsigned)((int)it->power-cur));bput(")");
             }else if(gear_can_active(it)){
                 int cur=it->kind==ITEM_WEAPON?hero_off(stat_who):hero_def(stat_who);
-                if(cur>(int)it->power){
-                    p=str_put(p,end," (Have +");p=str_num(p,end,(unsigned)cur);str_put(p,end,")");
-                }else str_put(p,end," (Owned)");
+                if(cur>(int)it->power){bput(" (Have +");bnum((unsigned)cur);bput(")");}
+                else bput(" (Owned)");
             }else{
                 int ow=gear_owner(it);
-                if(ow>=0){p=str_put(p,end," (For ");p=str_put(p,end,setup_name(ow));str_put(p,end,")");}
-                else str_put(p,end," (Gear)");
+                if(ow>=0){bput(" (For ");bput(setup_name(ow));bput(")");}
+                else bput(" (Gear)");
             }
         }else if(it->kind==ITEM_BROKEN){
             const ShopItem *rep=shop_item(it->power);
-            p=str_put(p,end,"Fix->");p=str_put(p,end,shop_item_name(it->power));
-            p=str_put(p,end," +");
-            if(rep->kind==ITEM_WEAPON)str_num(p,end,rep->power);
-            else{p=str_num(p,end,it->param?it->param:2);str_put(p,end,"Rk");}
+            bput("Fix->");bput(shop_item_name(it->power));bput(" +");
+            if(rep->kind==ITEM_WEAPON)bnum(rep->power);
+            else{bnum(it->param?it->param:2);bput("Rk");}
         }else if(it->kind==ITEM_ROCKET){
-            p=str_put(p,end,setup_name(2));p=str_put(p,end," Rocket (+");p=str_num(p,end,it->param);str_put(p,end,")");
+            bput(setup_name(2));bput(" Rocket (+");bnum(it->param);bput(")");
         }else if(it->kind==ITEM_PP){
-            p=str_put(p,end,"Restores ");p=str_num(p,end,it->power);str_put(p,end," PP + Snack");
+            bput("Restores ");bnum(it->power);bput(" PP + Snack");
         }else if(id==224||id==225){
-            p=str_put(p,end,id==225?"Speed 2x! 20s (+1 Snk)":"Speed 2x! 10s (+1 Snk)");
+            bput(id==225?"Speed 2x! 20s (+1 Snk)":"Speed 2x! 10s (+1 Snk)");
         }else if(it->kind==ITEM_CURE||it->kind==ITEM_FOOD){
-            if(id==2||id==3){p=str_put(p,end,"Guard ");p=str_num(p,end,id==3?200:80);}
-            else{p=str_put(p,end,"Heals ");p=str_num(p,end,it->power);}
-            p=str_put(p,end," HP (+");p=str_num(p,end,it->param?it->param:1);str_put(p,end," Snk)");
+            if(id==2||id==3){bput("Guard ");bnum(id==3?200:80);}
+            else{bput("Heals ");bnum(it->power);}
+            bput(" HP (+");bnum(it->param?it->param:1);bput(" Snk)");
         }else{
-            p=str_put(p,end,"Supply (+");p=str_num(p,end,it->param?it->param:1);str_put(p,end," Snack)");
+            bput("Supply (+");bnum(it->param?it->param:1);bput(" Snack)");
         }
-        text(3,23,info);
     }else{
-        char sinfo[28];char *sp=sinfo,*send=sinfo+sizeof(sinfo)-1;*sp=0;
-        sp=str_put(sp,send,"Sell 1/");sp=str_num(sp,send,goods);
-        str_put(sp,send," snacks (+$10)");
-        text(3,23,sinfo);
+        bput("Sell 1/");bnum(goods);bput(" snacks (+$10)");
     }
+    text(3,23,info);
     if(shop_msg[0]){
         text(3,25,shop_msg);
     }else if(hover_it&&(unsigned)cash<hover_it->cost){
-        char sh[30];char *qp=str_put(sh,sh+29,"Need $");
-        qp=str_num(qp,sh+29,hover_it->cost-(unsigned)cash);
-        str_put(qp,sh+29,"  R Flv  Spc Exit");
-        text(3,25,sh);
+        binit(info,30);bput("Need $");bnum(hover_it->cost-(unsigned)cash);bput("  R Flv  Spc Exit");
+        text(3,25,info);
     }else{
         text(3,25,"F Buy   R Flv   Spc Leave");
     }
@@ -474,12 +434,12 @@ static COLD void shop_control(unsigned pressed){
     else if(pressed&OK){
         if(shop_sel==count&&shop_cur_sell&&goods>0){
             goods--;cash+=10;autosave=1;
-            str_put(shop_msg,shop_msg+sizeof(shop_msg)-1,"Sold 1 snack for $10!");
+            binit(shop_msg,sizeof(shop_msg));bput("Sold 1 snack for $10!");
         }else if(shop_sel<count){
             unsigned id=SHOP_STOCKS[(shop_cur_id-1)*7+shop_sel];
             const ShopItem *it=shop_item(id);
             if((unsigned)cash<it->cost){
-                str_put(shop_msg,shop_msg+sizeof(shop_msg)-1,"Not enough cash!");
+                binit(shop_msg,sizeof(shop_msg));bput("Not enough cash!");
             }else if(apply_item(id,1,shop_msg,sizeof(shop_msg))){
                 cash-=it->cost;autosave=1;
             }
@@ -500,7 +460,7 @@ static COLD unsigned dad_sync(void){
 static COLD void atm_draw(void){
     clear();
     box(1,1,30,5);
-    char hdr[14];char *hp2=str_put(hdr,hdr+13,setup_name(0));str_put(hp2,hdr+13," ATM");
+    char hdr[14];binit(hdr,sizeof(hdr));bput(setup_name(0));bput(" ATM");
     text(3,2,hdr);text(15,2,"Cash $");number(21,2,cash);
     text(3,4,"Bank $");number(9,4,bank_cash);text(21,4,"Spc Exit");
     static const char *const opts[4]={
@@ -515,21 +475,15 @@ static COLD void atm_draw(void){
     if(shop_msg[0]){
         text(3,21,shop_msg);
     }else{
-        char preview[30];char *pp2=preview,*pend=preview+sizeof(preview)-1;*pp2=0;
+        char preview[30];binit(preview,sizeof(preview));
         if(atm_sel<=1){
             unsigned a=atm_sel==0&&bank_cash>100u?100u:bank_cash;
-            if(!a)str_put(pp2,pend,"Bank account is empty.");
-            else{
-                pp2=str_put(pp2,pend,atm_sel?"Take all $":"Take $");
-                pp2=str_num(pp2,pend,a);str_put(pp2,pend," from bank.");
-            }
+            if(!a)bput("Bank account is empty.");
+            else{bput(atm_sel?"Take all $":"Take $");bnum(a);bput(" from bank.");}
         }else{
             unsigned a=atm_sel==2&&(unsigned)cash>100u?100u:(unsigned)cash;
-            if(!a)str_put(pp2,pend,"No cash on hand.");
-            else{
-                pp2=str_put(pp2,pend,atm_sel==3?"Save all $":"Save $");
-                pp2=str_num(pp2,pend,a);str_put(pp2,pend," into bank.");
-            }
+            if(!a)bput("No cash on hand.");
+            else{bput(atm_sel==3?"Save all $":"Save $");bnum(a);bput(" into bank.");}
         }
         text(3,21,preview);
     }
@@ -541,25 +495,19 @@ static COLD void atm_control(unsigned pressed){
     if(pressed&(UP|LEFT)){atm_sel=(atm_sel+3)&3;shop_msg[0]=0;}
     else if(pressed&(DOWN|RIGHT)){atm_sel=(atm_sel+1)&3;shop_msg[0]=0;}
     else if(pressed&OK){
-        char *p=shop_msg,*end=shop_msg+sizeof(shop_msg)-1;*p=0;
+        binit(shop_msg,sizeof(shop_msg));
         if(atm_sel<=1){
             unsigned want=atm_sel==0&&bank_cash>100u?100u:bank_cash;
             unsigned room=cash<65000?65000u-(unsigned)cash:0u;
             unsigned amt=want<room?want:room;
-            if(!amt){str_put(p,end,bank_cash?"Wallet is full.":"Bank account is empty.");}
-            else{
-                bank_cash-=amt;cash+=amt;autosave=1;
-                p=str_put(p,end,"Withdrew $");p=str_num(p,end,amt);str_put(p,end,"!");
-            }
+            if(!amt)bput(bank_cash?"Wallet is full.":"Bank account is empty.");
+            else{bank_cash-=amt;cash+=amt;autosave=1;bput("Withdrew $");bnum(amt);bput("!");}
         }else{
             unsigned want=atm_sel==2&&(unsigned)cash>100u?100u:(unsigned)cash;
             unsigned room=bank_cash<65000u?65000u-bank_cash:0u;
             unsigned amt=want<room?want:room;
-            if(!amt){str_put(p,end,cash?"Bank account is full.":"No cash on hand.");}
-            else{
-                cash-=amt;bank_cash+=amt;autosave=1;
-                p=str_put(p,end,"Deposited $");p=str_num(p,end,amt);str_put(p,end,"!");
-            }
+            if(!amt)bput(cash?"Bank account is full.":"No cash on hand.");
+            else{cash-=amt;bank_cash+=amt;autosave=1;bput("Deposited $");bnum(amt);bput("!");}
         }
     }
     atm_draw();
@@ -593,28 +541,12 @@ static COLD int phone_talk(int npc){
         if(SHOP_PHONES[i]==npc){
             unsigned bonus=dad_sync();
             int lv=level();
-            char *p=item_buf,*end=item_buf+sizeof(item_buf)-1;*p=0;
-            p=str_put(p,end,"Ring! Hi ");
-            p=str_put(p,end,setup_name(0));
-            p=str_put(p,end,"! Dad saved\nyour progress");
-            if(bonus){
-                p=str_put(p,end," and sent\n$");
-                p=str_num(p,end,bonus);
-                p=str_put(p,end,"! ATM $");
-                p=str_num(p,end,bank_cash);
-                p=str_put(p,end,".\n");
-            }else{
-                p=str_put(p,end,"!\nATM balance: $");
-                p=str_num(p,end,bank_cash);
-                p=str_put(p,end,".\n");
-            }
-            if(lv<20&&(unsigned)xp<xp_table[lv]){
-                p=str_put(p,end,"Next LV in ");
-                p=str_num(p,end,xp_table[lv]-(unsigned)xp);
-                str_put(p,end," EXP.");
-            }else{
-                str_put(p,end,"You reached max level!");
-            }
+            binit(item_buf,sizeof(item_buf));
+            bput("Ring! Hi ");bput(setup_name(0));bput("! Dad saved\nyour progress");
+            if(bonus){bput(" and sent\n$");bnum(bonus);bput("! ATM $");bnum(bank_cash);bput(".\n");}
+            else{bput("!\nATM balance: $");bnum(bank_cash);bput(".\n");}
+            if(lv<20&&(unsigned)xp<xp_table[lv]){bput("Next LV in ");bnum(xp_table[lv]-(unsigned)xp);bput(" EXP.");}
+            else bput("You reached max level!");
             last_service=1;
             autosave=1;
             say(item_buf);
@@ -629,8 +561,8 @@ static COLD int atm_talk(int npc){
             unsigned bonus=dad_sync();
             shop_msg[0]=0;
             if(bonus){
-                char *p=shop_msg,*end=shop_msg+sizeof(shop_msg)-1;
-                p=str_put(p,end,"Dad sent $");p=str_num(p,end,bonus);str_put(p,end," to ATM!");
+                binit(shop_msg,sizeof(shop_msg));
+                bput("Dad sent $");bnum(bonus);bput(" to ATM!");
                 autosave=1;
             }
             atm_sel=0;last_service=2;
@@ -647,14 +579,9 @@ static COLD int tracy_talk(int npc){
         goods=5;autosave=1;
         say("Tracy packed your bag with\nfresh snacks! Call if you\nneed Escargo Express!");
     }else{
-        char *p=item_buf,*end=item_buf+sizeof(item_buf)-1;*p=0;
-        p=str_put(p,end,"Tracy: Stocked up, ");
-        p=str_put(p,end,setup_name(0));
-        p=str_put(p,end,"!\nGifts ");
-        p=str_num(p,end,present_count());
-        p=str_put(p,end,"/177  Bank $");
-        p=str_num(p,end,bank_cash);
-        str_put(p,end,"\nStay safe out there!");
+        binit(item_buf,sizeof(item_buf));
+        bput("Tracy: Stocked up, ");bput(setup_name(0));bput("!\nGifts ");
+        bnum(present_count());bput("/177  Bank $");bnum(bank_cash);bput("\nStay safe out there!");
         say(item_buf);
     }
     return 1;
@@ -671,10 +598,10 @@ static COLD int service_talk(int npc){
 static COLD int service_asks(int event){return event>=HOTEL_ASK&&event<=HINT_ASK;}
 static COLD void service_fee_box(int row){
     box(1,row,16,3);
-    char fb[15];char *fp=fb,*fend=fb+14;*fp=0;
-    if(service_price){fp=str_put(fp,fend,"$");fp=str_num(fp,fend,service_price);}
-    else fp=str_put(fp,fend,"Free");
-    fp=str_put(fp,fend," ($");fp=str_num(fp,fend,cash);str_put(fp,fend,")");
+    char fb[15];binit(fb,sizeof(fb));
+    if(service_price){bput("$");bnum(service_price);}
+    else bput("Free");
+    bput(" ($");bnum(cash);bput(")");
     text(2,row+1,fb);
 }
 static COLD int melody_count(void){
@@ -691,13 +618,11 @@ static COLD void service_event(int event){
         cash-=service_price;
         party_full_heal();
         autosave=1;
-        char *p=item_buf,*end=item_buf+sizeof(item_buf)-1;*p=0;
-        p=str_put(p,end,"Good morning, ");p=str_put(p,end,setup_name(0));
-        p=str_put(p,end,"!\nYou look refreshed!");
+        binit(item_buf,sizeof(item_buf));
+        bput("Good morning, ");bput(setup_name(0));bput("!\nYou look refreshed!");
         if(jeff_in_party()&&jeff_rockets<99){
             ++jeff_rockets;
-            p=str_put(p,end,"\n");p=str_put(p,end,setup_name(2));
-            str_put(p,end," tinkered +1 Rk!");
+            bput("\n");bput(setup_name(2));bput(" tinkered +1 Rk!");
         }
         say(item_buf);
         return;
@@ -710,14 +635,9 @@ static COLD void service_event(int event){
         party_full_heal();
         autosave=1;
         last_service=service_price?3:4;
-        char *p=item_buf,*end=item_buf+sizeof(item_buf)-1;*p=0;
-        if(service_price){
-            p=str_put(p,end,"You're patched up, ");p=str_put(p,end,setup_name(0));
-            str_put(p,end,"!\nAll HP & PP restored!");
-        }else{
-            p=str_put(p,end,"A warm light restores\n");p=str_put(p,end,setup_name(0));
-            str_put(p,end,"'s whole party!");
-        }
+        binit(item_buf,sizeof(item_buf));
+        if(service_price){bput("You're patched up, ");bput(setup_name(0));bput("!\nAll HP & PP restored!");}
+        else{bput("A warm light restores\n");bput(setup_name(0));bput("'s whole party!");}
         say(item_buf);
         return;
     }
@@ -727,24 +647,16 @@ static COLD void service_event(int event){
         cash-=service_price;
         autosave=1;
         last_service=5;
-        char *p=item_buf,*end=item_buf+sizeof(item_buf)-1;*p=0;
+        binit(item_buf,sizeof(item_buf));
         if(story){
             const char *gt=story==TWOSON?twoson_goal_text():sharks_goal_text();
-            p=str_put(p,end,"Hint: ");
-            p=str_put(p,end,gt?gt:goals[story]);
-            p=str_put(p,end,"\nStone ");
-            p=str_num(p,end,melody_count());
-            p=str_put(p,end,"/8  Gifts ");
-            p=str_num(p,end,present_count());
-            str_put(p,end,"/177");
+            bput("Hint: ");bput(gt?gt:goals[story]);bput("\nStone ");
+            bnum(melody_count());bput("/8  Gifts ");bnum(present_count());bput("/177");
         }else{
-            p=str_put(p,end,"Hint: Visit shops for gear\nor press R to spar!\nGifts ");
-            p=str_num(p,end,present_count());
-            p=str_put(p,end,"/177  ");
-            if(bank_cash){
-                p=str_put(p,end,"Bank $");
-                str_num(p,end,bank_cash);
-            }else str_put(p,end,"Call Dad!");
+            bput("Hint: Visit shops for gear\nor press R to spar!\nGifts ");
+            bnum(present_count());bput("/177  ");
+            if(bank_cash){bput("Bank $");bnum(bank_cash);}
+            else bput("Call Dad!");
         }
         say(item_buf);
     }
@@ -754,48 +666,34 @@ static const char *const shop_drop_odds[8]={
 };
 static COLD void mom_fav_heal(void){
     party_full_heal();autosave=1;
-    char *p=item_buf,*end=item_buf+sizeof(item_buf)-1;*p=0;
-    p=str_put(p,end,"Mom served ");p=str_put(p,end,setup_name(5));
-    str_put(p,end,"!\nParty HP & PP restored!");
+    binit(item_buf,sizeof(item_buf));
+    bput("Mom served ");bput(setup_name(5));bput("!\nParty HP & PP restored!");
     say(item_buf);
 }
 static COLD void king_talk_say(void){
-    char *p=item_buf,*end=item_buf+sizeof(item_buf)-1;*p=0;
-    p=str_put(p,end,setup_name(4));
-    p=str_put(p,end,": Woof! Woof!\n");
-    p=str_put(p,end,setup_name(4));
-    p=str_put(p,end," wags his tail for ");
-    p=str_put(p,end,setup_name(0));
-    str_put(p,end,"!");
+    binit(item_buf,sizeof(item_buf));
+    bput(setup_name(4));bput(": Woof! Woof!\n");bput(setup_name(4));
+    bput(" wags his tail for ");bput(setup_name(0));bput("!");
     say(item_buf);
 }
-static COLD void fmt_heal_hp(char *p,char *end,int who){
-    p=str_put(p,end,"HP ");
-    p=str_num(p,end,*hero_hp_ptr(who));
-    p=str_put(p,end,"/");
-    p=str_num(p,end,hero_maxhp(who));
-    str_put(p,end,"!");
+static COLD void fmt_heal_hp(int who){
+    bput("HP ");bnum(*hero_hp_ptr(who));bput("/");bnum(hero_maxhp(who));bput("!");
 }
 static COLD void field_heal_action(void){
-    char *p=item_buf,*end=item_buf+sizeof(item_buf)-1;*p=0;
+    binit(item_buf,sizeof(item_buf));
     if(goods){
         int who=heal_first_hurt(24);
         if(who<0){say("Everyone is already healthy.");return;}
         goods--;autosave=1;
-        p=str_put(p,end,setup_name(who));
-        p=str_put(p,end," ate a snack.\n");
-        fmt_heal_hp(p,end,who);
+        bput(setup_name(who));bput(" ate a snack.\n");fmt_heal_hp(who);
         say(item_buf);return;
     }
     if(pp>=4){
         int who=heal_first_hurt(36);
         if(who>=0){
             pp-=4;last_service=6;autosave=1;
-            p=str_put(p,end,setup_name(0));
-            p=str_put(p,end," cast PSI Lifeup!\n");
-            p=str_put(p,end,setup_name(who));
-            p=str_put(p,end," ");
-            fmt_heal_hp(p,end,who);
+            bput(setup_name(0));bput(" cast PSI Lifeup!\n");
+            bput(setup_name(who));bput(" ");fmt_heal_hp(who);
             say(item_buf);return;
         }
     }
@@ -803,8 +701,7 @@ static COLD void field_heal_action(void){
         poo_pp-=5;
         for(int w=0;w<4;w++)if(hero_active(w)){int *q=hero_hp_ptr(w),m=hero_maxhp(w);*q+=36;if(*q>m)*q=m;}
         last_service=6;autosave=1;
-        p=str_put(p,end,setup_name(3));
-        str_put(p,end," cast PSI Lifeup!\nParty healed +36 HP!");
+        bput(setup_name(3));bput(" cast PSI Lifeup!\nParty healed +36 HP!");
         say(item_buf);return;
     }
     say("There are no snacks left.");
@@ -815,9 +712,8 @@ static inline const char *enemy_attack_msg(int id){
 static COLD const char *battle_fmt_spy(int id,const Battle *b,int *is_hint){
     if(id==54){
         *is_hint=1;
-        char *p=battle_msg_buf,*end=battle_msg_buf+sizeof(battle_msg_buf)-1;*p=0;
-        p=str_put(p,end,"Spy: ");p=str_put(p,end,setup_name(1));
-        str_put(p,end,"! Pray for help!");
+        binit(battle_msg_buf,sizeof(battle_msg_buf));
+        bput("Spy: ");bput(setup_name(1));bput("! Pray for help!");
         return battle_msg_buf;
     }
     if((unsigned)id<SHOP_FOE_COUNT&&SHOP_FOE_SPY[id]){
@@ -825,40 +721,29 @@ static COLD const char *battle_fmt_spy(int id,const Battle *b,int *is_hint){
         return SHOP_STRINGS+SHOP_FOE_SPY[id];
     }
     *is_hint=0;
-    char *p=battle_msg_buf,*end=battle_msg_buf+sizeof(battle_msg_buf)-1;*p=0;
-    p=str_put(p,end,"Spy: Off ");p=str_num(p,end,b->offense);
-    p=str_put(p,end," Def ");p=str_num(p,end,b->defense);
-    str_put(p,end,"!");
+    binit(battle_msg_buf,sizeof(battle_msg_buf));
+    bput("Spy: Off ");bnum(b->offense);bput(" Def ");bnum(b->defense);bput("!");
     return battle_msg_buf;
 }
 static COLD const char *battle_fmt_psi(int courage){
-    char *p=battle_msg_buf,*end=battle_msg_buf+sizeof(battle_msg_buf)-1;*p=0;
-    if(courage)p=str_put(p,end,"Courage! ");
-    p=str_put(p,end,"PSI ");
-    p=str_put(p,end,setup_name(6));
-    str_put(p,end,"!");
+    binit(battle_msg_buf,sizeof(battle_msg_buf));
+    if(courage)bput("Courage! ");
+    bput("PSI ");bput(setup_name(6));bput("!");
     return battle_msg_buf;
 }
 static COLD const char *battle_fmt_act(int who,const char *suf){
-    char *p=battle_msg_buf,*end=battle_msg_buf+sizeof(battle_msg_buf)-1;*p=0;
-    p=str_put(p,end,setup_name(who));
-    str_put(p,end,suf);
+    binit(battle_msg_buf,sizeof(battle_msg_buf));
+    bput(setup_name(who));bput(suf);
     return battle_msg_buf;
 }
 static COLD const char *battle_fmt_prompt(int who){
-    char *p=battle_msg_buf,*end=battle_msg_buf+sizeof(battle_msg_buf)-1;*p=0;
-    p=str_put(p,end,"What will ");
-    p=str_put(p,end,setup_name(who));
-    str_put(p,end," do?");
+    binit(battle_msg_buf,sizeof(battle_msg_buf));
+    bput("What will ");bput(setup_name(who));bput(" do?");
     return battle_msg_buf;
 }
 static COLD const char *battle_fmt_lvl(int who,int lv,int mhp){
-    char *p=battle_msg_buf,*end=battle_msg_buf+sizeof(battle_msg_buf)-1;*p=0;
-    p=str_put(p,end,setup_name(who));
-    p=str_put(p,end," LV ");
-    p=str_num(p,end,lv);
-    p=str_put(p,end,"! MaxHP ");
-    str_num(p,end,mhp);
+    binit(battle_msg_buf,sizeof(battle_msg_buf));
+    bput(setup_name(who));bput(" LV ");bnum(lv);bput("! MaxHP ");bnum(mhp);
     return battle_msg_buf;
 }
 static COLD const char *hero_tag(int who,int maxc){
@@ -870,24 +755,21 @@ static COLD const char *hero_tag(int who,int maxc){
     return tag;
 }
 static COLD const char *battle_fmt_pair_fell(int partner){
-    char *p=battle_msg_buf,*end=battle_msg_buf+sizeof(battle_msg_buf)-1;*p=0;
-    p=str_put(p,end,setup_name(0));
-    p=str_put(p,end," and ");
-    p=str_put(p,end,setup_name(partner));
-    str_put(p,end," fell.");
+    binit(battle_msg_buf,sizeof(battle_msg_buf));
+    bput(setup_name(0));bput(" and ");bput(setup_name(partner));bput(" fell.");
     return battle_msg_buf;
 }
 static COLD const char *battle_fmt_extra_lvl(int mask){
-    char *p=battle_msg_buf,*end=battle_msg_buf+sizeof(battle_msg_buf)-1;*p=0;
+    binit(battle_msg_buf,sizeof(battle_msg_buf));
     int first=1;
-    p=str_put(p,end,"+");
+    bput("+");
     for(int w=0;w<4;w++){
         if(!(mask&(1<<w)))continue;
-        if(!first)p=str_put(p,end,",");
-        p=str_put(p,end,setup_name(w));
+        if(!first)bput(",");
+        bput(setup_name(w));
         first=0;
     }
-    str_put(p,end," LV up!");
+    bput(" LV up!");
     return battle_msg_buf;
 }
 static COLD void status_draw(void){

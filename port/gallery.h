@@ -50,12 +50,10 @@ static COLD void gallery_draw(int index,int paper){
         number(col+(n<10?4:3),23,n);
         text(col+6,23,"colors");
     }
-    char meta[28];char *mp=meta,*mend=meta+sizeof(meta)-1;*mp=0;
-    mp=str_put(mp,mend,"#");mp=str_num(mp,mend,index+1);
-    mp=str_put(mp,mend,"/");mp=str_num(mp,mend,GALLERY_SIZE);
-    mp=str_put(mp,mend,"  +");mp=str_num(mp,mend,g->mixed>g->source?g->mixed-g->source:0);
-    str_put(mp,mend," new shades");
-    int mlen=0;while(meta[mlen])mlen++;
+    char meta[28];binit(meta,sizeof(meta));
+    bput("#");bnum(index+1);bput("/");bnum(GALLERY_SIZE);
+    bput("  +");bnum(g->mixed>g->source?g->mixed-g->source:0);bput(" new shades");
+    int mlen=(int)(bp-meta);
     gallery_label((32-mlen)/2,24,0,meta);
     gallery_label(1,26,1,"< > Browse");
     number(15,26,g->zoom);text(16,26,"x");
