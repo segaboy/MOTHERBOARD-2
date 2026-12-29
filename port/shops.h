@@ -450,7 +450,16 @@ static COLD void shop_draw(void){
         str_put(sp,send," snacks (+$10)");
         text(3,23,sinfo);
     }
-    text(3,25,shop_msg[0]?shop_msg:"F Buy   R Flv   Spc Leave");
+    if(shop_msg[0]){
+        text(3,25,shop_msg);
+    }else if(hover_it&&(unsigned)cash<hover_it->cost){
+        char sh[30];char *qp=str_put(sh,sh+29,"Need $");
+        qp=str_num(qp,sh+29,hover_it->cost-(unsigned)cash);
+        str_put(qp,sh+29,"  R Flv  Spc Exit");
+        text(3,25,sh);
+    }else{
+        text(3,25,"F Buy   R Flv   Spc Leave");
+    }
 }
 static COLD void shop_control(unsigned pressed){
     int count=shop_stock_count();
@@ -726,6 +735,13 @@ static COLD void service_event(int event){
         }
         say(item_buf);
     }
+}
+static COLD void mom_fav_heal(void){
+    party_full_heal();autosave=1;
+    char *p=item_buf,*end=item_buf+sizeof(item_buf)-1;*p=0;
+    p=str_put(p,end,"Mom served ");p=str_put(p,end,setup_name(5));
+    str_put(p,end,"!\nParty HP & PP restored!");
+    say(item_buf);
 }
 static COLD void fmt_heal_hp(char *p,char *end,int who){
     p=str_put(p,end,"HP ");

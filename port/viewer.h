@@ -21,12 +21,23 @@ static COLD void viewer_title(void){
     text(4,4,motion_label());
     if(help){
         box(2,19,28,8);
-        text(4,20,"Up  Compare sprite color");
-        text(4,21,"Left / Right   Scene");
-        text(4,22,"Down   Jump +8 scenes");
-        text(4,23,"F   Toggle enemies");
-        text(4,24,"R Motion    Spc Flavor");
-        text(4,25,"E   Hide controls");
+        char ds[26];char *dp=ds,*dend=ds+sizeof(ds)-1;*dp=0;
+        dp=str_put(dp,dend,"EXP ");dp=str_num(dp,dend,b->exp);
+        dp=str_put(dp,dend," $");dp=str_num(dp,dend,b->money);
+        dp=str_put(dp,dend," LV ");dp=str_num(dp,dend,b->level);
+        dp=str_put(dp,dend," S");str_num(dp,dend,b->speed);
+        text(4,20,ds);
+        int dummy=0;
+        const char *sh=SHOP_FOE_SPY[foe]?battle_fmt_spy(foe,b,&dummy):0;
+        if(sh&&sh[0]=='S'&&sh[1]=='p'&&sh[2]=='y'&&sh[3]==':'&&sh[4]==' ')sh+=5;
+        char ln[26];*ln=0;
+        if(sh){str_put(ln,ln+25,sh);text(4,21,ln);}
+        else if(b->item){char *ip=str_put(ln,ln+25,"Drop: ");str_put(ip,ln+25,battle_item(b));text(4,21,ln);}
+        else text(4,21,"No item drop");
+        if(sh&&b->item){char *ip=str_put(ln,ln+25,"Drop: ");str_put(ip,ln+25,battle_item(b));text(4,22,ln);}
+        text(4,23,"L/R Scene Dn +8 Up Color");
+        text(4,24,"F Foe  R Motion  Spc Flv");
+        text(4,25,"E Hide controls");
     }
 }
 static COLD void viewer_tick(unsigned edge){

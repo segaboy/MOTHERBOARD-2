@@ -314,13 +314,7 @@ static COLD void field_talk(const CastNPC *nearest,int dx,int dy){
     if(story&&road_talk(n->npc))return;
     if(service_talk(n->npc))return;
     if(story){story_line(n->npc);return;}
-    if(n->npc==14){
-        party_full_heal();autosave=1;
-        char *p=item_buf,*end=item_buf+sizeof(item_buf)-1;*p=0;
-        p=str_put(p,end,"Mom served ");p=str_put(p,end,setup_name(5));
-        str_put(p,end,"!\nParty HP & PP restored!");
-        say(item_buf);return;
-    }
+    if(n->npc==14){mom_fav_heal();return;}
     if(n->npc==18){
         char *p=item_buf,*end=item_buf+sizeof(item_buf)-1;*p=0;
         p=str_put(p,end,setup_name(4));

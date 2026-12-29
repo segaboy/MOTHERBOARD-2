@@ -90,6 +90,28 @@ def _smash_win_ov():
     return _named(seed_save(1648, 1392, 4, hp=250, pp=10, xp=0, victories=3, eq_w=18, flavor_ov=3)).hex()
 
 
+def _party_triage_shop_ov():
+    b = _named(seed_save(7560, 468, 0, hp=60, xp=240, cash=50, goods=2, location=9, flavor_ov=2))
+    b[0xE8] = 0x40; b[0xE9] = 10  # Paula ("Star") injured 10/25 while Hero is full 60/60
+    return b.hex()
+
+
+def _hotel_jeff_pet_ov():
+    b = _named(seed_save(8024, 1492, 0, hp=14, pp=2, xp=240, cash=200, goods=7, victories=12, flavor_ov=4))
+    b[0xEF] = 0x01; b[0x20] = 20; b[0x21] = 5  # Bolt with 5 rockets -> hotel tinkers to 6!
+    b[240 + 28:240 + 32] = b'Spot'
+    b[240 + 35:240 + 40] = b'Ramen'
+    return b.hex()
+
+
+def _hero_atm_ov():
+    return _named(seed_save(7784, 1486, 0, cash=80, victories=5, location=10, bank_cash=250, bank_wins=5, flavor_ov=5)).hex()
+
+
+def _junk_shop_need_ov():
+    return _named(seed_save(1480, 6968, 0, cash=120, goods=3, flavor_ov=3)).hex()
+
+
 def _tactics_ov():
     b = _named(seed_save(1648, 1392, 4, hp=180, pp=10, xp=24000, flavor_ov=2))
     b[0xE8] = 0x40; b[0xE9] = 120; b[0xEA] = 45
@@ -257,6 +279,64 @@ SHOTS = [
             (1700, OK), (2400, OK), (3100, OK), (3800, OK),
             (4500, OK), (5200, OK), (5900, OK), (6600, OK),
             (7300, OK),                               # Turn 9 deterministic SMAAAASH!! YOU WON!
+        ],
+    ),
+    (
+        'party_shop_triage_and_junk',
+        6200,
+        _party_triage_shop_ov(),
+        0,
+        [
+            (600, OK),                                # Open Burger Shop -> dynamic "Star" header + "HP  10"!
+            (1500, DOWN), (2000, DOWN), (2500, DOWN), # Highlight Hamburger ($14, Heals 48 HP)
+            (3700, OK),                               # Buy -> heals Star 10->25, header flips to "Shop" + "HP  60"!
+            (5100, BACK),
+        ],
+    ),
+    (
+        'hotel_jeff_workshop_and_pet_status',
+        7200,
+        _hotel_jeff_pet_ov(),
+        0,
+        [
+            (600, OK), (1400, OK),                    # Stay at Hotel Onett -> "Good morning, Hero! Bolt tinkered +1 Rk!"
+            (3600, OK),                               # Dismiss morning dialogue
+            (4300, MENU), (4800, UP), (5300, OK),     # Party Status: ALL 7/7 custom names (Hero, Bolt, Pet Spot, Fav Ramen, PSI Gaming)!
+        ],
+    ),
+    (
+        'hero_atm_previews_and_junk_need',
+        6400,
+        _hero_atm_ov(),
+        0,
+        [
+            (600, OK),                                # Open "Hero ATM" -> live "Take $100 from bank."
+            (1800, DOWN),                             # Highlight Withdraw All -> "Take all $250 from bank."
+            (3000, DOWN),                             # Highlight Deposit $100 -> "Save $80 into bank."
+            (4200, OK),                               # Deposit $80 -> "Deposited $80!"
+            (5400, BACK),
+        ],
+    ),
+    (
+        'junk_shop_broken_and_need_hint',
+        6000,
+        _junk_shop_need_ov(),
+        0,
+        [
+            (600, OK),                                # Open Burglin Park Junk Shop ($120 cash, Need $380 on Defense spray!)
+            (1800, DOWN), (2300, DOWN), (2800, DOWN), (3300, DOWN),  # Broken spray can -> Fix->Defense spray +1Rk & Need $69!
+            (4500, DOWN),                             # Broken iron -> Fix->Slime generator +2Rk & Need $29!
+        ],
+    ),
+    (
+        'gallery_backdrop_and_viewer_dossier',
+        5600,
+        _named(seed_save(1648, 1392, 4, flavor_ov=2)).hex(),
+        4,
+        [
+            (700, MENU),                              # Open Battle Viewer E live Enemy Dossier (EXP, $, LV, Spd, Boss Tip!)
+            (2400, RIGHT),                            # Next encounter dossier update
+            (3800, BACK),                             # Cycle battle window flavor live!
         ],
     ),
 ]
