@@ -74,7 +74,7 @@ def main():
                     'devices': {'$type': 'object'},
                     'ticks_completed': {'$type': 'int', '$exists': True, '$between': [1, 50000000], '$approx': [25000000, 25000000]},
                     'warp': {'$all': [{'$has_keys': ['jumps', 'cycles']}, {'jumps': {'$type': 'number', '$gte': 1}, 'cycles': {'$gt': 0}}]},
-                    'inspections': {'$type': 'array', '$len': 2, '$every': {'bytes': {'$type': 'string', '$min_len': 2, '$max_len': 8}}, '$count': [{'bytes': {'$hex_ascii': [0, 2, 'PD']}}, 1], '$all': [{'$some': {'bytes': {'$contains': story_hex, '$hex_eq': story_hex.upper(), '$hex_u8': [0, int(story_hex, 16)], '$hex_mask': [0, 255, int(story_hex, 16)]}}}, {'$some': {'bytes': {'$hex_u16_be': [0, 0x5044], '$hex_u16_le': [0, 0x4450], '$hex_bits_set': [0, 0x50], '$hex_bits_clear': [0, 0xAF], '$hex_u32_be': [0, {'$gte': 0x50440000, '$lt': 0x50450000}], '$hex_ascii': [0, 2, 'PD']}}}]},
+                    'inspections': {'$type': 'array', '$len': 2, '$every': {'bytes': {'$type': 'string', '$min_len': 2, '$max_len': 8}}, '$count': [{'bytes': {'$hex_ascii': [0, 2, 'PD']}}, 1], '$all': [{'$some': {'bytes': {'$contains': story_hex, '$hex_eq': story_hex.upper(), '$hex_u8': [0, int(story_hex, 16)], '$hex_mask': [0, 255, int(story_hex, 16)]}}}, {'$some': {'bytes': {'$hex_u16_be': [0, 0x5044], '$hex_i16_be': [0, 0x5044], '$hex_u16_le': [0, 0x4450], '$hex_bits_set': [0, 0x50], '$hex_bits_clear': [0, 0xAF], '$hex_u32_be': [0, {'$gte': 0x50440000, '$lt': 0x50450000}], '$hex_ascii': [0, 2, 'PD']}}}]},
                 },
             })
 
@@ -87,7 +87,8 @@ def main():
         summary_md = out / 'chapters-summary.md'
         timings_csv = out / 'chapters-timings.csv'
         rep = bh.verify_cases(cases, jobs=4, repeat=2, max_elapsed_ms=30000, max_total_case_ms=45000, case_max_ms=10000, slowest=3,
-                              report=full_report, junit=junit_xml, summary_md=summary_md, csv=timings_csv, timeout=90)
+                              report=full_report, junit=junit_xml, junit_suite_name='motherboard-2-chapters',
+                              summary_md=summary_md, csv=timings_csv, timeout=90)
         assert rep['status'] == 'passed' and rep['passed'] == len(CHAPTERS) and rep['failed'] == 0, rep
         assert rep.get('case_max_ms') == 10000, rep
         assert rep.get('budget', {}).get('passed') is True and rep['budget']['max_elapsed_ms'] == 30000 and rep['budget']['max_total_case_ms'] == 45000, rep
@@ -99,9 +100,9 @@ def main():
         assert full_report.is_file() and junit_xml.is_file() and summary_md.is_file() and timings_csv.is_file()
         assert len(timings_csv.read_text(encoding='utf-8').strip().splitlines()) == 1 + len(CHAPTERS)
         md_txt = summary_md.read_text(encoding='utf-8')
-        assert '# BootHush Verification Summary' in md_txt and '| `chapter` | 10 |' in md_txt, md_txt
+        assert '# BootHush Verification Summary' in md_txt and '| `chapter` | 10 |' in md_txt and 'p95 `' in md_txt, md_txt
         tree = ET.fromstring(junit_xml.read_text(encoding='utf-8'))
-        assert (tree.tag, tree.attrib['tests'], tree.attrib['failures']) == ('testsuite', str(len(CHAPTERS)), '0')
+        assert (tree.tag, tree.attrib['name'], tree.attrib['tests'], tree.attrib['failures']) == ('testsuite', 'motherboard-2-chapters', str(len(CHAPTERS)), '0')
         assert tree.find('testcase').attrib.get('classname') == 'chapter'
         print(f"PASS 1/4 - Parallel verify_cases ({rep['passed']}/{len(CHAPTERS)} chapters x2 determinism + JUnit XML) "
               f"in {rep['elapsed_ms']:.1f} ms.", flush=True)
@@ -160,18 +161,18 @@ def main():
             coalesce_polls=True, warp_idle=True, idle_labels=labels,
             overlays=[(RAM, 49, b'\x02')],  # original lighting for source parity
             video_fps=60, capture_seconds=60,
-            compare_snes=trace, snes_audio=True,
+            compare_snes=trace, snes_audio=True, snes_audio_first=0, snes_audio_count=3552,
             snes_scenes=scenes_json,
             snes_diff_dir=diff_dir, snes_top_diffs=3, snes_diff_scale=6, snes_csv=snes_csv, snes_audio_csv=snes_audio_csv,
             snes_report=snes_rep, snes_summary_md=snes_md,
             min_psnr=25.0, max_mae=6.0, max_p50_mae=5.5, max_p95_mae=10.5, min_worst_psnr=24.0, max_worst_mae=13.0,
             min_exact_frac=0.40, min_q3_frac=0.95, max_channel_bias=2.0, max_luma_diff=2.0, min_luma_corr=0.97, max_video_lag=2,
-            min_audio_corr=0.995, min_rms_ratio=0.50, max_rms_ratio=0.90, max_audio_p95_rms_diff=2500.0,
+            min_audio_corr=0.995, min_rms_ratio=0.50, max_rms_ratio=0.90, min_active_rms_ratio=0.50, max_active_rms_ratio=0.90, max_audio_p95_rms_diff=2500.0,
             max_audio_lag=0, max_audio_clip=0, max_audio_silent_frames=2000, max_diff_frames=3552, min_exact_frames=0, max_black_frame_delta=20, max_channel_err=100,
         )
         assert res['status'] == 'guest_time_limit'
         snes_md_txt = snes_md.read_text(encoding='utf-8')
-        assert snes_md.is_file() and '# BootHush SNES Parity Report' in snes_md_txt and 'Luma Corr' in snes_md_txt and 'p95_diff' in snes_md_txt, snes_md_txt
+        assert snes_md.is_file() and '# BootHush SNES Parity Report' in snes_md_txt and 'Luma Corr' in snes_md_txt and 'p95_diff' in snes_md_txt and 'active_median' in snes_md_txt, snes_md_txt
         sdoc = json.loads(snes_rep.read_bytes())
         assert sdoc.get('diff_scale') == 6, sdoc.get('diff_scale')
         assert sdoc.get('thresholds', {}).get('passed') is True, sdoc.get('thresholds')

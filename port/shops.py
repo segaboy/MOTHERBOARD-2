@@ -190,10 +190,10 @@ def _extract_items(rom):
             kind = 8
             power = 50
             param = 1
-        elif i in (133, 144, 145, 146, 147, 148, 149, 150, 151, 160, 195, 199, 200):
+        elif i in (133, 144, 145, 146, 147, 148, 149, 150, 151, 153, 156, 160, 195, 199, 200):
             kind = 5
             power = 0
-            param = 4 if i == 146 else (3 if i in (133, 160, 195) else (2 if i in (145, 148, 151, 200) else 1))
+            param = 4 if i == 146 else (3 if i in (133, 160, 195) else (2 if i in (145, 148, 151, 156, 200) else 1))
         elif i in (97, 109, 129, 130):
             kind = 6
             power = 255 if i == 130 else (180 if i == 129 else 240)
@@ -202,10 +202,10 @@ def _extract_items(rom):
             kind = 4
             power = 50
             param = 2
-        elif i in (135, 159, 161):
+        elif i in (135, 154, 159, 161):
             kind = 6
-            power = 72 if i == 161 else 96
-            param = 2
+            power = 36 if i == 154 else (72 if i == 161 else 96)
+            param = 1 if i == 154 else 2
         elif t in (0x20, 0x24, 0x28, 0x2C):
             # In EB item table, strength==1 or 2 with ep/extra>0 denotes PP / Brain food recovery.
             if (strength in (1, 2) and (ep >= 10 or extra >= 20)) or i in (98, 99, 100, 110, 207, 246, 247):

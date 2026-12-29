@@ -285,6 +285,10 @@ static COLD int apply_item(unsigned id,int from_shop,char *msg,int cap){
     }else if(id==224||id==225){
         skip_timer=id==225?600:300;
         str_put(p,end,"Skip dash! 2x speed!");
+    }else if(id==250){
+        unsigned next=(unsigned)cash+2000u;
+        cash=next>65000u?65000:next;
+        str_put(p,end,"Rare ore! Sold for $2000!");
     }else{
         p=str_put(p,end,"Packed in bag (+");
         p=str_num(p,end,add);
@@ -369,6 +373,7 @@ static COLD void shop_draw(void){
     text(23,2,"Snk");number(27,2,goods);
     text(3,3,"Off+");number(7,3,hero_off(stat_who));
     if(hover_id==2||hover_id==3){text(12,3,"Ted ");number(16,3,teddy_hp);}
+    else if(hover_id==224||hover_id==225){text(12,3,"Skp ");number(16,3,(skip_timer+29)/30);}
     else if(hover_it&&jeff_in_party()&&(hover_it->kind==ITEM_ROCKET||hover_it->kind==ITEM_BROKEN)){text(12,3,"Rk  ");number(16,3,jeff_rockets);}
     else{text(12,3,"Def+");number(16,3,hero_def(stat_who));}
     text(21,3,"Spc Exit");
@@ -539,7 +544,9 @@ static COLD int phone_talk(int npc){
             unsigned bonus=dad_sync();
             int lv=level();
             char *p=item_buf,*end=item_buf+sizeof(item_buf)-1;*p=0;
-            p=str_put(p,end,"Ring! It's Dad! I saved\nyour progress");
+            p=str_put(p,end,"Ring! Hi ");
+            p=str_put(p,end,setup_name(0));
+            p=str_put(p,end,"! Dad saved\nyour progress");
             if(bonus){
                 p=str_put(p,end," and sent\n$");
                 p=str_num(p,end,bonus);
