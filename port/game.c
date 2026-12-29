@@ -470,7 +470,15 @@ static COLD void draw_menu(void){
                 str_put(dbuf,dbuf+14,battle_item(sb));
                 text(15,21,dbuf);
                 static const char *const odds[8]={"1/128","1/64","1/32","1/16","1/8","1/4","1/2","100%"};
-                text(4,22,"Drop");text(9,22,odds[sb->drop_rate&7]);
+                if(SHOP_FOE_SPY[foe]){
+                    const char *sh=SHOP_STRINGS+SHOP_FOE_SPY[foe];
+                    if(sh[0]=='S'&&sh[1]=='p'&&sh[2]=='y'&&sh[3]==':'&&sh[4]==' ')sh+=5;
+                    char sbuf[26];char *p=str_put(sbuf,sbuf+25,odds[sb->drop_rate&7]);
+                    p=str_put(p,sbuf+25," ");str_put(p,sbuf+25,sh);
+                    text(4,22,sbuf);
+                }else{
+                    text(4,22,"Drop");text(9,22,odds[sb->drop_rate&7]);
+                }
             }else if(SHOP_FOE_SPY[foe]){
                 const char *sh=SHOP_STRINGS+SHOP_FOE_SPY[foe];
                 if(sh[0]=='S'&&sh[1]=='p'&&sh[2]=='y'&&sh[3]==':'&&sh[4]==' ')sh+=5;
@@ -656,28 +664,24 @@ static void meter_update(void){
 static COLD void battle_win(const Battle *b){
     /* Landing the winning hit stops pending damage at the visible
        counter. A completed heal always carries into the field. */
-    if(hp<meter_value_at(0))hp=meter_value_at(0);
-    int before=level(),pbefore=paula_level(),jbefore=jeff_level(),obefore=poo_level(),plvl=0,jlvl=0,olvl=0;
-    victories++;xp+=b->exp;if(xp>65000)xp=65000;cash+=b->money;
-    if(level()>before){hp=maxhp();pp=10;}
-    if(!hp)hp=1; /* Jeff may win alone during Paula's abduction. */
-    if(paula_in_party()){
-        if(paula_hp<meter_value_at(1))paula_hp=meter_value_at(1);
-        paula_xp+=b->exp;if(paula_xp>65000)paula_xp=65000;
-        if(paula_level()>pbefore){paula_hp=paula_maxhp();paula_pp=paula_maxpp();plvl=1;}
-        if(!paula_hp)paula_hp=1;
-    }
-    if(jeff_in_party()){
-        if(jeff_hp<meter_value_at(2))jeff_hp=meter_value_at(2);
-        jeff_xp+=b->exp;if(jeff_xp>65000)jeff_xp=65000;
-        if(jeff_level()>jbefore){jeff_hp=jeff_maxhp();jeff_rockets=jeff_max_rockets();jlvl=1;}
-        if(!jeff_hp)jeff_hp=1;
-    }
-    if(poo_in_party()){
-        if(poo_hp<meter_value_at(3))poo_hp=meter_value_at(3);
-        poo_xp+=b->exp;if(poo_xp>65000)poo_xp=65000;
-        if(poo_level()>obefore){poo_hp=poo_maxhp();poo_pp=poo_maxpp();olvl=1;}
-        if(!poo_hp)poo_hp=1;
+    victories++;cash+=b->money;
+    int lmask=0,first_w=-1;
+    for(int w=0;w<4;w++){
+        if(!hero_active(w))continue;
+        int *hp_p=hero_hp_ptr(w),*xp_p=hero_xp_ptr(w);
+        if(*hp_p<meter_value_at(w))*hp_p=meter_value_at(w);
+        int before=hero_level(w);
+        *xp_p+=b->exp;if(*xp_p>65000)*xp_p=65000;
+        if(hero_level(w)>before){
+            *hp_p=hero_maxhp(w);
+            if(w==0)pp=10;
+            else if(w==1)paula_pp=paula_maxpp();
+            else if(w==2)jeff_rockets=jeff_max_rockets();
+            else poo_pp=poo_maxpp();
+            lmask|=1<<w;
+            if(first_w<0)first_w=w;
+        }
+        if(!*hp_p)*hp_p=1; /* Jeff may win alone during Paula's abduction. */
     }
     int drop=b->item&&((random8()&127)<(1u<<b->drop_rate));
     int eq_drop=0;
@@ -696,13 +700,9 @@ static COLD void battle_win(const Battle *b){
     mode=RESULT;autosave=1;erase_battle_ui();box(1,1,30,9);text(3,2,"YOU WON!");
     text(3,4,"EXP");number(7,4,b->exp);text(14,4,"Cash $");number(20,4,b->money);
     if(drop){text(3,6,eq_drop?"Equip":"Found");text(9,6,battle_item(b));}
-    int lmask=(level()>before)|(plvl<<1)|(jlvl<<2)|(olvl<<3);
     if(lmask){
-        int w=level()>before?0:plvl?1:jlvl?2:3;
-        int nlv=w==0?level():w==1?paula_level():w==2?jeff_level():poo_level();
-        int mhp=w==0?maxhp():w==1?paula_maxhp():w==2?jeff_maxhp():poo_maxhp();
-        text(3,8,battle_fmt_lvl(w,nlv,mhp));
-        int extra=lmask&~(1<<w);
+        text(3,8,battle_fmt_lvl(first_w,hero_level(first_w),hero_maxhp(first_w)));
+        int extra=lmask&~(1<<first_w);
         if(extra)text(3,7,battle_fmt_extra_lvl(extra));
     }
 }
@@ -928,7 +928,7 @@ static COLD void turn(void){
     if(o_up&&((!n_up&&!p_up&&!j_up)||(random8()&3)==3))who=3;
     else if(j_up&&((!n_up&&!p_up)||(random8()%3)==2))who=2;
     else if(p_up&&(!n_up||(random8()&1)))who=1;
-    int lv=who==3?poo_level():who==2?jeff_level():who==1?paula_level():level();
+    int lv=hero_level(who);
     int loss=hit(b->offense,3+lv+hero_def(who),b->speed,5+lv,0);
     if(boss==1)loss>>=2;
     if(foe==6)loss=(loss+4)/5+ants;

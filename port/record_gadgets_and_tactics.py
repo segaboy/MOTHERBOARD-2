@@ -18,7 +18,7 @@ import sys
 
 from record import SHARE_LIMIT, render_movie, verify_capture, verify_movie
 from test_shops_and_flavors import (
-    BACK, DOWN, DUEL, MENU, OK, RIGHT, UP, seed_save,
+    BACK, DOWN, DUEL, LEFT, MENU, OK, RIGHT, UP, seed_save,
 )
 from verify import controls, run
 
@@ -65,6 +65,10 @@ def _teddy_ov():
     b = _named(seed_save(1648, 1392, 4, hp=135, goods=2, xp=20000, flavor_ov=2))
     b[0x39] = 200  # Super plush bear bodyguard (200 HP)
     return b.hex()
+
+
+def _skip_bakery_ov():
+    return _named(seed_save(7272, 1376, 0, hp=138, cash=200, goods=1, xp=20000, flavor_ov=1)).hex()
 
 
 def _tactics_ov():
@@ -164,11 +168,27 @@ SHOTS = [
         0,
         [
             (600, MENU), (900, DOWN), (1200, OK),     # Open 55-enemy Bestiary
-            (1700, DUEL),                             # R Boss jump -> #22/55 Mondo Mole *
-            (2700, DUEL),                             # R Boss jump -> #29/55 Master Belch *
+            (1700, DUEL),                             # R Boss jump -> #22/55 Mondo Mole * ("Weak to PSI Freeze!")
+            (2700, DUEL),                             # R Boss jump -> #29/55 Master Belch * ("Feed him Fly Honey!")
             (3700, BACK), (4100, UP), (4500, OK),     # Open 25-dest Teleport
             (5100, DUEL),                             # R Town jump -> #14/25 Twoson!
             (6100, BACK), (6500, UP), (6900, OK),     # Open Party Status -> Ted 200 live readout!
+        ],
+    ),
+    (
+        'skip_dash_and_flavor_toast',
+        8600,
+        _skip_bakery_ov(),
+        0,
+        [
+            (600, OK),                                # Open Onett Bakery shop
+            (1300, DUEL),                             # R live window flavor -> Mint + "Flavor: Mint!" toast!
+            (2100, DOWN), (2600, DOWN),               # Highlight Skip sandwich ($38, Speed 2x! 10s)
+            (3400, OK),                               # Buy Skip sandwich -> "Skip dash! 2x speed!"
+            (4300, BACK),                             # Exit Bakery shop
+            (4800, LEFT, 600),                        # Auto 2x Skip dash across Bakery aisle!
+            (5800, MENU),                             # Field Menu showing live Skp countdown!
+            (6700, UP), (7100, OK),                   # Party Status showing live Skp countdown!
         ],
     ),
 ]

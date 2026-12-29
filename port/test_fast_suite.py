@@ -86,11 +86,12 @@ def main():
         junit_xml = out / 'chapters-junit.xml'
         summary_md = out / 'chapters-summary.md'
         timings_csv = out / 'chapters-timings.csv'
-        rep = bh.verify_cases(cases, jobs=4, repeat=2, max_elapsed_ms=30000, case_max_ms=10000, slowest=3,
+        rep = bh.verify_cases(cases, jobs=4, repeat=2, max_elapsed_ms=30000, max_total_case_ms=45000, case_max_ms=10000, slowest=3,
                               report=full_report, junit=junit_xml, summary_md=summary_md, csv=timings_csv, timeout=90)
         assert rep['status'] == 'passed' and rep['passed'] == len(CHAPTERS) and rep['failed'] == 0, rep
         assert rep.get('case_max_ms') == 10000, rep
-        assert rep.get('budget', {}).get('passed') is True and rep['budget']['max_elapsed_ms'] == 30000, rep
+        assert rep.get('budget', {}).get('passed') is True and rep['budget']['max_elapsed_ms'] == 30000 and rep['budget']['max_total_case_ms'] == 45000, rep
+        assert rep['summary'].get('mean_ms', 0) > 0 and rep['summary'].get('p95_ms', 0) >= rep['summary']['mean_ms'] * 0.5, rep['summary']
         assert len(rep['summary'].get('slowest_cases', [])) == 3, rep['summary']
         by_tag = rep['summary'].get('by_tag', {})
         assert by_tag.get('chapter', {}).get('passed') == len(CHAPTERS) and by_tag.get('early', {}).get('passed') == 5, by_tag
@@ -117,8 +118,8 @@ def main():
         sh1 = bh.verify_cases(cases, shard='1/2', jobs=2, timeout=45)
         sh2 = bh.verify_cases(cases, shard='2/2', jobs=2, timeout=45)
         assert sh1['passed'] == 5 and sh2['passed'] == 5 and sh1['shard'] == [1, 2] and sh2['shard'] == [2, 2], (sh1, sh2)
-        shuf = bh.verify_cases(cases, shuffle=42, retries=2, jobs=4, timeout=45)
-        assert shuf['status'] == 'passed' and shuf['passed'] == len(CHAPTERS) and shuf['shuffle_seed'] == 42 and shuf.get('retries') == 2 and shuf['summary'].get('flaky_cases') == 0, shuf
+        shuf = bh.verify_cases(cases, shuffle=42, retries=2, fail_on_flaky=True, jobs=4, timeout=45)
+        assert shuf['status'] == 'passed' and shuf['passed'] == len(CHAPTERS) and shuf['shuffle_seed'] == 42 and shuf.get('retries') == 2 and shuf.get('fail_on_flaky') is True and shuf['summary'].get('flaky_cases') == 0, shuf
         brep = bh.verify_cases(cases, jobs=4, baseline=full_report, max_slowdown=10.0, timeout=90)
         assert brep['status'] == 'passed' and brep['passed'] == len(CHAPTERS), brep
         bdiff = brep['baseline']
@@ -157,7 +158,7 @@ def main():
             video_fps=60, capture_seconds=60,
             compare_snes=trace, snes_audio=True,
             snes_scenes=scenes_json,
-            snes_diff_dir=diff_dir, snes_top_diffs=3, snes_csv=snes_csv, snes_audio_csv=snes_audio_csv,
+            snes_diff_dir=diff_dir, snes_top_diffs=3, snes_diff_scale=6, snes_csv=snes_csv, snes_audio_csv=snes_audio_csv,
             snes_report=snes_rep, snes_summary_md=snes_md,
             min_psnr=25.0, max_mae=6.0, max_p50_mae=5.5, max_p95_mae=10.5, min_worst_psnr=24.0, max_worst_mae=13.0,
             min_exact_frac=0.40, min_q3_frac=0.95, max_channel_bias=2.0, max_luma_diff=2.0, min_luma_corr=0.97, max_video_lag=2,
@@ -168,11 +169,14 @@ def main():
         snes_md_txt = snes_md.read_text(encoding='utf-8')
         assert snes_md.is_file() and '# BootHush SNES Parity Report' in snes_md_txt and 'Luma Corr' in snes_md_txt and 'p95_diff' in snes_md_txt, snes_md_txt
         sdoc = json.loads(snes_rep.read_bytes())
+        assert sdoc.get('diff_scale') == 6, sdoc.get('diff_scale')
         assert sdoc.get('thresholds', {}).get('passed') is True, sdoc.get('thresholds')
         full_seg = sdoc['segments']['full']
         au = sdoc['audio']
         corr = au['envelope_correlation']
         assert full_seg['frames_compared'] == 3552 and full_seg['psnr_db'] >= 28.0 and corr >= 0.995, (full_seg, au)
+        assert full_seg.get('exact_frames') == full_seg['frames_compared'] - full_seg['diff_frames'], full_seg
+        assert 0 <= full_seg.get('max_channel_err_port_frame', -1) < 3552, full_seg
         assert full_seg.get('luma_correlation', 0) >= 0.99 and full_seg.get('best_luma_lag_frames') == 0, full_seg
         assert 'port_mean_luma' in full_seg and 'snes_mean_luma' in full_seg and abs(full_seg.get('mean_luma_diff', 99)) <= 1.5, full_seg
         assert full_seg['diff_frames'] > 0 and len(full_seg.get('worst_diff_bbox', [])) == 4, full_seg

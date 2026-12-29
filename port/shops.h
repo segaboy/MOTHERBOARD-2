@@ -91,6 +91,12 @@ static COLD int hero_active(int who){
 static COLD int *hero_hp_ptr(int w){
     return w==0?&hp:w==1?&paula_hp:w==2?&jeff_hp:&poo_hp;
 }
+static COLD int *hero_xp_ptr(int w){
+    return w==0?&xp:w==1?&paula_xp:w==2?&jeff_xp:&poo_xp;
+}
+static COLD int hero_level(int w){
+    return xp_level((unsigned)*hero_xp_ptr(w));
+}
 static COLD int hero_maxhp(int who){
     return who==0?maxhp():who==1?paula_maxhp():who==2?jeff_maxhp():poo_maxhp();
 }
@@ -100,6 +106,13 @@ static COLD void cycle_flavor(int delta){
     if(INFO(49))B(0x5f0123)=ui_flavor;
     else B(0x5f0038)=ui_flavor+1;
     autosave=1;
+}
+static COLD void flavor_toast(void){
+    cycle_flavor(1);
+    char *p=shop_msg,*end=shop_msg+sizeof(shop_msg)-1;
+    p=str_put(p,end,"Flavor: ");
+    p=str_put(p,end,shop_flavor_names[(unsigned)ui_flavor<5?ui_flavor:0]);
+    str_put(p,end,"!");
 }
 static COLD int heal_first_hurt(int amt){
     int best=-1,best_def=0;
@@ -235,10 +248,7 @@ static COLD int apply_item(unsigned id,int from_shop,char *msg,int cap){
     }
     if(it->kind==ITEM_CAPSULE){
         unsigned gain=it->power?it->power:50;
-        xp+=gain;if(xp>65000)xp=65000;
-        if(paula_in_party()){paula_xp+=gain;if(paula_xp>65000)paula_xp=65000;}
-        if(jeff_in_party()){jeff_xp+=gain;if(jeff_xp>65000)jeff_xp=65000;}
-        if(poo_in_party()){poo_xp+=gain;if(poo_xp>65000)poo_xp=65000;}
+        for(int w=0;w<4;w++)if(hero_active(w)){int *q=hero_xp_ptr(w);*q+=gain;if(*q>65000)*q=65000;}
         party_full_heal();
         if(goods<99)++goods;
         p=str_put(p,end,"Power surged! +");
@@ -424,7 +434,7 @@ static COLD void shop_control(unsigned pressed){
     int count=shop_stock_count();
     int total=count+(shop_cur_sell&&goods>0?1:0);
     if(pressed&(BACK|MENU_KEY)){sub=0;clear();mode=WALK;return;}
-    if(pressed&DUEL){cycle_flavor(1);shop_draw();return;}
+    if(pressed&DUEL){flavor_toast();shop_draw();return;}
     if(pressed&(UP|LEFT)){if(total)shop_sel=(shop_sel+total-1)%total;shop_msg[0]=0;}
     else if(pressed&(DOWN|RIGHT)){if(total)shop_sel=(shop_sel+1)%total;shop_msg[0]=0;}
     else if(pressed&OK){
@@ -472,7 +482,7 @@ static COLD void atm_draw(void){
 }
 static COLD void atm_control(unsigned pressed){
     if(pressed&(BACK|MENU_KEY)){sub=0;clear();mode=WALK;return;}
-    if(pressed&DUEL){cycle_flavor(1);atm_draw();return;}
+    if(pressed&DUEL){flavor_toast();atm_draw();return;}
     if(pressed&(UP|LEFT)){atm_sel=(atm_sel+3)&3;shop_msg[0]=0;}
     else if(pressed&(DOWN|RIGHT)){atm_sel=(atm_sel+1)&3;shop_msg[0]=0;}
     else if(pressed&OK){
@@ -702,7 +712,7 @@ static COLD void field_heal_action(void){
         for(int w=0;w<4;w++)if(hero_active(w)){int *q=hero_hp_ptr(w),m=hero_maxhp(w);*q+=36;if(*q>m)*q=m;}
         last_service=6;autosave=1;
         p=str_put(p,end,setup_name(3));
-        str_put(p,end," cast PSI Lifeup!");
+        str_put(p,end," cast PSI Lifeup!\nParty healed +36 HP!");
         say(item_buf);return;
     }
     say("There are no snacks left.");
@@ -792,7 +802,8 @@ static COLD void status_draw(void){
     clear();
     box(1,1,30,4);
     text(3,2,"Status");text(11,2,"Cash $");number(17,2,cash);
-    if(teddy_hp){text(23,2,"Ted");number(27,2,teddy_hp);}
+    if(skip_timer){text(23,2,"Skp");number(27,2,(skip_timer+29)/30);}
+    else if(teddy_hp){text(23,2,"Ted");number(27,2,teddy_hp);}
     else{text(23,2,"Gft");number(27,2,present_count());}
     text(3,3,"Bank $");number(9,3,bank_cash);
     int lv0=level();
@@ -805,8 +816,8 @@ static COLD void status_draw(void){
     int row=6;
     for(int w=0;w<4;w++){
         if(!hero_active(w))continue;
-        int lv=w==0?level():w==1?paula_level():w==2?jeff_level():poo_level();
-        int chp=w==0?hp:w==1?paula_hp:w==2?jeff_hp:poo_hp;
+        int lv=hero_level(w);
+        int chp=*hero_hp_ptr(w);
         int mhp=hero_maxhp(w);
         int res=w==0?pp:w==1?paula_pp:w==2?jeff_rockets:poo_pp;
         text(3,row,setup_name(w));
