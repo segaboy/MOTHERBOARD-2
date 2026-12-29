@@ -32,14 +32,9 @@ static COLD void saturn_reset(void){
     saturn_met=0;belch_honey=0;
 }
 static COLD void saturn_start(void){
-    story=JEFF_CRASH;location=LAND_THREED;
-    x=5960;y=8600;dir=0;
-    xp=14500;cash=950;victories=24;
-    has_map=bat=1;goods=8;hp=maxhp();pp=10;
-    twoson_seen=7;twoson_nights=2;twoson_apple=2;twoson_phone=1;
-    paula_flags=PF_EVERDRED|PF_ERASER|PF_STATUE|PF_BADGE|
-                PF_POKEY|PF_KEY|PF_JOINED|PF_WAD;
-    paula_extra=PE_HQ_GUARD|PE_DAD_HOME|PE_PHONE_RING;
+    threed_start();
+    story=JEFF_CRASH;location=LAND_THREED;x=5960;y=8600;dir=0;
+    xp=14500;cash=950;victories=24;hp=maxhp();
     paula_xp=11000;paula_hp=paula_maxhp();paula_pp=paula_maxpp();
     threed_flags=TF_MONDO|TF_MELODY2|TF_LUCKY|TF_PAID|TF_THREED|TF_TENT|TF_HONEY;
     saturn_flags=0;jeff_hp=0;jeff_rockets=0;jeff_xp=0;saturn_met=0;belch_honey=0;
@@ -74,10 +69,6 @@ static COLD void saturn_say(unsigned id,int next){
 static void saturn_pose(unsigned id,int wx,int wy){
     chapter_pose(SATURN_POSES,SATURN_BASE,0x2000,id,wx-camx,wy-camy);
 }
-static void saturn_actor(unsigned who,int wx,int wy,int facing,int phase){
-    unsigned idx=who*8u+((unsigned)(facing&6)|(unsigned)(phase&1));
-    saturn_pose(saturn_actor_poses[idx],wx,wy);
-}
 static COLD void saturn_follower(void){
     if(!jeff_in_party()||performance)return;
     int k=(head+80-(paula_in_party()?34:17))%80;
@@ -94,28 +85,11 @@ static int saturn_visible(int n){
 
 static COLD int saturn_patrol(int reach){
     if(story<JEFF_CRASH)return 0;
-    int phase=(frames>>1)&63;
-    int drift=(phase<32?phase:63-phase)-16;
-    if(group==3&&variant==0&&!(saturn_met&1)){
-        int a=5880+drift,b=8528;
-        if(!reach)saturn_actor(0,a,b,phase>=32?6:2,frames>>3);
-        else if(mag(x-a)+mag(y-b)<reach){saturn_met|=1;fight(25);return 1;}
-    }
-    if(group==28&&variant==2){
-        for(int i=0;i<2;i++){
-            if(saturn_met&(2<<i))continue;
-            int a=i?3176:4544,b=i?5448:4752;
-            if(i)a+=drift;else b+=drift;
-            if(!reach)saturn_actor(1+i,a,b,i?(phase>=32?6:2):(phase>=32?0:4),frames>>3);
-            else if(mag(x-a)+mag(y-b)<reach){saturn_met|=2<<i;fight(26+i);return 1;}
-        }
-    }
-    if(group==28&&variant==3&&!(saturn_met&8)){
-        int a=7248+drift,b=5072;
-        if(!reach)saturn_actor(3,a,b,phase>=32?6:2,frames>>3);
-        else if(mag(x-a)+mag(y-b)<reach){saturn_met|=8;fight(29);return 1;}
-    }
-    return 0;
+    static const Patrol p[]={
+        {3,0,1,25,0,0,5880,8528},{28,2,2,26,1,1,4544,4752},
+        {28,2,4,27,2,0,3176,5448},{28,3,8,29,3,0,7248,5072}
+    };
+    return run_patrol(reach,&saturn_met,0xff,p,4,SATURN_POSES,SATURN_BASE,0x2000,saturn_actor_poses);
 }
 
 static COLD void saturn_cast(void){
@@ -129,12 +103,7 @@ static COLD void saturn_cast(void){
 }
 
 static COLD void sanctuary_milky(void){
-    if(saturn_flags&SF_MELODY3)return;
-    saturn_flags|=SF_MELODY3;
-    if(story<MILKY_SONG)story=MILKY_SONG;
-    party_full_heal();motion=0;autosave=1;
-    say(saturn_str(ST_MILKY_SANCTUARY));
-    play_melody_id(2);
+    record_sanctuary(&saturn_flags,SF_MELODY3,MILKY_SONG,saturn_str(ST_MILKY_SANCTUARY),2);
 }
 
 static COLD int saturn_door(const AtlasDoor *d){
@@ -250,11 +219,6 @@ static COLD void saturn_event(int event){
 
 static COLD void saturn_result(void){
     int which=boss;
-    if(!hp&&(!paula_in_party()||!paula_hp)&&(!jeff_in_party()||!jeff_hp)){
-        party_full_heal();
-        location=LAND_SATURN_VALLEY;land(272,7776);
-        return;
-    }
     land(x,y);
     if(which==10){
         saturn_flags|=SF_BELCH;
@@ -269,29 +233,23 @@ static COLD void saturn_result(void){
 
 static COLD int saturn_goal(void){
     if(story<JEFF_CRASH)return 0;
-    if(story==JEFF_CRASH){
-        location=LAND_THREED;dir=0;land(5960,8600);
-    }else if(story==SATURN_VISIT){
-        location=LAND_SATURN_VALLEY;
-        if(group==29&&variant==2){dir=0;land(3216,5240);}
-        else if(group==6&&variant==2){dir=0;land(168,7568);}
-        else{dir=0;land(272,7776);}
-    }else if(story==WATERFALL_KEY){
-        location=LAND_SATURN_VALLEY;dir=0;land(6376,264);
-    }else if(story==BELCH_BASE){
-        location=LAND_SATURN_VALLEY;
-        if(group==28&&variant==2){dir=0;land(4464,4768);}
-        else{dir=4;land(3104,5448);}
+    if(story==JEFF_CRASH)gl(LAND_THREED,0,5960,8600);
+    else if(story==SATURN_VISIT){
+        if(group==29&&variant==2)gl(LAND_SATURN_VALLEY,0,3216,5240);
+        else if(group==6&&variant==2)gl(LAND_SATURN_VALLEY,0,168,7568);
+        else gl(LAND_SATURN_VALLEY,0,272,7776);
+    }else if(story==WATERFALL_KEY)gl(LAND_SATURN_VALLEY,0,6376,264);
+    else if(story==BELCH_BASE){
+        if(group==28&&variant==2)gl(LAND_SATURN_VALLEY,0,4464,4768);
+        else gl(LAND_SATURN_VALLEY,4,3104,5448);
     }else if(story==BELCH_CLEAR){
-        location=LAND_SATURN_VALLEY;
-        if(group==28&&variant==3){dir=0;land(7344,2328);}
-        else{dir=0;land(552,7320);}
+        if(group==28&&variant==3)gl(LAND_SATURN_VALLEY,0,7344,2328);
+        else gl(LAND_SATURN_VALLEY,0,552,7320);
     }else if(story==MILKY_CLEAR){
-        location=LAND_SATURN_VALLEY;
-        if(group==6&&variant==5){dir=2;land(680,5312);}
-        else{dir=0;land(7344,2328);}
+        if(group==6&&variant==5)gl(LAND_SATURN_VALLEY,2,680,5312);
+        else gl(LAND_SATURN_VALLEY,0,7344,2328);
     }else{
-        story=DESERT_MINE;location=LAND_DUSTY_DUNES_DESERT;dir=2;land(1280,10008);
+        story=DESERT_MINE;gl(LAND_DUSTY_DUNES_DESERT,2,1280,10008);
     }
     return 1;
 }

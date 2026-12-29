@@ -527,7 +527,7 @@ def make_snes_parity_gif():
         ('10 CHAPTERS x2 DET.',  '0.77s', '10/10 PASS', 1.00),
         ('55 BATTLES BESTIARY',  '1.39s', '55/55 PASS', 1.00),
         ('14 INNS + 6 HINTS',    '0.73s', '20/20 PASS', 1.00),
-        ('73 RPG & GADGET TEST', '26.8s', '73/73 PASS', 1.00),
+        ('74 RPG & GADGET TEST', '27.2s', '74/74 PASS', 1.00),
         ('3552F SNES VIDEO+AUD', '4.09s', '30.55 DB',   0.96),
     ]
     # Representative per-frame PSNR profile across the 3,552 opening frames (25..46 dB).

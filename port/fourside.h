@@ -20,16 +20,10 @@ static COLD void fourside_reset(void){
     fourside_flags=0;fourside_met=0;
 }
 static COLD void fourside_start(void){
-    story=DESERT_MINE;location=LAND_DUSTY_DUNES_DESERT;
-    x=1280;y=10008;dir=2;
-    xp=28000;cash=1600;victories=26;
-    has_map=bat=1;goods=8;hp=maxhp();pp=10;
-    twoson_seen=7;twoson_nights=2;twoson_apple=2;twoson_phone=1;
-    paula_flags=PF_EVERDRED|PF_ERASER|PF_STATUE|PF_BADGE|
-                PF_POKEY|PF_KEY|PF_JOINED|PF_WAD;
-    paula_extra=PE_HQ_GUARD|PE_DAD_HOME|PE_PHONE_RING;
+    saturn_start();
+    story=DESERT_MINE;location=LAND_DUSTY_DUNES_DESERT;x=1280;y=10008;dir=2;
+    xp=28000;cash=1600;victories=26;hp=maxhp();
     paula_xp=24500;paula_hp=paula_maxhp();paula_pp=paula_maxpp();
-    threed_flags=TF_MONDO|TF_MELODY2|TF_LUCKY|TF_PAID|TF_THREED|TF_TENT|TF_HONEY;
     saturn_flags=SF_JEFF|SF_PASSWORD|SF_FALLS|SF_BELCH|SF_SPROUT|SF_MELODY3;
     jeff_xp=19500;jeff_hp=jeff_maxhp();jeff_rockets=jeff_max_rockets();
     fourside_flags=0;fourside_met=0;
@@ -51,10 +45,6 @@ static COLD void fourside_say(unsigned id,int next){
 static void fourside_pose(unsigned id,int wx,int wy){
     chapter_pose(FOURSIDE_POSES,FOURSIDE_BASE,0x1000,id,wx-camx,wy-camy);
 }
-static void fourside_actor(unsigned who,int wx,int wy,int facing,int phase){
-    unsigned idx=who*8u+((unsigned)(facing&6)|(unsigned)(phase&1));
-    fourside_pose(fourside_actor_poses[idx],wx,wy);
-}
 
 static int fourside_visible(int n){
     if(story<DESERT_MINE)return 1;
@@ -67,24 +57,12 @@ static int fourside_visible(int n){
 
 static COLD int fourside_patrol(int reach){
     if(story<DESERT_MINE)return 0;
-    int phase=(frames>>1)&63;
-    int drift=(phase<32?phase:63-phase)-16;
-    if(group==8&&variant==0&&!(fourside_met&1)){
-        int a=1400+drift,b=10008;
-        if(!reach)fourside_actor(0,a,b,phase>=32?6:2,frames>>3);
-        else if(mag(x-a)+mag(y-b)<reach){fourside_met|=1;fight(31);return 1;}
-    }
-    if(group==20&&variant==1&&(fourside_flags&FF_PAULA_LOST)&&!(fourside_flags&FF_SPOOK)&&!(fourside_met&2)){
-        int a=4480+drift,b=6240;
-        if(!reach)fourside_actor(1,a,b,phase>=32?6:2,frames>>3);
-        else if(mag(x-a)+mag(y-b)<reach){fourside_met|=2;fight(33);return 1;}
-    }
-    if(group==4&&variant==1&&!(fourside_flags&FF_MOONSIDE)&&!(fourside_met&4)){
-        int a=7520+drift,b=4480;
-        if(!reach)fourside_actor(2,a,b,phase>=32?6:2,frames>>3);
-        else if(mag(x-a)+mag(y-b)<reach){fourside_met|=4;fight(35);return 1;}
-    }
-    return 0;
+    static const Patrol p[]={
+        {8,0,1,31,0,0,1400,10008},{20,1,2,33,1,0,4480,6240},{4,1,4,35,2,0,7520,4480}
+    };
+    u8 allow=1u|(((fourside_flags&(FF_PAULA_LOST|FF_SPOOK))==FF_PAULA_LOST)?2u:0u)|
+             (!(fourside_flags&FF_MOONSIDE)?4u:0u);
+    return run_patrol(reach,&fourside_met,allow,p,3,FOURSIDE_POSES,FOURSIDE_BASE,0x1000,fourside_actor_poses);
 }
 
 static COLD void fourside_cast(void){
@@ -233,17 +211,11 @@ static COLD void fourside_event(int event){
 
 static COLD void fourside_result(void){
     int which=boss;
-    if(!hp&&(!paula_in_party()||!paula_hp)&&(!jeff_in_party()||!jeff_hp)){
-        party_full_heal();
-        if(story>=FOURSIDE_TOPOLLA){location=LAND_FOURSIDE;land(3040,4040);}
-        else{location=LAND_DUSTY_DUNES_DESERT;land(1280,10008);}
-        return;
-    }
     if(which==14){
         fourside_flags|=FF_MOONSIDE;
         if(story<MONOTOLI_TOWER)story=MONOTOLI_TOWER;
         party_full_heal();
-        location=LAND_FOURSIDE;dir=2;land(4768,5024);
+        gl(LAND_FOURSIDE,2,4768,5024);
         say(fourside_str(FT_MANI_BROKEN));
         return;
     }
@@ -266,36 +238,28 @@ static COLD void fourside_result(void){
 static COLD int fourside_goal(void){
     if(story<DESERT_MINE)return 0;
     if(story==DESERT_MINE){
-        location=LAND_DUSTY_DUNES_DESERT;
-        if(group==30&&variant==0){dir=0;land(6552,6616);}
-        else{dir=0;land(3664,9648);}
-    }else if(story==DESERT_DIAMOND){
-        location=LAND_DUSTY_DUNES_DESERT;dir=0;land(5000,10024);
-    }else if(story==FOURSIDE_TOPOLLA){
-        location=LAND_FOURSIDE;
-        if(group==23&&variant==2){dir=0;land(4464,4960);}
-        else{dir=0;land(3008,4608);}
+        if(group==30&&variant==0)gl(LAND_DUSTY_DUNES_DESERT,0,6552,6616);
+        else gl(LAND_DUSTY_DUNES_DESERT,0,3664,9648);
+    }else if(story==DESERT_DIAMOND)gl(LAND_DUSTY_DUNES_DESERT,0,5000,10024);
+    else if(story==FOURSIDE_TOPOLLA){
+        if(group==23&&variant==2)gl(LAND_FOURSIDE,0,4464,4960);
+        else gl(LAND_FOURSIDE,0,3008,4608);
     }else if(story==DEPT_BLACKOUT){
-        location=LAND_FOURSIDE;
-        if(group==17&&variant==4){dir=6;land(6024,5096);}
-        else if(group==20&&variant==1){dir=6;land(4384,6240);}
-        else{dir=0;land(3608,4296);}
+        if(group==17&&variant==4)gl(LAND_FOURSIDE,6,6024,5096);
+        else if(group==20&&variant==1)gl(LAND_FOURSIDE,6,4384,6240);
+        else gl(LAND_FOURSIDE,0,3608,4296);
     }else if(story==MOONSIDE_ENTER){
-        location=LAND_FOURSIDE;
-        if(group==4&&variant==1){dir=0;land(7624,4736);}
-        else if(group==19&&variant==3){dir=0;land(5456,6616);}
-        else{dir=0;land(2592,3872);}
+        if(group==4&&variant==1)gl(LAND_FOURSIDE,0,7624,4736);
+        else if(group==19&&variant==3)gl(LAND_FOURSIDE,0,5456,6616);
+        else gl(LAND_FOURSIDE,0,2592,3872);
     }else if(story==MONOTOLI_TOWER){
-        location=LAND_FOURSIDE;
-        if(group==16&&variant==0){dir=6;land(6024,5992);}
-        else if(group==10&&variant==0){dir=6;land(6024,5992);}
-        else{dir=0;land(3456,4128);}
+        if((group==16||group==10)&&variant==0)gl(LAND_FOURSIDE,6,6024,5992);
+        else gl(LAND_FOURSIDE,0,3456,4128);
     }else if(story==MONOTOLI_RESCUE){
-        location=LAND_FOURSIDE;
-        if(group==14&&variant==4){dir=0;land(5560,6032);}
-        else{dir=6;land(5912,5992);}
+        if(group==14&&variant==4)gl(LAND_FOURSIDE,0,5560,6032);
+        else gl(LAND_FOURSIDE,6,5912,5992);
     }else{
-        story=WINTERS_LAB;location=LAND_WINTERS;dir=4;land(496,2312);
+        story=WINTERS_LAB;gl(LAND_WINTERS,4,496,2312);
     }
     return 1;
 }

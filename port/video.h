@@ -136,6 +136,9 @@ static COLD void number(int x,int y,unsigned n){
     do{*--p='0'+(n%10);n/=10;}while(n);
     text(x,y,p);
 }
+static COLD void txtnum(int x,int y,const char *s,int nx,unsigned n){
+    text(x,y,s);number(nx,y,n);
+}
 static const u16 *flips,*blocks;
 /* After flag 104, the three barricade blocks below the hill have
  * replacements. Collision and art must use the same block choice. */

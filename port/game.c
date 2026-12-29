@@ -178,6 +178,28 @@ static COLD int enter(int a,int b){
     }
     return 1;
 }
+typedef struct { u8 grp,var,bit,foe,act,vert; u16 bx,by; } Patrol;
+static COLD void fight(int i);
+static COLD void gl(u8 loc,u8 d,u16 gx,u16 gy){location=loc;dir=d;land(gx,gy);}
+static COLD void record_sanctuary(int *flags,int bit,int next_st,const char *msg,int melody);
+static COLD int run_patrol(int reach,int *met,u8 allow,const Patrol *list,unsigned n,
+                           const CastPose *poses_tbl,u32 base,u16 bank,const u16 *act_poses){
+    int phase=(frames>>1)&63,drift=(phase<32?phase:63-phase)-16;
+    for(unsigned i=0;i<n;i++){
+        const Patrol *p=&list[i];
+        if(group!=p->grp||variant!=p->var||!(allow&p->bit)||(*met&p->bit))continue;
+        int a=p->bx+(p->vert?0:drift),b=p->by+(p->vert?drift:0);
+        if(!reach){
+            int face=p->vert?(phase>=32?0:4):(phase>=32?6:2);
+            unsigned idx=(unsigned)p->act*8u+((unsigned)(face&6)|((frames>>3)&1u));
+            unsigned pid=act_poses?act_poses[idx]:(16u+idx);
+            chapter_pose(poses_tbl,base,bank,pid,a-camx,b-camy);
+        }else if(mag(x-a)+mag(y-b)<reach){
+            *met|=p->bit;fight(p->foe);return 1;
+        }
+    }
+    return 0;
+}
 #include "chapter.h"
 #include "road_text.h"
 #include "road.h"
@@ -201,6 +223,13 @@ static COLD void play_melody_id(int which){
 }
 static COLD void play_melody(void){
     play_melody_id(0);
+}
+static COLD void record_sanctuary(int *flags,int bit,int next_st,const char *msg,int melody){
+    if(*flags&bit)return;
+    *flags|=bit;
+    if(story<next_st)story=next_st;
+    party_full_heal();motion=0;autosave=1;
+    say(msg);play_melody_id(melody);
 }
 static COLD void sanctuary(void){
     if(story!=GIANT_CLEAR)return;
@@ -477,10 +506,10 @@ static COLD void draw_menu(void){
         box(2,1,28,25);
         if(sub==2){
             const Battle *sb=&BATTLES[foe];
-            text(4,3,"Battle #");number(12,3,foe+1);text(15,3,"/55");
-            text(20,3,"$");number(21,3,sb->money);
+            txtnum(4,3,"Battle #",12,foe+1);text(15,3,"/55");
+            txtnum(20,3,"$",21,sb->money);
             if(SHOP_FOE_SPY[foe])text(27,3,"*");
-            text(4,21,"EXP");number(8,21,sb->exp);
+            txtnum(4,21,"EXP",8,sb->exp);
             int dummy=0;
             const char *sh=SHOP_FOE_SPY[foe]?battle_fmt_spy(foe,sb,&dummy):0;
             if(sh&&sh[0]=='S'&&sh[1]=='p'&&sh[2]=='y'&&sh[3]==':'&&sh[4]==' ')sh+=5;
@@ -496,9 +525,9 @@ static COLD void draw_menu(void){
                 if(sh){char sbuf[26];binit(sbuf,sizeof(sbuf));bput(sh);text(4,22,sbuf);}
                 else text(4,22,"No item drop");
             }
-            text(4,23,"HP");number(7,23,sb->hp);
-            text(13,23,"Off");number(17,23,sb->offense);
-            text(21,23,"Def");number(25,23,sb->defense);
+            txtnum(4,23,"HP",7,sb->hp);
+            txtnum(13,23,"Off",17,sb->offense);
+            txtnum(21,23,"Def",25,sb->defense);
             text(4,24,"L/R Page  R Boss  F Go");
         }else{
             text(4,3,"Teleport");text(15,3,idx<13?"Onett Area":"World Town");
@@ -520,7 +549,7 @@ static COLD void draw_menu(void){
                 bput("Stone ");bnum(melody_count());bput("/8  Gifts ");bnum(present_count());bput("/177");
             }
             text(4,22,tl);
-            text(4,23,"#");number(5,23,idx+1);text(8,23,"/25  R Town  F Go");
+            txtnum(4,23,"#",5,idx+1);text(8,23,"/25  R Town  F Go");
             text(4,24,"L/R Page    Space Back");
         }
         for(int j=0;j<8&&j+start<length;j++){
@@ -531,39 +560,45 @@ static COLD void draw_menu(void){
     }
     box(1,1,21,15);box(22,1,10,10);
     for(int j=0;j<6;j++){text(3,3+2*j,j==menu?">":" ");text(5,3+2*j,choices[j]);}
-    if(story>=STONE)text(5,13,"Keepsakes");
-    else text(5,13,"Status   ");
+    text(5,13,story>=STONE?"Keepsakes":"Status   ");
     if(!goods&&(pp>=4||(poo_in_party()&&poo_pp>=5)))text(5,7,"PSI Lifeup    ");
     if(bike_rented)text(5,9,bike_riding?"Park bicycle  ":"Ride bicycle  ");
-    if(story){const char *gt=story==TWOSON?twoson_goal_text():sharks_goal_text();text(5,3,"Go to objective");text(5,11,"Go home        ");box(1,16,30,4);text(3,17,gt?gt:goals[story]);}
-    else{int loc=(unsigned)location<ATLAS_LANDING_COUNT?location:0;box(1,16,30,4);text(3,17,places[loc]);text(21,17,"Stone ");number(27,17,melody_count());text(28,17,"/8");text(3,18,place_tips[loc]);}
-    text(24,2,setup_name(0));text(24,4,"LV");number(27,4,level());text(24,6,"HP");number(27,6,hp);
-    text(24,8,"PP");number(27,8,pp);
-    if(skip_timer){text(24,9,"Skp");number(28,9,(skip_timer+29)/30);}
-    else if(bike_riding)text(24,9,"Bike!");
-    else if(teddy_hp){text(24,9,"Ted");number(28,9,teddy_hp);}
-    box(1,20,30,7);text(3,21,"Snacks");number(10,21,goods);text(16,21,"Cash $");number(22,21,cash);
-    if(poo_in_party()){
-        text(3,22,hero_tag(1,2));number(5,22,paula_hp);
-        text(10,22,hero_tag(2,2));number(12,22,jeff_hp);
-        text(17,22,hero_tag(3,2));number(19,22,poo_hp);
-        text(24,22,"L");number(25,22,poo_level());
-    }else if(jeff_in_party()&&paula_in_party()){
-        text(3,22,hero_tag(1,3));text(7,22,"L");number(8,22,paula_level());text(11,22,"H");number(12,22,paula_hp);
-        text(16,22,hero_tag(2,3));text(20,22,"L");number(21,22,jeff_level());text(24,22,"H");number(25,22,jeff_hp);
-    }else if(jeff_in_party()){
-        text(3,22,setup_name(2));text(9,22,"L");number(10,22,jeff_level());
-        text(13,22,"HP");number(16,22,jeff_hp);
-        text(20,22,"Rk");number(23,22,jeff_rockets);
-    }else if(paula_in_party()){
-        text(3,22,setup_name(1));text(9,22,"L");number(10,22,paula_level());
-        text(13,22,"HP");number(16,22,paula_hp);
-        text(20,22,"PP");number(23,22,paula_pp);
+    int loc=(unsigned)location<ATLAS_LANDING_COUNT?location:0;
+    box(1,16,30,4);
+    if(story){
+        const char *gt=story==TWOSON?twoson_goal_text():sharks_goal_text();
+        text(5,3,"Go to objective");text(5,11,"Go home        ");
+        text(3,17,gt?gt:goals[story]);
     }else{
-        text(3,22,"Off +");number(8,22,hero_off(0));
-        text(16,22,"Def +");number(21,22,hero_def(0));
+        text(3,18,place_tips[loc]);
     }
-    text(3,23,"EXP");number(10,23,xp);text(16,23,"Wins");number(22,23,victories);
+    int lr=story?18:17;
+    text(3,lr,places[loc]);txtnum(21,lr,"Stone ",27,melody_count());text(28,lr,"/8");
+    text(24,2,setup_name(0));txtnum(24,4,"LV",27,level());txtnum(24,6,"HP",27,hp);
+    txtnum(24,8,"PP",27,pp);
+    if(skip_timer)txtnum(24,9,"Skp",28,(skip_timer+29)/30);
+    else if(bike_riding)text(24,9,"Bike!");
+    else if(teddy_hp)txtnum(24,9,"Ted",28,teddy_hp);
+    box(1,20,30,7);txtnum(3,21,"Snacks",10,goods);txtnum(16,21,"Cash $",22,cash);
+    if(poo_in_party()){
+        txtnum(3,22,hero_tag(1,2),5,paula_hp);
+        txtnum(10,22,hero_tag(2,2),12,jeff_hp);
+        txtnum(17,22,hero_tag(3,2),19,poo_hp);
+        txtnum(24,22,"L",25,poo_level());
+    }else if(jeff_in_party()&&paula_in_party()){
+        text(3,22,hero_tag(1,3));txtnum(7,22,"L",8,paula_level());txtnum(11,22,"H",12,paula_hp);
+        text(16,22,hero_tag(2,3));txtnum(20,22,"L",21,jeff_level());txtnum(24,22,"H",25,jeff_hp);
+    }else if(jeff_in_party()){
+        text(3,22,setup_name(2));txtnum(9,22,"L",10,jeff_level());
+        txtnum(13,22,"HP",16,jeff_hp);txtnum(20,22,"Rk",23,jeff_rockets);
+    }else if(paula_in_party()){
+        text(3,22,setup_name(1));txtnum(9,22,"L",10,paula_level());
+        txtnum(13,22,"HP",16,paula_hp);txtnum(20,22,"PP",23,paula_pp);
+    }else{
+        txtnum(3,22,"Off +",8,hero_off(0));
+        txtnum(16,22,"Def +",21,hero_def(0));
+    }
+    txtnum(3,23,"EXP",10,xp);txtnum(16,23,"Wins",22,victories);
     text(3,24,original_inks?"R 15-bit  L/R":"R 18-bit  L/R");
     text(17,24,shop_flavor_names[(unsigned)ui_flavor<5?ui_flavor:0]);
     text(3,25,"F Select     Space Cancel");
@@ -620,15 +655,15 @@ static COLD void battle_action_hint(int honey){
 static COLD void battle_ui(const char *msg,int dealt,int took){
     box(1,1,30,7);
     int hc=enemy_hp>=1000?23:24;
-    text(2,2,battle_name(&BATTLES[foe]));text(hc,2,"HP");number(hc+3,2,enemy_hp);
+    text(2,2,battle_name(&BATTLES[foe]));txtnum(hc,2,"HP",hc+3,enemy_hp);
     text(3,4,msg);
     int honey=(foe==28&&(threed_flags&TF_HONEY)&&!belch_honey);
-    if(dealt>=0){text(3,6,"Hit");number(7,6,dealt);text(14,6,"Taken");number(20,6,took);}
+    if(dealt>=0){txtnum(3,6,"Hit",7,dealt);txtnum(14,6,"Taken",20,took);}
     else battle_action_hint(honey);
     if(paula_shield&&teddy_hp)text(25,6,"[S+T]");
     else if(paula_shield)text(25,6,"[SHD]");
     else if(teddy_hp)text(25,6,"[TED]");
-    else{text(26,6,"T");number(27,6,battle_turn_no+1);}
+    else txtnum(26,6,"T",27,battle_turn_no+1);
     box(1,19,30,8);
     int cmd_row=22;
     if(poo_in_party()){
@@ -636,27 +671,27 @@ static COLD void battle_ui(const char *msg,int dealt,int took){
         for(int w=0;w<4;w++){
             int c=2+w*7;
             text(c,20,actor_turn==w?">":" ");text(c+1,20,hero_tag(w,2));meter_draw_at(w,c+3,20);
-            text(c+1,21,w==2?"R":"P");number(c+2,21,w==0?pp:w==1?paula_pp:w==2?jeff_rockets:poo_pp);
+            txtnum(c+1,21,w==2?"R":"P",c+2,w==0?pp:w==1?paula_pp:w==2?jeff_rockets:poo_pp);
         }
     }else if(jeff_in_party()&&paula_in_party()){
         cmd_row=23;
         for(int w=0;w<3;w++){
             int c=2+w*9;
             text(c,20,actor_turn==w?">":" ");text(c+1,20,hero_tag(w,3));meter_draw_at(w,c+4,20);
-            text(c+1,21,w==2?"Rk":"PP");number(c+4,21,w==0?pp:w==1?paula_pp:jeff_rockets);
+            txtnum(c+1,21,w==2?"Rk":"PP",c+4,w==0?pp:w==1?paula_pp:jeff_rockets);
         }
     }else if(jeff_in_party()){
         text(2,20,actor_turn==0?">":" ");text(3,20,setup_name(0));meter_draw_at(0,8,20);
-        text(12,20,"P");number(13,20,pp);
+        txtnum(12,20,"P",13,pp);
         text(16,20,actor_turn==2?">":" ");text(17,20,setup_name(2));meter_draw_at(2,22,20);
-        text(26,20,"Rk");number(28,20,jeff_rockets);
+        txtnum(26,20,"Rk",28,jeff_rockets);
     }else if(paula_in_party()){
         text(2,20,actor_turn==0?">":" ");text(3,20,setup_name(0));meter_draw_at(0,8,20);
-        text(12,20,"P");number(13,20,pp);
+        txtnum(12,20,"P",13,pp);
         text(16,20,actor_turn==1?">":" ");text(17,20,setup_name(1));meter_draw_at(1,23,20);
-        text(27,20,"P");number(28,20,paula_pp);
+        txtnum(27,20,"P",28,paula_pp);
     }else{
-        text(3,20,setup_name(0));text(11,20,"HP");meter_draw();text(20,20,"PP");number(23,20,pp);
+        text(3,20,setup_name(0));text(11,20,"HP");meter_draw();txtnum(20,20,"PP",23,pp);
     }
     if(actor_turn==3&&poo_in_party()){
         text(4,cmd_row,"Bash");text(17,cmd_row,"Starstorm");
@@ -775,9 +810,9 @@ static COLD void battle_win(const Battle *b){
     result_song=MUSIC_WON[foe];
     mode=RESULT;autosave=1;erase_battle_ui();box(1,1,30,9);
     text(3,2,last_smash?"SMAAAASH!! YOU WON!":"YOU WON!");
-    text(26,2,"T");number(27,2,battle_turn_no+1);
-    text(3,4,"EXP");number(7,4,b->exp);text(14,4,"Cash $");number(20,4,b->money);
-    text(3,5,"Wallet $");number(11,5,cash);text(19,5,"Wins ");number(24,5,victories);
+    txtnum(26,2,"T",27,battle_turn_no+1);
+    txtnum(3,4,"EXP",7,b->exp);txtnum(14,4,"Cash $",20,b->money);
+    txtnum(3,5,"Wallet $",11,cash);txtnum(19,5,"Wins ",24,victories);
     if(drop){text(3,6,eq_drop?"Equip":"Found");text(9,6,battle_item(b));}
     if(lmask){
         text(3,8,battle_fmt_lvl(first_w,hero_level(first_w),hero_maxhp(first_w)));
@@ -897,7 +932,7 @@ static COLD void turn(void){
     }else{
         if(action==3){
             if(boss){battle_ui("There is no escape!",-1,0);return;}
-            if(!hp&&(!paula_in_party()||!paula_hp)&&(!jeff_in_party()||!jeff_hp)&&(!poo_in_party()||!poo_hp)){
+            if(party_wiped()){
                 battle_ui("Recover before escaping!",-1,0);return;
             }
             land(x,y);return;
@@ -1072,9 +1107,11 @@ static COLD int pending_result(void){
     if(pending==PL_KEY_GET)return RESULT_TAG+5;
     return mode==RESULT&&boss>=4&&hp?RESULT_TAG+boss:0;
 }
+static COLD void battle_defeat_respawn(void);
 static COLD void chapter_result(void){
-    if(boss>=26)sharks_result();
-    else if(boss>=24)finale_result();
+    if(boss>=26){sharks_result();return;}
+    if(party_wiped()){battle_defeat_respawn();return;}
+    if(boss>=24)finale_result();
     else if(boss>=22)lumine_result();
     else if(boss>=18)scaraba_result();
     else if(boss>=16)dalaam_result();
@@ -1093,14 +1130,16 @@ static COLD void battle_defeat_respawn(void){
         {PINK_CLOUD,LAND_DALAAM,4560,3592},
         {DARKNESS_BARF,LAND_DEEP_DARKNESS,5632,7168},
         {PYRAMID_BOSS,LAND_SCARABA,1216,4208},
+        {SCARABA_SAIL,LAND_SUMMERS,6944,2872},
         {SEWER_RAT,LAND_FOURSIDE,3944,4120},
         {DALAAM_MU,LAND_DALAAM,4560,3592},
         {SUMMERS_CAKE,LAND_SUMMERS,4432,2824},
         {WINTERS_LAB,LAND_WINTERS,320,4896},
-        {FOURSIDE_TOPOLLA,255,3040,4040},
-        {DESERT_MINE,255,1280,10008},
-        {SATURN_VISIT,255,272,7776},
+        {FOURSIDE_TOPOLLA,LAND_FOURSIDE,3040,4040},
+        {DESERT_MINE,LAND_DUSTY_DUNES_DESERT,1280,10008},
+        {SATURN_VISIT,LAND_SATURN_VALLEY,272,7776},
         {THREED_TOWN,255,5536,9008},
+        {CHAOS_DEBT,255,1408,6560},
         {HAPPY_VILLAGE,255,3752,8144},
         {TWOSON,255,1408,6560},
     };
@@ -1184,7 +1223,7 @@ static COLD void update(unsigned keys,unsigned edge){
         if(edge&(OK|BACK|MENU_KEY)){
             if(boss==3)road_result();
             else if(boss>=4)chapter_result();
-            else if(!hp&&(!paula_in_party()||!paula_hp)&&(!jeff_in_party()||!jeff_hp)&&(!poo_in_party()||!poo_hp)){
+            else if(party_wiped()){
                 battle_defeat_respawn();
             }else {land(x,y);if(boss==1&&story==RETURN_SONS)say(night_event(6));}
             boss=0;

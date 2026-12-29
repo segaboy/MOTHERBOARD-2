@@ -33,15 +33,6 @@ static COLD void lumine_say(unsigned id,int next){
     pending=next;say(lumine_str(id));
 }
 
-/* Draw a pose from lumine.bin at world (wx, wy). Cache tag 0x3800..0x38ff. */
-static void lumine_pose(unsigned id,int wx,int wy){
-    chapter_pose(LUMINE_POSES,LUMINE_BASE,0x3800,id,wx-camx,wy-camy);
-}
-static void lumine_actor(unsigned who,int wx,int wy,int facing,int phase){
-    unsigned idx=who*8u+((unsigned)(facing&6)|(unsigned)(phase&1));
-    lumine_pose(lumine_actor_poses[idx],wx,wy);
-}
-
 static int lumine_visible(int n){
     if(story<LUMINE_TALK)return 1;
     if(n==1246&&(lumine_flags&LF_SPECTER))return 0;
@@ -51,19 +42,8 @@ static int lumine_visible(int n){
 
 static COLD int lumine_patrol(int reach){
     if(story<LUMINE_TALK)return 0;
-    int phase=(frames>>1)&63;
-    int drift=(phase<32?phase:63-phase)-16;
-    if(group==26&&variant==0&&!(lumine_met&1)){
-        int a=3864+drift,b=912;
-        if(!reach)lumine_actor(0,a,b,phase>=32?6:2,frames>>3);
-        else if(mag(x-a)+mag(y-b)<reach){lumine_met|=1;fight(49);return 1;}
-    }
-    if(group==0&&variant==1&&!(lumine_met&2)){
-        int a=2560+drift,b=2920;
-        if(!reach)lumine_actor(1,a,b,phase>=32?6:2,frames>>3);
-        else if(mag(x-a)+mag(y-b)<reach){lumine_met|=2;fight(51);return 1;}
-    }
-    return 0;
+    static const Patrol p[]={{26,0,1,49,0,0,3864,912},{0,1,2,51,1,0,2560,2920}};
+    return run_patrol(reach,&lumine_met,0xff,p,2,LUMINE_POSES,LUMINE_BASE,0x3800,lumine_actor_poses);
 }
 
 static COLD void lumine_cast(void){
@@ -72,20 +52,10 @@ static COLD void lumine_cast(void){
 }
 
 static COLD void sanctuary_lumine(void){
-    if(lumine_flags&LF_MELODY7)return;
-    lumine_flags|=LF_MELODY7;
-    if(story<UNDERWORLD_TREK)story=UNDERWORLD_TREK;
-    party_full_heal();motion=0;autosave=1;
-    say(lumine_str(LM_LUMINE_SANCTUARY));
-    play_melody_id(6);
+    record_sanctuary(&lumine_flags,LF_MELODY7,UNDERWORLD_TREK,lumine_str(LM_LUMINE_SANCTUARY),6);
 }
 static COLD void sanctuary_fire(void){
-    if(lumine_flags&LF_MELODY8)return;
-    lumine_flags|=LF_MELODY8;
-    if(story<LUMINE_CLEAR)story=LUMINE_CLEAR;
-    party_full_heal();motion=0;autosave=1;
-    say(lumine_str(LM_FIRE_SANCTUARY));
-    play_melody_id(7);
+    record_sanctuary(&lumine_flags,LF_MELODY8,LUMINE_CLEAR,lumine_str(LM_FIRE_SANCTUARY),7);
 }
 
 static COLD int lumine_door(const AtlasDoor *d){
@@ -152,12 +122,6 @@ static COLD void lumine_event(int event){
 
 static COLD void lumine_result(void){
     int which=boss;
-    if(!hp&&(!paula_in_party()||!paula_hp)&&(!jeff_in_party()||!jeff_hp)&&(!poo_in_party()||!poo_hp)){
-        party_full_heal();
-        if(story>=UNDERWORLD_TREK){location=LAND_LOST_UNDERWORLD;land(2600,2808);}
-        else{location=LAND_TENDA_VILLAGE;land(152,416);}
-        return;
-    }
     land(x,y);
     if(which==22){
         lumine_flags|=LF_SPECTER;
@@ -173,27 +137,23 @@ static COLD void lumine_result(void){
 static COLD int lumine_goal(void){
     if(story<LUMINE_TALK)return 0;
     if(story==LUMINE_TALK){
-        location=LAND_TENDA_VILLAGE;
-        if(group==26&&variant==0){dir=0;land(3504,224);}
+        if(group==26&&variant==0)gl(LAND_TENDA_VILLAGE,0,3504,224);
         else if(group==30&&variant==2&&y>=2000){
-            if(!(lumine_flags&LF_ROCK)){dir=4;land(1176,2696);}
-            else{dir=6;land(1088,2696);}
-        }else{dir=0;land(152,416);}
+            if(!(lumine_flags&LF_ROCK))gl(LAND_TENDA_VILLAGE,4,1176,2696);
+            else gl(LAND_TENDA_VILLAGE,6,1088,2696);
+        }else gl(LAND_TENDA_VILLAGE,0,152,416);
     }else if(story==LUMINE_HALL_CLEAR){
-        location=LAND_TENDA_VILLAGE;
-        if(group==26&&variant==2){dir=6;land(7304,4792);}
-        else{dir=0;land(3160,152);}
+        if(group==26&&variant==2)gl(LAND_TENDA_VILLAGE,6,7304,4792);
+        else gl(LAND_TENDA_VILLAGE,0,3160,152);
     }else if(story==UNDERWORLD_TREK){
-        location=LAND_LOST_UNDERWORLD;
-        if(group==26&&variant==3){dir=0;land(3344,6392);}
-        else if(!(lumine_flags&LF_TENDA_UW)){dir=0;land(2296,2600);}
-        else{dir=0;land(1872,3112);}
+        if(group==26&&variant==3)gl(LAND_LOST_UNDERWORLD,0,3344,6392);
+        else if(!(lumine_flags&LF_TENDA_UW))gl(LAND_LOST_UNDERWORLD,0,2296,2600);
+        else gl(LAND_LOST_UNDERWORLD,0,1872,3112);
     }else if(story==FIRE_CLEAR){
-        location=LAND_LOST_UNDERWORLD;
-        if(group==26&&variant==3&&y>=9600){dir=6;land(6320,9880);}
-        else{dir=0;land(3344,6368);}
+        if(group==26&&variant==3&&y>=9600)gl(LAND_LOST_UNDERWORLD,6,6320,9880);
+        else gl(LAND_LOST_UNDERWORLD,0,3344,6368);
     }else{
-        story=MAGICANT_REALM;location=LAND_ONETT;dir=0;land(6016,4536);
+        story=MAGICANT_REALM;gl(LAND_ONETT,0,6016,4536);
     }
     return 1;
 }

@@ -43,10 +43,6 @@ static COLD void scaraba_say(unsigned id,int next){
 static void scaraba_pose(unsigned id,int wx,int wy){
     chapter_pose(SCARABA_POSES,SCARABA_BASE,0x3400,id,wx-camx,wy-camy);
 }
-static void scaraba_actor(unsigned who,int wx,int wy,int facing,int phase){
-    unsigned idx=who*8u+((unsigned)(facing&6)|(unsigned)(phase&1));
-    scaraba_pose(scaraba_actor_poses[idx],wx,wy);
-}
 
 static int scaraba_visible(int n){
     if(story<SCARABA_SAIL)return 1;
@@ -58,19 +54,8 @@ static int scaraba_visible(int n){
 
 static COLD int scaraba_patrol(int reach){
     if(story<SCARABA_SAIL)return 0;
-    int phase=(frames>>1)&63;
-    int drift=(phase<32?phase:63-phase)-16;
-    if(group==0&&variant==0&&!(scaraba_met&1)){
-        int a=5688+drift,b=2560;
-        if(!reach)scaraba_actor(0,a,b,phase>=32?6:2,frames>>3);
-        else if(mag(x-a)+mag(y-b)<reach){scaraba_met|=1;fight(44);return 1;}
-    }
-    if(group==6&&variant==3&&!(scaraba_met&2)){
-        int a=5560+drift,b=7224;
-        if(!reach)scaraba_actor(1,a,b,phase>=32?6:2,frames>>3);
-        else if(mag(x-a)+mag(y-b)<reach){scaraba_met|=2;fight(46);return 1;}
-    }
-    return 0;
+    static const Patrol p[]={{0,0,1,44,0,0,5688,2560},{6,3,2,46,1,0,5560,7224}};
+    return run_patrol(reach,&scaraba_met,0xff,p,2,SCARABA_POSES,SCARABA_BASE,0x3400,scaraba_actor_poses);
 }
 
 static COLD void scaraba_cast(void){
@@ -81,12 +66,7 @@ static COLD void scaraba_cast(void){
 }
 
 static COLD void sanctuary_pink(void){
-    if(scaraba_flags&SCF_MELODY6)return;
-    scaraba_flags|=SCF_MELODY6;
-    if(story<SCARABA_CLEAR)story=SCARABA_CLEAR;
-    party_full_heal();motion=0;autosave=1;
-    say(scaraba_str(SC_PINK_SANCTUARY));
-    play_melody_id(5);
+    record_sanctuary(&scaraba_flags,SCF_MELODY6,SCARABA_CLEAR,scaraba_str(SC_PINK_SANCTUARY),5);
 }
 
 static COLD int scaraba_door(const AtlasDoor *d){
@@ -199,18 +179,10 @@ static COLD void scaraba_event(int event){
 
 static COLD void scaraba_result(void){
     int which=boss;
-    if(!hp&&(!paula_in_party()||!paula_hp)&&(!jeff_in_party()||!jeff_hp)&&(!poo_in_party()||!poo_hp)){
-        party_full_heal();
-        if(story>=PINK_CLOUD){location=LAND_DALAAM;land(4560,3592);}
-        else if(story>=DARKNESS_BARF){location=LAND_DEEP_DARKNESS;land(5632,7168);}
-        else if(story>=PYRAMID_BOSS){location=LAND_SCARABA;land(1216,4208);}
-        else{location=LAND_SUMMERS;land(6944,2872);}
-        return;
-    }
     if(which==18){
         scaraba_flags|=SCF_KRAKEN;
         if(story<PYRAMID_BOSS)story=PYRAMID_BOSS;
-        location=LAND_SCARABA;dir=4;land(1216,4208);
+        gl(LAND_SCARABA,4,1216,4208);
         say(scaraba_str(SC_SCARABA_LOCAL));
         return;
     }
@@ -232,30 +204,24 @@ static COLD void scaraba_result(void){
 
 static COLD int scaraba_goal(void){
     if(story<SCARABA_SAIL)return 0;
-    if(story==SCARABA_SAIL){
-        location=LAND_SUMMERS;dir=2;land(6944,2872);
-    }else if(story==PYRAMID_BOSS){
-        location=LAND_SCARABA;
+    if(story==SCARABA_SAIL)gl(LAND_SUMMERS,2,6944,2872);
+    else if(story==PYRAMID_BOSS){
         if(group==0&&variant==0){
-            if(!(scaraba_flags&SCF_GENERAL)){dir=2;land(4272,8944);}
-            else{dir=0;land(896,3720);}
-        }else{dir=0;land(1784,4904);}
-    }else if(story==DARKNESS_BARF){
-        location=LAND_DEEP_DARKNESS;dir=6;land(5400,7168);
-    }else if(story==TENDA_SHYNESS){
-        location=LAND_TENDA_VILLAGE;
-        if(group==30&&variant==2){dir=0;land(464,360);}
-        else{dir=0;land(4496,7064);}
+            if(!(scaraba_flags&SCF_GENERAL))gl(LAND_SCARABA,2,4272,8944);
+            else gl(LAND_SCARABA,0,896,3720);
+        }else gl(LAND_SCARABA,0,1784,4904);
+    }else if(story==DARKNESS_BARF)gl(LAND_DEEP_DARKNESS,6,5400,7168);
+    else if(story==TENDA_SHYNESS){
+        if(group==30&&variant==2)gl(LAND_TENDA_VILLAGE,0,464,360);
+        else gl(LAND_TENDA_VILLAGE,0,4496,7064);
     }else if(story==PINK_CLOUD){
-        location=LAND_DALAAM;
-        if(group==29&&variant==1){dir=0;land(2080,5536);}
-        else{dir=0;land(4328,4192);}
+        if(group==29&&variant==1)gl(LAND_DALAAM,0,2080,5536);
+        else gl(LAND_DALAAM,0,4328,4192);
     }else if(story==PINK_CLEAR){
-        location=LAND_DALAAM;
-        if(group==9&&variant==3){dir=6;land(3608,6192);}
-        else{dir=6;land(2080,5512);}
+        if(group==9&&variant==3)gl(LAND_DALAAM,6,3608,6192);
+        else gl(LAND_DALAAM,6,2080,5512);
     }else{
-        story=LUMINE_TALK;location=LAND_TENDA_VILLAGE;dir=0;land(152,416);
+        story=LUMINE_TALK;gl(LAND_TENDA_VILLAGE,0,152,416);
     }
     return 1;
 }

@@ -108,6 +108,10 @@ static COLD int hero_level(int w){
 static COLD int hero_maxhp(int who){
     return who==0?maxhp():who==1?paula_maxhp():who==2?jeff_maxhp():poo_maxhp();
 }
+static COLD int party_wiped(void){
+    for(int w=0;w<4;w++)if(hero_active(w)&&*hero_hp_ptr(w))return 0;
+    return 1;
+}
 static COLD void cycle_flavor(int delta){
     ui_flavor=(ui_flavor+delta)%5;
     apply_ui_flavor();
@@ -343,18 +347,18 @@ static COLD void shop_draw(void){
         }
     }
     box(1,1,30,4);
-    text(3,2,stat_who?setup_name(stat_who):"Shop");text(10,2,"Cash $");number(16,2,cash);
-    text(23,2,"Snk");number(27,2,goods);
-    text(3,3,"Off+");number(7,3,hero_off(stat_who));
-    if(hover_id==2||hover_id==3){text(12,3,"Ted ");number(16,3,teddy_hp);}
-    else if(hover_id==224||hover_id==225){text(12,3,"Skp ");number(16,3,(skip_timer+29)/30);}
-    else if(hover_it&&jeff_in_party()&&(hover_it->kind==ITEM_ROCKET||hover_it->kind==ITEM_BROKEN)){text(12,3,"Rk  ");number(16,3,jeff_rockets);}
+    text(3,2,stat_who?setup_name(stat_who):"Shop");txtnum(10,2,"Cash $",16,cash);
+    txtnum(23,2,"Snk",27,goods);
+    txtnum(3,3,"Off+",7,hero_off(stat_who));
+    if(hover_id==2||hover_id==3)txtnum(12,3,"Ted ",16,teddy_hp);
+    else if(hover_id==224||hover_id==225)txtnum(12,3,"Skp ",16,(skip_timer+29)/30);
+    else if(hover_it&&jeff_in_party()&&(hover_it->kind==ITEM_ROCKET||hover_it->kind==ITEM_BROKEN))txtnum(12,3,"Rk  ",16,jeff_rockets);
     else if(hover_it&&hover_it->kind==ITEM_PP){
         int show_pp=pp<10?pp:(paula_in_party()&&paula_pp<paula_maxpp())?paula_pp:(poo_in_party()&&poo_pp<poo_maxpp())?poo_pp:pp;
-        text(12,3,"PP  ");number(16,3,show_pp);
+        txtnum(12,3,"PP  ",16,show_pp);
     }else if(hover_it&&(hover_it->kind==ITEM_FOOD||hover_it->kind==ITEM_CURE)){
-        text(12,3,"HP  ");number(16,3,*hero_hp_ptr(food_who<0?0:food_who));
-    }else{text(12,3,"Def+");number(16,3,hero_def(stat_who));}
+        txtnum(12,3,"HP  ",16,*hero_hp_ptr(food_who<0?0:food_who));
+    }else txtnum(12,3,"Def+",16,hero_def(stat_who));
     text(21,3,"Spc Exit");
 
     box(1,5,30,17);
@@ -364,7 +368,7 @@ static COLD void shop_draw(void){
         int row=6+i*2;
         text(2,row,i==shop_sel?">":" ");
         text(4,row,shop_item_name(id));
-        text(24,row,"$");number(25,row,it->cost);
+        txtnum(24,row,"$",25,it->cost);
     }
     if(shop_cur_sell&&goods>0){
         int row=6+count*2;
@@ -420,11 +424,12 @@ static COLD void shop_draw(void){
     }else if(!hover_it){
         binit(info,30);bput("F Sell -> $");bnum((unsigned)cash+10u);bput("  Spc Exit");
         text(3,25,info);
-    }else if(hover_it&&(unsigned)cash<hover_it->cost){
+    }else if((unsigned)cash<hover_it->cost){
         binit(info,30);bput("Need $");bnum(hover_it->cost-(unsigned)cash);bput("  R Flv  Spc Exit");
         text(3,25,info);
     }else{
-        text(3,25,"F Buy   R Flv   Spc Leave");
+        binit(info,30);bput("F Buy -> $");bnum((unsigned)cash-hover_it->cost);bput("  R Flv");
+        text(3,25,info);
     }
 }
 static COLD void shop_control(unsigned pressed){
@@ -464,8 +469,9 @@ static COLD void atm_draw(void){
     clear();
     box(1,1,30,5);
     char hdr[14];binit(hdr,sizeof(hdr));bput(setup_name(0));bput(" ATM");
-    text(3,2,hdr);text(15,2,"Cash $");number(21,2,cash);
-    text(3,4,"Bank $");number(9,4,bank_cash);text(21,4,"Spc Exit");
+    text(3,2,hdr);txtnum(15,2,"Cash $",21,cash);
+    txtnum(3,3,"Total $",10,(unsigned)cash+bank_cash);
+    txtnum(3,4,"Bank $",9,bank_cash);text(21,4,"Spc Exit");
     static const char *const opts[4]={
         "Withdraw $100","Withdraw All","Deposit $100","Deposit All"
     };
@@ -479,16 +485,26 @@ static COLD void atm_draw(void){
         text(3,21,shop_msg);
     }else{
         char preview[30];binit(preview,sizeof(preview));
+        unsigned amt=0,nc=(unsigned)cash,nb=bank_cash;
         if(atm_sel<=1){
-            unsigned a=atm_sel==0&&bank_cash>100u?100u:bank_cash;
-            if(!a)bput("Bank account is empty.");
-            else{bput(atm_sel?"Take all $":"Take $");bnum(a);bput(" from bank.");}
+            unsigned want=atm_sel==0&&bank_cash>100u?100u:bank_cash;
+            unsigned room=cash<65000?65000u-(unsigned)cash:0u;
+            amt=want<room?want:room;
+            if(!amt)bput(bank_cash?"Wallet is full.":"Bank account is empty.");
+            else{nc+=amt;nb-=amt;bput(atm_sel?"Take all $":"Take $");bnum(amt);bput(" from bank.");}
         }else{
-            unsigned a=atm_sel==2&&(unsigned)cash>100u?100u:(unsigned)cash;
-            if(!a)bput("No cash on hand.");
-            else{bput(atm_sel==3?"Save all $":"Save $");bnum(a);bput(" into bank.");}
+            unsigned want=atm_sel==2&&(unsigned)cash>100u?100u:(unsigned)cash;
+            unsigned room=bank_cash<65000u?65000u-bank_cash:0u;
+            amt=want<room?want:room;
+            if(!amt)bput(cash?"Bank account is full.":"No cash on hand.");
+            else{nc-=amt;nb+=amt;bput(atm_sel==3?"Save all $":"Save $");bnum(amt);bput(" into bank.");}
         }
         text(3,21,preview);
+        if(amt){
+            binit(preview,sizeof(preview));
+            bput("-> Cash $");bnum(nc);bput(" Bank $");bnum(nb);
+            text(3,22,preview);
+        }
     }
     text(3,23,"F OK    R Flv   Spc Leave");
 }
@@ -778,18 +794,15 @@ static COLD const char *battle_fmt_extra_lvl(int mask){
 static COLD void status_draw(void){
     clear();
     box(1,1,30,4);
-    text(3,2,"Status");text(11,2,"Cash $");number(17,2,cash);
-    if(skip_timer){text(23,2,"Skp");number(27,2,(skip_timer+29)/30);}
+    text(3,2,"Status");txtnum(11,2,"Cash $",17,cash);
+    if(skip_timer)txtnum(23,2,"Skp",27,(skip_timer+29)/30);
     else if(bike_riding)text(23,2,"Bike!");
-    else if(teddy_hp){text(23,2,"Ted");number(27,2,teddy_hp);}
-    else{text(23,2,"Gft");number(27,2,present_count());}
-    text(3,3,"Bank $");number(9,3,bank_cash);
+    else if(teddy_hp)txtnum(23,2,"Ted",27,teddy_hp);
+    else txtnum(23,2,"Gft",27,present_count());
+    txtnum(3,3,"Bank $",9,bank_cash);
     int lv0=level();
-    if(lv0<20&&(unsigned)xp<xp_table[lv0]){
-        text(17,3,"Next ");number(22,3,xp_table[lv0]-(unsigned)xp);
-    }else{
-        text(17,3,"Max LV!");
-    }
+    if(lv0<20&&(unsigned)xp<xp_table[lv0])txtnum(17,3,"Next ",22,xp_table[lv0]-(unsigned)xp);
+    else text(17,3,"Max LV!");
     box(1,5,30,18);
     int row=6;
     for(int w=0;w<4;w++){
@@ -799,23 +812,21 @@ static COLD void status_draw(void){
         int mhp=hero_maxhp(w);
         int res=w==0?pp:w==1?paula_pp:w==2?jeff_rockets:poo_pp;
         text(3,row,setup_name(w));
-        text(9,row,"L");number(10,row,lv);
-        text(13,row,"HP");number(16,row,chp);text(19,row,"/");number(20,row,mhp);
-        text(24,row,w==2?"Rk":"PP");number(27,row,res);
+        txtnum(9,row,"L",10,lv);
+        txtnum(13,row,"HP",16,chp);txtnum(19,row,"/",20,mhp);
+        txtnum(24,row,w==2?"Rk":"PP",27,res);
         const char *wn=eq_weapon[w]?shop_item_name(eq_weapon[w]):(w==0&&bat?"Cracked bat":"Hands");
         const char *an=eq_armor[w]?shop_item_name(eq_armor[w]):"None";
-        text(3,row+1,"Off+");number(7,row+1,hero_off(w));
-        text(11,row+1,wn);
-        text(3,row+2,"Def+");number(7,row+2,hero_def(w));
-        text(11,row+2,an);
+        txtnum(3,row+1,"Off+",7,hero_off(w));text(11,row+1,wn);
+        txtnum(3,row+2,"Def+",7,hero_def(w));text(11,row+2,an);
         row+=4;
     }
     text(3,21,"Pet ");text(7,21,setup_name(4));
-    text(14,21,"Snk");number(18,21,goods);
-    text(22,21,"Win");number(26,21,victories);
+    txtnum(14,21,"Snk",18,goods);
+    txtnum(22,21,"Win",26,victories);
     box(1,23,30,4);
     text(3,24,"L/R ");text(7,24,shop_flavor_names[(unsigned)ui_flavor<5?ui_flavor:0]);
-    text(20,24,"Stone ");number(26,24,melody_count());text(27,24,"/8");
+    txtnum(20,24,"Stone ",26,melody_count());text(27,24,"/8");
     static const char *const spd_names[3]={"Fast","Med ","Slow"};
     text(2,25,"PSI ");text(6,25,setup_name(6));
     text(13,25,"Fav ");text(17,25,setup_name(5));

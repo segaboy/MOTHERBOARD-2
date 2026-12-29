@@ -1455,7 +1455,22 @@ def test(game, out):
               (2900, OK), (3500, OK), (4100, OK), (4700, RIGHT)], ms=5300, overlay=g4_low.hex(), want_vram=True)
     assert 'Need 8 PP (6)' in sc_o_low, sc_o_low
     assert ('Dual-layer (VDP+VDC)' in screen_vdro or 'Single-layer (VDC)' in screen_vdro), screen_vdro
-    print('PASS 73/73 - Free-Explore Field Menu Location/Guide, Battle PP-Shortfall Warnings & Viewer Layer Readout verified.', flush=True)
+    print('PASS 73/74 - Free-Explore Field Menu Location/Guide, Battle PP-Shortfall Warnings & Viewer Layer Readout verified.', flush=True)
+    # 74. ATM Live Combined Net Worth ("Total $330") & Post-Transaction Balance Previews
+    #     ("-> Cash $180 Bank $150" / "-> Cash $330 Bank $0" / "-> Cash $0 Bank $330"),
+    #     Shop Affordable-Item Live Post-Purchase Remaining Cash Prompt ("F Buy -> $182  R Flv"),
+    #     and Story Campaign Field Menu Row 18 Live Location & Sound Stone Progress ("Twoson", "Stone 2/8")!
+    assert 'Total $330' in screen_atm0 and '-> Cash $180 Bank $150' in screen_atm0, screen_atm0
+    assert 'Total $330' in screen_atm1 and '-> Cash $330 Bank $0' in screen_atm1, screen_atm1
+    assert 'Total $330' in screen_atm2 and '-> Cash $0 Bank $330' in screen_atm2, screen_atm2
+    assert 'F Buy -> $182  R Flv' in screen_have, screen_have
+    st_fm_ov = bytearray(320)
+    st_fm_ov[:256] = bytes.fromhex(seed_save(1248, 6456, 0, story=20, hp=60, location=13))
+    st_fm_ov[0xee] = 0x02  # TF_MELODY2 -> 2/8 melodies with story=20 (Giant Step + Lilliput)
+    _, _, _, sc_st_fm = read_ui_cram(
+        game, out, 'story-fmenu-loc', keys=taps(600, MENU), ms=1500, overlay=st_fm_ov.hex(), want_vram=True)
+    assert 'Go to objective' in sc_st_fm and 'Twoson' in sc_st_fm and 'Stone 2/8' in sc_st_fm, sc_st_fm
+    print('PASS 74/74 - ATM Net Worth & Post-Tx Previews, Shop Post-Buy Cash & Story Field Menu Location/Stone verified.', flush=True)
 
 
 if __name__ == '__main__':

@@ -137,17 +137,11 @@ static COLD void finale_event(int event){
 
 static COLD void finale_result(void){
     int which=boss;
-    if(!hp&&(!paula_in_party()||!paula_hp)&&(!jeff_in_party()||!jeff_hp)&&(!poo_in_party()||!poo_hp)){
-        party_full_heal();
-        if(story>=PAST_PREP){location=LAND_LOST_UNDERWORLD;land(6032,272);}
-        else{location=LAND_ONETT;land(6016,4536);}
-        return;
-    }
     if(which==24){
         finale_flags|=FN_NIGHTMARE;
         story=PAST_PREP;
         party_full_heal();
-        location=LAND_LOST_UNDERWORLD;dir=0;land(1976,2648);
+        gl(LAND_LOST_UNDERWORLD,0,1976,2648);
         say("The Eight Sanctuaries awaken within Ness! Max HP +40! All four heroes reunite!");
         return;
     }
@@ -155,7 +149,7 @@ static COLD void finale_result(void){
         finale_flags|=FN_GIYGAS;
         story=ENDING_HOME;
         party_full_heal();
-        location=LAND_DOWNSTAIRS;dir=0;land(7584,360);
+        gl(LAND_DOWNSTAIRS,0,7584,360);
         say("The dark power fades into light! You return home to Onett. Talk to Mom!");
         return;
     }
@@ -165,18 +159,13 @@ static COLD void finale_result(void){
 static COLD int finale_goal(void){
     if(story<MAGICANT_REALM)return 0;
     if(story==MAGICANT_REALM){
-        location=LAND_ONETT;
-        if(finale_flags&FN_FLYING){dir=0;land(5544,4280);}
-        else if(group==5&&variant==2){dir=0;land(8040,8152);}
-        else{dir=0;land(5256,4208);}
+        if(finale_flags&FN_FLYING)gl(LAND_ONETT,0,5544,4280);
+        else if(group==5&&variant==2)gl(LAND_ONETT,0,8040,8152);
+        else gl(LAND_ONETT,0,5256,4208);
     }else if(story==PAST_PREP){
-        location=LAND_LOST_UNDERWORLD;
-        if(group==9&&variant==2){dir=6;land(5800,176);}
-        else{dir=0;land(1976,2648);}
-    }else if(story==GIYGAS_LAIR){
-        location=LAND_LOST_UNDERWORLD;dir=2;land(6032,272);
-    }else{
-        location=LAND_DOWNSTAIRS;dir=0;land(7584,360);
-    }
+        if(group==9&&variant==2)gl(LAND_LOST_UNDERWORLD,6,5800,176);
+        else gl(LAND_LOST_UNDERWORLD,0,1976,2648);
+    }else if(story==GIYGAS_LAIR)gl(LAND_LOST_UNDERWORLD,2,6032,272);
+    else gl(LAND_DOWNSTAIRS,0,7584,360);
     return 1;
 }

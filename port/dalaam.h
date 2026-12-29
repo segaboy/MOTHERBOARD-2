@@ -28,17 +28,10 @@ static COLD void dalaam_reset(void){
     dalaam_flags=0;poo_hp=0;poo_pp=0;poo_xp=0;dalaam_met=0;
 }
 static COLD void dalaam_start(void){
-    story=WINTERS_LAB;location=LAND_WINTERS;
-    x=496;y=2312;dir=4;
-    xp=65000;cash=6500;victories=30;
-    has_map=bat=1;goods=8;hp=maxhp();pp=10;
-    twoson_seen=7;twoson_nights=2;twoson_apple=2;twoson_phone=1;
-    paula_flags=PF_EVERDRED|PF_ERASER|PF_STATUE|PF_BADGE|
-                PF_POKEY|PF_KEY|PF_JOINED|PF_WAD;
-    paula_extra=PE_HQ_GUARD|PE_DAD_HOME|PE_PHONE_RING;
+    fourside_start();
+    story=WINTERS_LAB;location=LAND_WINTERS;x=496;y=2312;dir=4;
+    xp=65000;cash=6500;victories=30;hp=maxhp();
     paula_xp=42000;paula_hp=paula_maxhp();paula_pp=paula_maxpp();
-    threed_flags=TF_MONDO|TF_MELODY2|TF_LUCKY|TF_PAID|TF_THREED|TF_TENT|TF_HONEY;
-    saturn_flags=SF_JEFF|SF_PASSWORD|SF_FALLS|SF_BELCH|SF_SPROUT|SF_MELODY3;
     jeff_xp=65000;jeff_hp=jeff_maxhp();jeff_rockets=jeff_max_rockets();
     fourside_flags=0xff;
     dalaam_flags=0;poo_hp=0;poo_pp=0;poo_xp=0;dalaam_met=0;
@@ -73,10 +66,6 @@ static COLD void dalaam_say(unsigned id,int next){
 static void dalaam_pose(unsigned id,int wx,int wy){
     chapter_pose(DALAAM_POSES,DALAAM_BASE,0x2800,id,wx-camx,wy-camy);
 }
-static void dalaam_actor(unsigned who,int wx,int wy,int facing,int phase){
-    unsigned idx=who*8u+((unsigned)(facing&6)|(unsigned)(phase&1));
-    dalaam_pose(dalaam_actor_poses[idx],wx,wy);
-}
 static COLD void dalaam_follower(void){
     if(!poo_in_party()||performance)return;
     int offset=17*(1+(paula_in_party()?1:0)+(jeff_in_party()?1:0));
@@ -94,24 +83,10 @@ static int dalaam_visible(int n){
 
 static COLD int dalaam_patrol(int reach){
     if(story<WINTERS_LAB)return 0;
-    int phase=(frames>>1)&63;
-    int drift=(phase<32?phase:63-phase)-16;
-    if(group==28&&variant==1&&!(dalaam_met&1)){
-        int a=4992+drift,b=224;
-        if(!reach)dalaam_actor(0,a,b,phase>=32?6:2,frames>>3);
-        else if(mag(x-a)+mag(y-b)<reach){dalaam_met|=1;fight(38);return 1;}
-    }
-    if(group==13&&variant==0&&!(dalaam_met&2)){
-        int a=496+drift,b=2384;
-        if(!reach)dalaam_actor(1,a,b,phase>=32?6:2,frames>>3);
-        else if(mag(x-a)+mag(y-b)<reach){dalaam_met|=2;fight(40);return 1;}
-    }
-    if(group==30&&variant==1&&!(dalaam_met&4)){
-        int a=3480+drift,b=3136;
-        if(!reach)dalaam_actor(2,a,b,phase>=32?6:2,frames>>3);
-        else if(mag(x-a)+mag(y-b)<reach){dalaam_met|=4;fight(41);return 1;}
-    }
-    return 0;
+    static const Patrol p[]={
+        {28,1,1,38,0,0,4992,224},{13,0,2,40,1,0,496,2384},{30,1,4,41,2,0,3480,3136}
+    };
+    return run_patrol(reach,&dalaam_met,0xff,p,3,DALAAM_POSES,DALAAM_BASE,0x2800,dalaam_actor_poses);
 }
 
 /* The vendor stands on the pavement above the taxi. Use her actual
@@ -127,20 +102,10 @@ static COLD void dalaam_cast(void){
 }
 
 static COLD void sanctuary_rainy(void){
-    if(dalaam_flags&DF_MELODY4)return;
-    dalaam_flags|=DF_MELODY4;
-    if(story<SUMMERS_CAKE)story=SUMMERS_CAKE;
-    party_full_heal();motion=0;autosave=1;
-    say(dalaam_str(DT_RAINY_SANCTUARY));
-    play_melody_id(3);
+    record_sanctuary(&dalaam_flags,DF_MELODY4,SUMMERS_CAKE,dalaam_str(DT_RAINY_SANCTUARY),3);
 }
 static COLD void sanctuary_magnet(void){
-    if(dalaam_flags&DF_MELODY5)return;
-    dalaam_flags|=DF_MELODY5;
-    if(story<DALAAM_CLEAR)story=DALAAM_CLEAR;
-    party_full_heal();motion=0;autosave=1;
-    say(dalaam_str(DT_MAGNET_SANCTUARY));
-    play_melody_id(4);
+    record_sanctuary(&dalaam_flags,DF_MELODY5,DALAAM_CLEAR,dalaam_str(DT_MAGNET_SANCTUARY),4);
 }
 
 static COLD int dalaam_door(const AtlasDoor *d){
@@ -270,14 +235,6 @@ static COLD void dalaam_event(int event){
 
 static COLD void dalaam_result(void){
     int which=boss;
-    if(!hp&&(!paula_in_party()||!paula_hp)&&(!jeff_in_party()||!jeff_hp)&&(!poo_in_party()||!poo_hp)){
-        party_full_heal();
-        if(story>=SEWER_RAT){location=LAND_FOURSIDE;land(3944,4120);}
-        else if(story>=DALAAM_MU){location=LAND_DALAAM;land(4560,3592);}
-        else if(story>=SUMMERS_CAKE){location=LAND_SUMMERS;land(4432,2824);}
-        else{location=LAND_WINTERS;land(320,4896);}
-        return;
-    }
     land(x,y);
     if(which==16){
         dalaam_flags|=DF_SHROOOM;
@@ -293,35 +250,30 @@ static COLD void dalaam_result(void){
 static COLD int dalaam_goal(void){
     if(story<WINTERS_LAB)return 0;
     if(story==WINTERS_LAB){
-        location=LAND_WINTERS;
-        if(group==28&&variant==1){dir=0;land(5128,192);}
+        if(group==28&&variant==1)gl(LAND_WINTERS,0,5128,192);
         else if(!(dalaam_flags&DF_REVITALIZER)){
-            if(group==23&&variant==1){dir=0;land(8000,2856);}
-            else{dir=0;land(320,4896);}
-        }else{dir=0;land(424,4272);}
+            if(group==23&&variant==1)gl(LAND_WINTERS,0,8000,2856);
+            else gl(LAND_WINTERS,0,320,4896);
+        }else gl(LAND_WINTERS,0,424,4272);
     }else if(story==RAINY_CLEAR){
-        location=LAND_WINTERS;
-        if(group==13&&variant==1){dir=2;land(256,3848);}
-        else{dir=0;land(5136,184);}
+        if(group==13&&variant==1)gl(LAND_WINTERS,2,256,3848);
+        else gl(LAND_WINTERS,0,5136,184);
     }else if(story==SUMMERS_CAKE){
-        if(group==7&&variant==0){location=LAND_SUMMERS;dir=0;land(CAKE_X,CAKE_Y+24);}
-        else if(group==23&&variant==1){location=LAND_WINTERS;dir=0;land(7984,2920);}
-        else{location=LAND_WINTERS;dir=0;land(320,4896);}
+        if(group==7&&variant==0)gl(LAND_SUMMERS,0,CAKE_X,CAKE_Y+24);
+        else if(group==23&&variant==1)gl(LAND_WINTERS,0,7984,2920);
+        else gl(LAND_WINTERS,0,320,4896);
     }else if(story==DALAAM_MU){
-        location=LAND_DALAAM;
-        if(group==9&&variant==1){dir=0;land(6848,8328);}
-        else if(dalaam_flags&DF_MU){dir=0;land(4552,3544);}
-        else{dir=0;land(4968,4152);}
+        if(group==9&&variant==1)gl(LAND_DALAAM,0,6848,8328);
+        else if(dalaam_flags&DF_MU)gl(LAND_DALAAM,0,4552,3544);
+        else gl(LAND_DALAAM,0,4968,4152);
     }else if(story==SEWER_RAT){
-        location=LAND_FOURSIDE;
-        if(group==30&&variant==1){dir=4;land(3552,3176);}
-        else{dir=0;land(3944,4120);}
+        if(group==30&&variant==1)gl(LAND_FOURSIDE,4,3552,3176);
+        else gl(LAND_FOURSIDE,0,3944,4120);
     }else if(story==MAGNET_CLEAR){
-        location=LAND_FOURSIDE;
-        if(group==4&&variant==0&&x>=3800){dir=6;land(3888,4136);}
-        else{dir=0;land(3544,3120);}
+        if(group==4&&variant==0&&x>=3800)gl(LAND_FOURSIDE,6,3888,4136);
+        else gl(LAND_FOURSIDE,0,3544,3120);
     }else{
-        story=SCARABA_SAIL;location=LAND_SUMMERS;dir=2;land(6944,2872);
+        story=SCARABA_SAIL;gl(LAND_SUMMERS,2,6944,2872);
     }
     return 1;
 }

@@ -27,13 +27,10 @@ static COLD void threed_save(void){
     B(0x5f00ee)=threed_flags;
 }
 static COLD void threed_start(void){
-    story=LILLIPUT_CAVE;location=LAND_TWOSON;
-    x=4184;y=7712;dir=2;
-    xp=6200;cash=10450;victories=20;
-    has_map=bat=1;goods=8;hp=maxhp();pp=10;
-    twoson_seen=7;twoson_nights=2;twoson_apple=2;twoson_phone=1;
-    paula_flags=PF_EVERDRED|PF_ERASER|PF_STATUE|PF_BADGE|
-                PF_POKEY|PF_KEY|PF_JOINED|PF_WAD;
+    paula_start();
+    story=LILLIPUT_CAVE;x=4184;y=7712;dir=2;
+    xp=6200;cash=10450;victories=20;goods=8;hp=maxhp();pp=10;
+    paula_flags=PF_EVERDRED|PF_ERASER|PF_STATUE|PF_BADGE|PF_POKEY|PF_KEY|PF_JOINED|PF_WAD;
     paula_extra=PE_HQ_GUARD|PE_DAD_HOME|PE_PHONE_RING;
     paula_xp=2400;paula_hp=paula_maxhp();paula_pp=paula_maxpp();
     threed_flags=0;threed_met=0;
@@ -89,31 +86,12 @@ static int threed_visible(int n){
 
 static COLD int threed_patrol(int reach){
     if(story<PAULA_HOME)return 0;
-    int phase=(frames>>1)&63;
-    int drift=(phase<32?phase:63-phase)-16;
-    if(group==28&&variant==4){
-        for(int i=0;i<2;i++){
-            if(threed_met&(1<<i))continue;
-            int a=i?3760:3456,b=i?1280:1504;
-            if(i)b+=drift;else a+=drift;
-            if(!reach)threed_actor(1+i,a,b,i?(phase>=32?0:4):(phase>=32?6:2),frames>>3);
-            else if(mag(x-a)+mag(y-b)<reach){
-                threed_met|=1<<i;fight(19+i);return 1;
-            }
-        }
-    }
-    if(group==3&&variant==0&&(threed_flags&TF_THREED)){
-        for(int i=0;i<2;i++){
-            if(threed_met&(4<<i))continue;
-            int a=i?5792:5344,b=9024;
-            if(i)a+=drift;else b+=drift;
-            if(!reach)threed_actor(3+i,a,b,i?(phase>=32?6:2):(phase>=32?0:4),frames>>3);
-            else if(mag(x-a)+mag(y-b)<reach){
-                threed_met|=4<<i;fight(22+i);return 1;
-            }
-        }
-    }
-    return 0;
+    static const Patrol p[]={
+        {28,4,1,19,1,0,3456,1504},{28,4,2,20,2,1,3760,1280},
+        {3,0,4,22,3,1,5344,9024},{3,0,8,23,4,0,5792,9024}
+    };
+    return run_patrol(reach,&threed_met,0xff,p,(threed_flags&TF_THREED)?4:2,
+                      THREED_POSES,THREED_BASE,0x3000,threed_actor_poses);
 }
 
 static COLD void threed_cast(void){
@@ -143,13 +121,8 @@ static COLD void threed_cast(void){
 static void play_melody_id(int which);
 
 static COLD void sanctuary_lilliput(void){
-    if(!(threed_flags&TF_MONDO)||(threed_flags&TF_MELODY2))return;
-    threed_flags|=TF_MELODY2;
-    if(story<CHAOS_DEBT)story=CHAOS_DEBT;
-    hp=maxhp();pp=10;paula_heal();
-    motion=0;autosave=1;
-    say(threed_str(TT_SANCTUARY2));
-    play_melody_id(1);
+    if(!(threed_flags&TF_MONDO))return;
+    record_sanctuary(&threed_flags,TF_MELODY2,CHAOS_DEBT,threed_str(TT_SANCTUARY2),1);
 }
 
 static COLD int threed_door(const AtlasDoor *d){
@@ -294,13 +267,6 @@ static COLD void threed_step(void){
 
 static COLD void threed_result(void){
     int which=boss;
-    if(!hp&&(!paula_in_party()||!paula_hp)){
-        hp=maxhp();pp=10;paula_heal();
-        if(story>=THREED_TOWN)land(5536,9008);
-        else if(story>=CHAOS_DEBT)land(1408,6560);
-        else land(3752,8144);
-        return;
-    }
     land(x,y);
     if(which==8){
         threed_flags|=TF_MONDO;
@@ -316,28 +282,22 @@ static COLD void threed_result(void){
 static COLD int threed_goal(void){
     if(story<LILLIPUT_CAVE)return 0;
     if(story==LILLIPUT_CAVE){
-        location=LAND_TWOSON;
-        if(group==28&&variant==4){dir=0;land(3984,1144);}
-        else{dir=2;land(4184,7712);}
+        if(group==28&&variant==4)gl(LAND_TWOSON,0,3984,1144);
+        else gl(LAND_TWOSON,2,4184,7712);
     }else if(story==MONDO_CLEAR){
-        location=LAND_TWOSON;
-        if(group==6&&variant==4){dir=4;land(3096,8168);}
-        else{dir=0;land(3984,1144);}
+        if(group==6&&variant==4)gl(LAND_TWOSON,4,3096,8168);
+        else gl(LAND_TWOSON,0,3984,1144);
     }else if(story==CHAOS_DEBT){
-        location=LAND_TWOSON;
-        if(group==21&&x>=7900){dir=0;land(7584,7648);}
-        else if(group==21||group==22){dir=0;land(8080,7528);}
-        else{dir=0;land(2224,6552);}
-    }else if(story==BUS_READY){
-        location=LAND_TWOSON;dir=0;land(2224,6600);
-    }else if(story==THREED_TOWN){
-        location=LAND_THREED;
-        if(group==3){dir=0;land(5408,9680);}
-        else{dir=4;land(5536,9008);}
+        if(group==21&&x>=7900)gl(LAND_TWOSON,0,7584,7648);
+        else if(group==21||group==22)gl(LAND_TWOSON,0,8080,7528);
+        else gl(LAND_TWOSON,0,2224,6552);
+    }else if(story==BUS_READY)gl(LAND_TWOSON,0,2224,6600);
+    else if(story==THREED_TOWN){
+        if(group==3)gl(LAND_THREED,0,5408,9680);
+        else gl(LAND_THREED,4,5536,9008);
     }else{
-        location=LAND_THREED;
-        if(!(threed_flags&TF_HONEY)){dir=0;land(5408,9624);}
-        else{story=JEFF_CRASH;dir=0;land(5960,8600);}
+        if(!(threed_flags&TF_HONEY))gl(LAND_THREED,0,5408,9624);
+        else{story=JEFF_CRASH;gl(LAND_THREED,0,5960,8600);}
     }
     return 1;
 }

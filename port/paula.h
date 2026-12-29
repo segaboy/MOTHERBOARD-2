@@ -86,19 +86,9 @@ static int paula_visible(int n){
 }
 
 static COLD int paula_patrol(int reach){
-    if(story<VALLEY_PATH||group!=6||variant!=0)return 0;
-    int phase=(frames>>1)&63;
-    int drift=(phase<32?phase:63-phase)-16;
-    for(int i=0;i<2;i++){
-        if(paula_met&(1<<i))continue;
-        int a=i?5240:4480,b=i?1432:1800;
-        if(i)a+=drift;else b+=drift;
-        if(!reach)paula_actor(5+i,a,b,i?(phase>=32?6:2):(phase>=32?0:4),frames>>3);
-        else if(mag(x-a)+mag(y-b)<reach){
-            paula_met|=1<<i;fight(15+i);return 1;
-        }
-    }
-    return 0;
+    if(story<VALLEY_PATH)return 0;
+    static const Patrol p[]={{6,0,1,15,5,1,4480,1800},{6,0,2,16,6,0,5240,1432}};
+    return run_patrol(reach,&paula_met,0xff,p,2,PAULA_POSES,PAULA_BASE,0x5000,0);
 }
 
 static COLD void paula_cast(void){
@@ -249,13 +239,6 @@ static COLD void paula_event(int event){
 
 static COLD void paula_result(void){
     int which=boss;
-    if(!hp&&(!paula_in_party()||!paula_hp)){
-        hp=maxhp();pp=10;
-        if(paula_in_party()){paula_hp=paula_maxhp();paula_pp=paula_maxpp();}
-        if(story>=HAPPY_VILLAGE)land(3752,8144);
-        else land(1408,6560);
-        return;
-    }
     land(x,y);
     if(which==4){
         paula_flags|=PF_EVERDRED;
@@ -272,30 +255,23 @@ static COLD void paula_result(void){
 
 static COLD int paula_goal(void){
     if(story<PARK_CALL)return 0;
-    location=LAND_TWOSON;
-    if(story==PARK_CALL){dir=6;land(7816,8136);}
-    else if(story==PENCIL_KIT){dir=0;land(1312,7096);}
-    else if(story==VALLEY_PATH){
-        if(group==6){dir=0;land(4640,1416);}
-        else{dir=0;land(4280,2248);}
-    }else if(story==HAPPY_VILLAGE){
-        if((group==6&&x>5600)||(group==26&&y>3000&&y<3600)){dir=0;land(5816,1248);}
-        else if(group==2&&variant==1){dir=0;land(4024,7632);}
-        else if(group==25){dir=0;land(7000,9816);}
-        else{dir=4;land(3536,7584);}
-    }else if(story==CABIN_BADGE){
-        if(group==19){dir=0;land(7552,1936);}
-        else{dir=0;land(3832,7920);}
-    }else if(story==CABIN_KEY){
-        if(group==25){dir=0;land(7000,9816);}
-        else{dir=0;land(5816,1248);}
-    }else if(story==PAULA_SAVED){
-        if((group==16&&variant==1)||(group==17&&variant==6)){dir=6;land(6808,7768);}
-        else{dir=0;land(2120,7080);}
+    if(story==PARK_CALL)gl(LAND_TWOSON,6,7816,8136);
+    else if(story==PENCIL_KIT)gl(LAND_TWOSON,0,1312,7096);
+    else if(story==VALLEY_PATH)gl(LAND_TWOSON,0,group==6?4640:4280,group==6?1416:2248);
+    else if(story==HAPPY_VILLAGE){
+        if((group==6&&x>5600)||(group==26&&y>3000&&y<3600))gl(LAND_TWOSON,0,5816,1248);
+        else if(group==2&&variant==1)gl(LAND_TWOSON,0,4024,7632);
+        else if(group==25)gl(LAND_TWOSON,0,7000,9816);
+        else gl(LAND_TWOSON,4,3536,7584);
+    }else if(story==CABIN_BADGE)gl(LAND_TWOSON,0,group==19?7552:3832,group==19?1936:7920);
+    else if(story==CABIN_KEY)gl(LAND_TWOSON,0,group==25?7000:5816,group==25?9816:1248);
+    else if(story==PAULA_SAVED){
+        if((group==16&&variant==1)||(group==17&&variant==6))gl(LAND_TWOSON,6,6808,7768);
+        else gl(LAND_TWOSON,0,2120,7080);
     }else{
-        if(!(paula_flags&PF_WAD)){dir=6;land(7816,8136);}
-        else if(mag(x-3752)<24&&mag(y-8144)<24){story=LILLIPUT_CAVE;dir=2;land(4184,7712);}
-        else{dir=4;land(3752,8144);}
+        if(!(paula_flags&PF_WAD))gl(LAND_TWOSON,6,7816,8136);
+        else if(mag(x-3752)<24&&mag(y-8144)<24){story=LILLIPUT_CAVE;gl(LAND_TWOSON,2,4184,7712);}
+        else gl(LAND_TWOSON,4,3752,8144);
     }
     return 1;
 }
