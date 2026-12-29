@@ -314,7 +314,13 @@ static COLD void field_talk(const CastNPC *nearest,int dx,int dy){
     if(story&&road_talk(n->npc))return;
     if(service_talk(n->npc))return;
     if(story){story_line(n->npc);return;}
-    if(n->npc==14){party_full_heal();autosave=1;}
+    if(n->npc==14){
+        party_full_heal();autosave=1;
+        char *p=item_buf,*end=item_buf+sizeof(item_buf)-1;*p=0;
+        p=str_put(p,end,"Mom served ");p=str_put(p,end,setup_name(5));
+        str_put(p,end,"!\nParty HP & PP restored!");
+        say(item_buf);return;
+    }
     const char *line=dialogue(n->npc);
     say(line?line:"No problem here.");
 }
@@ -465,26 +471,17 @@ static COLD void draw_menu(void){
             text(20,3,"$");number(21,3,sb->money);
             if(SHOP_FOE_SPY[foe])text(27,3,"*");
             text(4,21,"EXP");number(8,21,sb->exp);
+            const char *sh=SHOP_FOE_SPY[foe]?SHOP_STRINGS+SHOP_FOE_SPY[foe]:0;
+            if(sh&&sh[0]=='S'&&sh[1]=='p'&&sh[2]=='y'&&sh[3]==':'&&sh[4]==' ')sh+=5;
             if(sb->item){
-                char dbuf[15];
-                str_put(dbuf,dbuf+14,battle_item(sb));
-                text(15,21,dbuf);
+                char dbuf[15];str_put(dbuf,dbuf+14,battle_item(sb));text(15,21,dbuf);
                 static const char *const odds[8]={"1/128","1/64","1/32","1/16","1/8","1/4","1/2","100%"};
-                if(SHOP_FOE_SPY[foe]){
-                    const char *sh=SHOP_STRINGS+SHOP_FOE_SPY[foe];
-                    if(sh[0]=='S'&&sh[1]=='p'&&sh[2]=='y'&&sh[3]==':'&&sh[4]==' ')sh+=5;
-                    char sbuf[26];char *p=str_put(sbuf,sbuf+25,odds[sb->drop_rate&7]);
-                    p=str_put(p,sbuf+25," ");str_put(p,sbuf+25,sh);
-                    text(4,22,sbuf);
-                }else{
-                    text(4,22,"Drop");text(9,22,odds[sb->drop_rate&7]);
-                }
-            }else if(SHOP_FOE_SPY[foe]){
-                const char *sh=SHOP_STRINGS+SHOP_FOE_SPY[foe];
-                if(sh[0]=='S'&&sh[1]=='p'&&sh[2]=='y'&&sh[3]==':'&&sh[4]==' ')sh+=5;
-                char sbuf[26];
-                str_put(sbuf,sbuf+25,sh);
+                char sbuf[26];char *p=sbuf;
+                if(sh){p=str_put(p,sbuf+25,odds[sb->drop_rate&7]);p=str_put(p,sbuf+25," ");str_put(p,sbuf+25,sh);}
+                else{p=str_put(p,sbuf+25,"Drop ");str_put(p,sbuf+25,odds[sb->drop_rate&7]);}
                 text(4,22,sbuf);
+            }else if(sh){
+                char sbuf[26];str_put(sbuf,sbuf+25,sh);text(4,22,sbuf);
             }
             text(4,23,"HP");number(7,23,sb->hp);
             text(13,23,"Off");number(17,23,sb->offense);
@@ -564,22 +561,18 @@ static COLD void battle_ui(const char *msg,int dealt,int took){
     int cmd_row=22;
     if(poo_in_party()){
         cmd_row=23;
-        text(2,20,actor_turn==0?">":" ");text(3,20,hero_tag(0,2));meter_draw_at(0,5,20);
-        text(9,20,actor_turn==1?">":" ");text(10,20,hero_tag(1,2));meter_draw_at(1,12,20);
-        text(16,20,actor_turn==2?">":" ");text(17,20,hero_tag(2,2));meter_draw_at(2,19,20);
-        text(23,20,actor_turn==3?">":" ");text(24,20,hero_tag(3,2));meter_draw_at(3,26,20);
-        text(3,21,"P");number(4,21,pp);
-        text(10,21,"P");number(11,21,paula_pp);
-        text(17,21,"R");number(18,21,jeff_rockets);
-        text(24,21,"P");number(25,21,poo_pp);
+        for(int w=0;w<4;w++){
+            int c=2+w*7;
+            text(c,20,actor_turn==w?">":" ");text(c+1,20,hero_tag(w,2));meter_draw_at(w,c+3,20);
+            text(c+1,21,w==2?"R":"P");number(c+2,21,w==0?pp:w==1?paula_pp:w==2?jeff_rockets:poo_pp);
+        }
     }else if(jeff_in_party()&&paula_in_party()){
         cmd_row=23;
-        text(2,20,actor_turn==0?">":" ");text(3,20,hero_tag(0,3));meter_draw_at(0,6,20);
-        text(11,20,actor_turn==1?">":" ");text(12,20,hero_tag(1,3));meter_draw_at(1,15,20);
-        text(20,20,actor_turn==2?">":" ");text(21,20,hero_tag(2,3));meter_draw_at(2,24,20);
-        text(3,21,"PP");number(6,21,pp);
-        text(12,21,"PP");number(15,21,paula_pp);
-        text(21,21,"Rk");number(24,21,jeff_rockets);
+        for(int w=0;w<3;w++){
+            int c=2+w*9;
+            text(c,20,actor_turn==w?">":" ");text(c+1,20,hero_tag(w,3));meter_draw_at(w,c+4,20);
+            text(c+1,21,w==2?"Rk":"PP");number(c+4,21,w==0?pp:w==1?paula_pp:jeff_rockets);
+        }
     }else if(jeff_in_party()){
         text(2,20,actor_turn==0?">":" ");text(3,20,setup_name(0));meter_draw_at(0,8,20);
         text(12,20,"P");number(13,20,pp);

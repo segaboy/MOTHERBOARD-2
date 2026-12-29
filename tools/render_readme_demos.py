@@ -259,7 +259,7 @@ def make_window_flavors_gif():
         draw_text_px(buf, 34, 198, '58 Shops | 22 ATMs', txt, 2)
         draw_text_px(buf, 34, 220, '31 Phone | 19 Medics', txt, 2)
         draw_text_px(buf, 34, 242, '14 Inns  |  6 Hints', txt, 2)
-        draw_text_px(buf, 34, 268, 'L/R Flavor  E Status', hi, 2)
+        draw_text_px(buf, 34, 268, 'L/R Flavor  R TextSpd', hi, 2)
 
         # Right Top Window: Combat Action (20 cols = 320 px, x = 384..704)
         draw_box_tiles(buf, 384, 58, 20, 7, pal, scale=2)
@@ -527,7 +527,7 @@ def make_snes_parity_gif():
         ('10 CHAPTERS x2 DET.',  '0.77s', '10/10 PASS', 1.00),
         ('55 BATTLES BESTIARY',  '1.39s', '55/55 PASS', 1.00),
         ('14 INNS + 6 HINTS',    '0.73s', '20/20 PASS', 1.00),
-        ('59 RPG & GADGET TEST', '22.4s', '59/59 PASS', 1.00),
+        ('60 RPG & GADGET TEST', '22.8s', '60/60 PASS', 1.00),
         ('3552F SNES VIDEO+AUD', '4.09s', '30.55 DB',   0.96),
     ]
     # Representative per-frame PSNR profile across the 3,552 opening frames (25..46 dB).

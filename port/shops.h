@@ -526,13 +526,13 @@ static COLD int shop_talk(int npc){
     }
     return 0;
 }
-static COLD int hotel_talk(int npc){
-    for(unsigned i=0;i<SHOP_HOTEL_COUNT;i++){
-        if(SHOP_HOTELS[i].npc==npc){
-            service_price=SHOP_HOTELS[i].price;
-            pending=HOTEL_ASK;
+static COLD int service_ask_talk(const ServiceNpc *list,unsigned n,int npc,int ev,const char *fb){
+    for(unsigned i=0;i<n;i++){
+        if(list[i].npc==npc){
+            service_price=list[i].price;
+            pending=ev;
             const char *line=dialogue(npc);
-            say(line?line:"Would you like to stay the night?");
+            say(line?line:fb);
             return 1;
         }
     }
@@ -588,30 +588,6 @@ static COLD int atm_talk(int npc){
     }
     return 0;
 }
-static COLD int medic_talk(int npc){
-    for(unsigned i=0;i<SHOP_MEDIC_COUNT;i++){
-        if(SHOP_MEDICS[i].npc==npc){
-            service_price=SHOP_MEDICS[i].price;
-            pending=MEDIC_ASK;
-            const char *line=dialogue(npc);
-            say(line?line:"Would you like treatment?");
-            return 1;
-        }
-    }
-    return 0;
-}
-static COLD int hint_talk(int npc){
-    for(unsigned i=0;i<SHOP_HINT_COUNT;i++){
-        if(SHOP_HINTS[i].npc==npc){
-            service_price=SHOP_HINTS[i].price;
-            pending=HINT_ASK;
-            const char *line=dialogue(npc);
-            say(line?line:"Would you like a hint?");
-            return 1;
-        }
-    }
-    return 0;
-}
 static COLD int tracy_talk(int npc){
     if(npc!=20)return 0;
     last_service=7;
@@ -625,8 +601,12 @@ static COLD int tracy_talk(int npc){
 }
 static COLD int service_talk(int npc){
     if(night_time())return 0;
-    return shop_talk(npc)||hotel_talk(npc)||phone_talk(npc)||
-           atm_talk(npc)||medic_talk(npc)||hint_talk(npc)||tracy_talk(npc);
+    return shop_talk(npc)||
+           service_ask_talk(SHOP_HOTELS,SHOP_HOTEL_COUNT,npc,HOTEL_ASK,"Would you like to stay the night?")||
+           phone_talk(npc)||atm_talk(npc)||
+           service_ask_talk(SHOP_MEDICS,SHOP_MEDIC_COUNT,npc,MEDIC_ASK,"Would you like treatment?")||
+           service_ask_talk(SHOP_HINTS,SHOP_HINT_COUNT,npc,HINT_ASK,"Would you like a hint?")||
+           tracy_talk(npc);
 }
 static COLD int service_asks(int event){return event>=HOTEL_ASK&&event<=HINT_ASK;}
 static COLD int melody_count(void){
@@ -685,6 +665,13 @@ static COLD void service_event(int event){
         say(item_buf);
     }
 }
+static COLD void fmt_heal_hp(char *p,char *end,int who){
+    p=str_put(p,end,"HP ");
+    p=str_num(p,end,*hero_hp_ptr(who));
+    p=str_put(p,end,"/");
+    p=str_num(p,end,hero_maxhp(who));
+    str_put(p,end,"!");
+}
 static COLD void field_heal_action(void){
     char *p=item_buf,*end=item_buf+sizeof(item_buf)-1;*p=0;
     if(goods){
@@ -692,11 +679,8 @@ static COLD void field_heal_action(void){
         if(who<0){say("Everyone is already healthy.");return;}
         goods--;autosave=1;
         p=str_put(p,end,setup_name(who));
-        p=str_put(p,end," ate a snack.\nHP ");
-        p=str_num(p,end,*hero_hp_ptr(who));
-        p=str_put(p,end,"/");
-        p=str_num(p,end,hero_maxhp(who));
-        str_put(p,end,"!");
+        p=str_put(p,end," ate a snack.\n");
+        fmt_heal_hp(p,end,who);
         say(item_buf);return;
     }
     if(pp>=4){
@@ -706,11 +690,8 @@ static COLD void field_heal_action(void){
             p=str_put(p,end,setup_name(0));
             p=str_put(p,end," cast PSI Lifeup!\n");
             p=str_put(p,end,setup_name(who));
-            p=str_put(p,end," HP ");
-            p=str_num(p,end,*hero_hp_ptr(who));
-            p=str_put(p,end,"/");
-            p=str_num(p,end,hero_maxhp(who));
-            str_put(p,end,"!");
+            p=str_put(p,end," ");
+            fmt_heal_hp(p,end,who);
             say(item_buf);return;
         }
     }
@@ -843,12 +824,20 @@ static COLD void status_draw(void){
     box(1,23,30,4);
     text(3,24,"L/R ");text(7,24,shop_flavor_names[(unsigned)ui_flavor<5?ui_flavor:0]);
     text(20,24,"Stone ");number(26,24,melody_count());text(27,24,"/8");
-    text(3,25,"PSI ");text(7,25,setup_name(6));
-    text(19,25,"F/Spc Back");
+    static const char *const spd_names[3]={"Fast","Med ","Slow"};
+    text(2,25,"PSI ");text(6,25,setup_name(6));
+    text(13,25,"Fav ");text(17,25,setup_name(5));
+    text(24,25,"R:");text(26,25,spd_names[text_speed<3?text_speed:1]);
 }
 static COLD void status_control(unsigned pressed){
     if(pressed&(LEFT|RIGHT)){
         cycle_flavor(pressed&RIGHT?1:4);
+        status_draw();return;
+    }
+    if(pressed&DUEL){
+        text_speed=(text_speed+1)%3;
+        B(0x5f0121)=text_speed;
+        autosave=1;
         status_draw();return;
     }
     if(pressed&MENU_KEY){

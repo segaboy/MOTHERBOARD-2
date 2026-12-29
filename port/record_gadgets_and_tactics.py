@@ -51,7 +51,7 @@ def _dragonite_ov():
 
 
 def _bazooka_ov():
-    b = _named(seed_save(4152, 4968, 0, hp=140, pp=10, xp=20000, flavor_ov=4))
+    b = _named(seed_save(4152, 4968, 0, hp=138, pp=10, xp=20000, flavor_ov=4))
     b[0xE8] = 0x40; b[0xE9] = 110; b[0xEA] = 40
     b[0xEF] = 0x01; b[0x20] = 115; b[0x21] = 4
     return b.hex()
@@ -69,6 +69,10 @@ def _teddy_ov():
 
 def _skip_bakery_ov():
     return _named(seed_save(7272, 1376, 0, hp=138, cash=200, goods=1, xp=20000, flavor_ov=1)).hex()
+
+
+def _mom_home_ov():
+    return _named(seed_save(7584, 360, 0, hp=28, pp=2, cash=200, goods=1, xp=20000, location=5, flavor_ov=3)).hex()
 
 
 def _tactics_ov():
@@ -189,6 +193,20 @@ SHOTS = [
             (4800, LEFT, 600),                        # Auto 2x Skip dash across Bakery aisle!
             (5800, MENU),                             # Field Menu showing live Skp countdown!
             (6700, UP), (7100, OK),                   # Party Status showing live Skp countdown!
+        ],
+    ),
+    (
+        'mom_favorite_food_and_text_speed',
+        8400,
+        _mom_home_ov(),
+        0,
+        [
+            (600, MENU), (1000, UP), (1400, OK),      # Party Status: PSI Gaming, Fav Pizza, R:Fast!
+            (2400, DUEL),                             # R -> Text Speed Med
+            (3200, DUEL),                             # R -> Text Speed Slow (persisted to save[0x121]=2!)
+            (4200, BACK), (4600, BACK),               # Exit Status back to Mom in Onett home
+            (5200, OK),                               # Talk to Mom -> Slow typewriter "Mom served Pizza!" + full HP/PP!
+            (7400, OK),                               # Dismiss Mom's dialogue cleanly
         ],
     ),
 ]
