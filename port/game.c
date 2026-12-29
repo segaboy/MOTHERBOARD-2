@@ -483,7 +483,8 @@ static COLD void draw_menu(void){
             text(20,3,"$");number(21,3,sb->money);
             if(SHOP_FOE_SPY[foe])text(27,3,"*");
             text(4,21,"EXP");number(8,21,sb->exp);
-            const char *sh=SHOP_FOE_SPY[foe]?SHOP_STRINGS+SHOP_FOE_SPY[foe]:0;
+            int dummy=0;
+            const char *sh=SHOP_FOE_SPY[foe]?battle_fmt_spy(foe,sb,&dummy):0;
             if(sh&&sh[0]=='S'&&sh[1]=='p'&&sh[2]=='y'&&sh[3]==':'&&sh[4]==' ')sh+=5;
             if(sb->item){
                 char dbuf[15];str_put(dbuf,dbuf+14,battle_item(sb));text(15,21,dbuf);
@@ -638,6 +639,20 @@ static int hit(int power,int defense,int speed,int target,int can_smash){
     if(can_smash&&d>0&&((a^b)&15)==7){last_smash=1;d<<=1;}
     return d;
 }
+static COLD int hero_up(int w){
+    return hero_active(w)&&(*hero_hp_ptr(w)||meter_value_at(w));
+}
+static COLD int next_actor(int from){
+    for(int w=from;w<4;w++)if(hero_up(w))return w;
+    return -1;
+}
+static COLD int bash_hit(int power,const Battle *b,int spd,const char **msg,int *plain){
+    int d=hit(power,b->defense,spd,b->speed,1);
+    if(!d)*msg="The enemy dodged!";
+    else if(last_smash){*msg="SMAAAASH!!";++serial;}
+    else *plain=1;
+    return d;
+}
 static void meter_update(void){
     meter_tick_at(0,!hide_ui);
     if(paula_in_party())meter_tick_at(1,!hide_ui);
@@ -647,19 +662,15 @@ static void meter_update(void){
        reach zero while the displayed counter can still be rescued. */
     INFO(24)=meter_value_at(0);INFO(25)=hp;
     if(paula_in_party()||jeff_in_party()||poo_in_party()){
-        int n_up=hp||meter_value_at(0);
-        int p_up=paula_in_party()&&(paula_hp||meter_value_at(1));
-        int j_up=jeff_in_party()&&(jeff_hp||meter_value_at(2));
-        int o_up=poo_in_party()&&(poo_hp||meter_value_at(3));
         if(paula_in_party()){INFO(26)=meter_value_at(1);INFO(27)=paula_hp;}
         if(jeff_in_party()){INFO(31)=meter_value_at(2);INFO(32)=jeff_hp;}
         if(poo_in_party()){INFO(35)=meter_value_at(3);INFO(36)=poo_hp;}
-        if((actor_turn==0&&!n_up)||(actor_turn==1&&!p_up)||(actor_turn==2&&!j_up)||(actor_turn==3&&!o_up)){
-            int nxt=n_up?0:p_up?1:j_up?2:o_up?3:-1;
-            if(nxt>=0){actor_turn=nxt;action=0;if(!hide_ui)battle_ui(battle_fmt_act(nxt," steps up!"),-1,0);}
+        int nxt=next_actor(0);
+        if(!hero_up(actor_turn)&&nxt>=0){
+            actor_turn=nxt;action=0;if(!hide_ui)battle_ui(battle_fmt_act(nxt," steps up!"),-1,0);
         }
-        if(n_up||p_up||j_up||o_up)return;
-    }else if(hp||meter_value_at(0))return;
+        if(nxt>=0)return;
+    }else if(hero_up(0))return;
     result_song=7;
     mode=RESULT;erase_battle_ui();box(1,1,30,6);
     text(3,3,jeff_in_party()&&paula_in_party()?"The whole party fell.":
@@ -749,16 +760,8 @@ static COLD void turn(void){
             if(foe==47){dmg+=60;msg="Starstorm blasts Barf!";}
             else if(foe==36){dmg+=35;msg="Starstorm shatters chaos!";}
         }else{
-            dmg=hit(32+poo_level()*3+hero_off(3),b->defense,10+poo_level(),b->speed,1);
-            if(!dmg)msg="The enemy dodged!";
-            else if(last_smash){msg="SMAAAASH!!";++serial;}
-            else plain_msg=1;
+            dmg=bash_hit(32+poo_level()*3+hero_off(3),b,10+poo_level(),&msg,&plain_msg);
         }
-        if(foe==54&&dmg){dmg=0;msg="You can't grasp its form!";}
-        enemy_hp-=dmg;
-        if(enemy_hp<=0){battle_win(b);return;}
-        actor_turn=(hp||meter_value_at(0))?0:(paula_in_party()&&(paula_hp||meter_value_at(1)))?1:(jeff_in_party()&&(jeff_hp||meter_value_at(2)))?2:3;
-        action=0;
     }else if(jeff_in_party()&&actor_turn==2){
         msg=battle_fmt_act(2," fires pop gun!");
         if(action==3){
@@ -779,18 +782,8 @@ static COLD void turn(void){
             if(foe==8||foe==37||foe==50){dmg+=40;msg="Rocket overloads the mech!";}
         }else{
             int jw=hero_off(2);if(story>=DESERT_MINE&&jw<48)jw=48;
-            dmg=hit(12+jeff_level()*2+jw,b->defense,8+jeff_level(),b->speed,1);
-            if(!dmg)msg="The enemy dodged!";
-            else if(last_smash){msg="SMAAAASH!!";++serial;}
-            else plain_msg=1;
+            dmg=bash_hit(12+jeff_level()*2+jw,b,8+jeff_level(),&msg,&plain_msg);
         }
-        if(foe==54&&dmg){dmg=0;msg="You can't grasp its form!";}
-        enemy_hp-=dmg;
-        if(enemy_hp<=0){battle_win(b);return;}
-        if(poo_in_party()&&(poo_hp||meter_value_at(3))){
-            actor_turn=3;action=0;battle_ui(msg,dmg,0);return;
-        }
-        actor_turn=(hp||meter_value_at(0))?0:(paula_in_party()&&(paula_hp||meter_value_at(1)))?1:2;action=0;
     }else if(paula_in_party()&&actor_turn==1){
         msg=battle_fmt_act(1," attacks!");
         if(action==3){
@@ -831,21 +824,8 @@ static COLD void turn(void){
             else if(foe==48){dmg+=30;msg="PSI Freeze chills the storm!";}
             else if(foe==52){dmg+=36;msg="PSI Freeze! Carbon chills!";}
         }else{
-            dmg=hit(6+paula_level()*2+hero_off(1),b->defense,6+paula_level(),b->speed,1);
-            if(!dmg)msg="The enemy dodged!";
-            else if(last_smash){msg="SMAAAASH!!";++serial;}
-            else plain_msg=1;
+            dmg=bash_hit(6+paula_level()*2+hero_off(1),b,6+paula_level(),&msg,&plain_msg);
         }
-        if(foe==54&&action!=2&&dmg){dmg=0;msg="You can't grasp its form!";}
-        enemy_hp-=dmg;
-        if(enemy_hp<=0){battle_win(b);return;}
-        if(jeff_in_party()&&(jeff_hp||meter_value_at(2))){
-            actor_turn=2;action=0;battle_ui(msg,dmg,0);return;
-        }
-        if(poo_in_party()&&(poo_hp||meter_value_at(3))){
-            actor_turn=3;action=0;battle_ui(msg,dmg,0);return;
-        }
-        actor_turn=(hp||meter_value_at(0))?0:1;action=0;
     }else{
         if(action==3){
             if(boss){battle_ui("There is no escape!",-1,0);return;}
@@ -871,13 +851,9 @@ static COLD void turn(void){
                 dmg=240+(random8()&31);msg="Flying Man lends courage!";
             }else{
                 int nw=hero_off(0);if(story>=WINTERS_LAB&&nw<40)nw=40;
-                dmg=hit(7+level()*2+nw,b->defense,5+level(),b->speed,1);
-                if(!dmg)msg="The enemy dodged!";
-                else if(last_smash){msg="SMAAAASH!!";++serial;}
-                else plain_msg=1;
+                dmg=bash_hit(7+level()*2+nw,b,5+level(),&msg,&plain_msg);
             }
         }
-        if(foe==54&&dmg){dmg=0;msg="You can't grasp its form!";}
         if(foe==6&&dmg){
             if(action==1){
                 if(ants){ants=0;fight_sprites();msg="PSI sweeps the Antoids!";}
@@ -888,18 +864,13 @@ static COLD void turn(void){
             }
         }
         if(boss==1){dmg+=48;msg="Buzz Buzz assists!";}
-        enemy_hp-=dmg;
-        if(enemy_hp<=0){battle_win(b);return;}
-        if(paula_in_party()&&(paula_hp||meter_value_at(1))){
-            actor_turn=1;action=0;battle_ui(msg,dmg,0);return;
-        }
-        if(jeff_in_party()&&(jeff_hp||meter_value_at(2))){
-            actor_turn=2;action=0;battle_ui(msg,dmg,0);return;
-        }
-        if(poo_in_party()&&(poo_hp||meter_value_at(3))){
-            actor_turn=3;action=0;battle_ui(msg,dmg,0);return;
-        }
     }
+    if(foe==54&&(actor_turn!=1||action!=2)&&dmg){dmg=0;msg="You can't grasp its form!";}
+    enemy_hp-=dmg;
+    if(enemy_hp<=0){battle_win(b);return;}
+    int nxt=next_actor(actor_turn+1);
+    if(nxt>=0){actor_turn=nxt;action=0;battle_ui(msg,dmg,0);return;}
+    if(actor_turn){int f=next_actor(0);if(f>=0)actor_turn=f;action=0;}
     ++battle_turn_no;
     /* Mr. Carpainter's lightning crashes every other turn. Paula's Franklin
        badge reflects the bolt straight back at him for heavy damage. */
@@ -928,10 +899,7 @@ static COLD void turn(void){
         enemy_hp+=40;if(enemy_hp>b->hp)enemy_hp=b->hp;
         msg="Belch burps toxic slime!";
     }
-    int n_up=hp||meter_value_at(0);
-    int p_up=paula_in_party()&&(paula_hp||meter_value_at(1));
-    int j_up=jeff_in_party()&&(jeff_hp||meter_value_at(2));
-    int o_up=poo_in_party()&&(poo_hp||meter_value_at(3));
+    int n_up=hero_up(0),p_up=hero_up(1),j_up=hero_up(2),o_up=hero_up(3);
     int who=0;
     if(o_up&&((!n_up&&!p_up&&!j_up)||(random8()&3)==3))who=3;
     else if(j_up&&((!n_up&&!p_up)||(random8()%3)==2))who=2;

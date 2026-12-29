@@ -275,7 +275,7 @@ static COLD int apply_item(unsigned id,int from_shop,char *msg,int cap){
         skip_timer=id==225?600:300;
         str_put(p,end,"Skip dash! 2x speed!");
     }else if(it->kind==ITEM_CURE||it->kind==ITEM_FOOD){
-        if(hp<maxhp()){hp+=it->power;if(hp>maxhp())hp=maxhp();}
+        heal_first_hurt(it->power);
         if(id==2||id==3){
             u8 bhp=id==3?200:80;
             if(teddy_hp<bhp)teddy_hp=bhp;
@@ -375,7 +375,13 @@ static COLD void shop_draw(void){
     if(hover_id==2||hover_id==3){text(12,3,"Ted ");number(16,3,teddy_hp);}
     else if(hover_id==224||hover_id==225){text(12,3,"Skp ");number(16,3,(skip_timer+29)/30);}
     else if(hover_it&&jeff_in_party()&&(hover_it->kind==ITEM_ROCKET||hover_it->kind==ITEM_BROKEN)){text(12,3,"Rk  ");number(16,3,jeff_rockets);}
-    else{text(12,3,"Def+");number(16,3,hero_def(stat_who));}
+    else if(hover_it&&hover_it->kind==ITEM_PP){
+        int show_pp=pp<10?pp:(paula_in_party()&&paula_pp<paula_maxpp())?paula_pp:(poo_in_party()&&poo_pp<poo_maxpp())?poo_pp:pp;
+        text(12,3,"PP  ");number(16,3,show_pp);
+    }else if(hover_it&&(hover_it->kind==ITEM_FOOD||hover_it->kind==ITEM_CURE)){
+        int hw=heal_first_hurt(0);
+        text(12,3,"HP  ");number(16,3,*hero_hp_ptr(hw<0?0:hw));
+    }else{text(12,3,"Def+");number(16,3,hero_def(stat_who));}
     text(21,3,"Spc Exit");
 
     box(1,5,30,17);
