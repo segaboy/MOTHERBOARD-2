@@ -173,6 +173,7 @@ static void shops_reset(void);
 static int service_asks(int event);
 static void service_event(int event);
 static void mom_fav_heal(void);
+static void king_talk_say(void);
 static int hero_off(int who);
 static int hero_def(int who);
 static void road_goal(void);

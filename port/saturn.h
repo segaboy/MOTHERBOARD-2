@@ -16,10 +16,10 @@ enum {
 
 static int jeff_hp,jeff_rockets,jeff_xp,saturn_met,belch_honey;
 
-static int jeff_in_party(void){return (saturn_flags&SF_JEFF)!=0&&story!=MAGICANT_REALM;}
-static int jeff_level(void){return xp_level((unsigned)jeff_xp);}
-static int jeff_maxhp(void){return 22+jeff_level()*5;}
-static int jeff_max_rockets(void){return 4+jeff_level()/4;}
+static COLD int jeff_in_party(void){return (saturn_flags&SF_JEFF)!=0&&story!=MAGICANT_REALM;}
+static COLD int jeff_level(void){return xp_level((unsigned)jeff_xp);}
+static COLD int jeff_maxhp(void){return 22+jeff_level()*5;}
+static COLD int jeff_max_rockets(void){return 4+jeff_level()/4;}
 static COLD void jeff_heal(void){
     if(jeff_in_party()){jeff_hp=jeff_maxhp();if(jeff_rockets<jeff_max_rockets())jeff_rockets=jeff_max_rockets();}
 }
@@ -63,10 +63,10 @@ static COLD void saturn_save(void){
         B(0x5f0023)=jeff_xp;
     }
 }
-static int saturn_asks(int event){
+static COLD int saturn_asks(int event){
     return event==SA_DRSATURN_ASK||event==SA_WATERFALL_ASK;
 }
-static void saturn_say(unsigned id,int next){
+static COLD void saturn_say(unsigned id,int next){
     pending=next;say(saturn_str(id));
 }
 

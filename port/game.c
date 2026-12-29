@@ -315,16 +315,7 @@ static COLD void field_talk(const CastNPC *nearest,int dx,int dy){
     if(service_talk(n->npc))return;
     if(story){story_line(n->npc);return;}
     if(n->npc==14){mom_fav_heal();return;}
-    if(n->npc==18){
-        char *p=item_buf,*end=item_buf+sizeof(item_buf)-1;*p=0;
-        p=str_put(p,end,setup_name(4));
-        p=str_put(p,end,": Woof! Woof!\n");
-        p=str_put(p,end,setup_name(4));
-        p=str_put(p,end," wags his tail for ");
-        p=str_put(p,end,setup_name(0));
-        str_put(p,end,"!");
-        say(item_buf);return;
-    }
+    if(n->npc==18){king_talk_say();return;}
     const char *line=dialogue(n->npc);
     say(line?line:"No problem here.");
 }
@@ -426,7 +417,7 @@ static COLD void draw_menu(void){
             if(i<7){stars[i*3+1]=' ';stars[i*3+2]=' ';}
         }
         stars[22]=0;
-        text(3,5,stars);
+        text(3,5,stars);number(26,5,m);text(27,5,"/8");
         if(m>=4){
             static const char *const cues[5]={
                 "L1   R2   D3   U4","L1  R2  D3  U4/5","L1  R2  D3  U6/5/4",
@@ -482,13 +473,16 @@ static COLD void draw_menu(void){
             if(sh&&sh[0]=='S'&&sh[1]=='p'&&sh[2]=='y'&&sh[3]==':'&&sh[4]==' ')sh+=5;
             if(sb->item){
                 char dbuf[15];str_put(dbuf,dbuf+14,battle_item(sb));text(15,21,dbuf);
-                static const char *const odds[8]={"1/128","1/64","1/32","1/16","1/8","1/4","1/2","100%"};
                 char sbuf[26];char *p=sbuf;
-                if(sh){p=str_put(p,sbuf+25,odds[sb->drop_rate&7]);p=str_put(p,sbuf+25," ");str_put(p,sbuf+25,sh);}
-                else{p=str_put(p,sbuf+25,"Drop ");p=str_put(p,sbuf+25,odds[sb->drop_rate&7]);p=str_put(p,sbuf+25," LV ");p=str_num(p,sbuf+25,sb->level);p=str_put(p,sbuf+25," Spd ");str_num(p,sbuf+25,sb->speed);}
+                if(sh){p=str_put(p,sbuf+25,shop_drop_odds[sb->drop_rate&7]);p=str_put(p,sbuf+25," ");str_put(p,sbuf+25,sh);}
+                else{p=str_put(p,sbuf+25,"Drop ");p=str_put(p,sbuf+25,shop_drop_odds[sb->drop_rate&7]);p=str_put(p,sbuf+25," LV ");p=str_num(p,sbuf+25,sb->level);p=str_put(p,sbuf+25," Spd ");str_num(p,sbuf+25,sb->speed);}
                 text(4,22,sbuf);
-            }else if(sh){
-                char sbuf[26];str_put(sbuf,sbuf+25,sh);text(4,22,sbuf);
+            }else{
+                char lvbuf[16];char *lp=str_put(lvbuf,lvbuf+15,"LV ");
+                lp=str_num(lp,lvbuf+15,sb->level);lp=str_put(lp,lvbuf+15," Spd ");
+                str_num(lp,lvbuf+15,sb->speed);text(15,21,lvbuf);
+                if(sh){char sbuf[26];str_put(sbuf,sbuf+25,sh);text(4,22,sbuf);}
+                else text(4,22,"No item drop");
             }
             text(4,23,"HP");number(7,23,sb->hp);
             text(13,23,"Off");number(17,23,sb->offense);
@@ -624,7 +618,7 @@ static COLD void fight(int i){
     apply_ui_flavor();
     if(!viewer)battle_ui(boss==3?road_round():"You engage the enemy!",-1,0);
 }
-static int hit(int power,int defense,int speed,int target,int can_smash){
+static COLD int hit(int power,int defense,int speed,int target,int can_smash){
     if(can_smash)last_smash=0;
     unsigned roll=random8()*2u;
     if(battle_dodge(speed,target,roll))return 0;
@@ -687,7 +681,7 @@ static COLD void battle_win(const Battle *b){
             *hp_p=hero_maxhp(w);
             if(w==0)pp=10;
             else if(w==1)paula_pp=paula_maxpp();
-            else if(w==2)jeff_rockets=jeff_max_rockets();
+            else if(w==2){if(jeff_rockets<jeff_max_rockets())jeff_rockets=jeff_max_rockets();}
             else poo_pp=poo_maxpp();
             lmask|=1<<w;
             if(first_w<0)first_w=w;
@@ -1001,7 +995,7 @@ static COLD void control_menu(unsigned pressed){
     draw_menu();
 }
 #include "viewer.h"
-static int pending_result(void){
+static COLD int pending_result(void){
     /* Carpainter awards the key at the end of his victory dialogue. */
     if(pending==PL_KEY_GET)return RESULT_TAG+5;
     return mode==RESULT&&boss>=4&&hp?RESULT_TAG+boss:0;

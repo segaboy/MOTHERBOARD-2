@@ -736,11 +736,24 @@ static COLD void service_event(int event){
         say(item_buf);
     }
 }
+static const char *const shop_drop_odds[8]={
+    "1/128","1/64","1/32","1/16","1/8","1/4","1/2","100%"
+};
 static COLD void mom_fav_heal(void){
     party_full_heal();autosave=1;
     char *p=item_buf,*end=item_buf+sizeof(item_buf)-1;*p=0;
     p=str_put(p,end,"Mom served ");p=str_put(p,end,setup_name(5));
     str_put(p,end,"!\nParty HP & PP restored!");
+    say(item_buf);
+}
+static COLD void king_talk_say(void){
+    char *p=item_buf,*end=item_buf+sizeof(item_buf)-1;*p=0;
+    p=str_put(p,end,setup_name(4));
+    p=str_put(p,end,": Woof! Woof!\n");
+    p=str_put(p,end,setup_name(4));
+    p=str_put(p,end," wags his tail for ");
+    p=str_put(p,end,setup_name(0));
+    str_put(p,end,"!");
     say(item_buf);
 }
 static COLD void fmt_heal_hp(char *p,char *end,int who){

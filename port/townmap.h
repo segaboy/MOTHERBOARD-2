@@ -32,7 +32,7 @@ static COLD void townmap_cycle(int delta){
     if(town_focus>=town_sheet->total)town_focus=first;
     townmap_label(0,town_focus);
 }
-static void townmap_pin(int px,int py,int attr){
+static COLD void townmap_pin(int px,int py,int attr){
     u16 *p=sat[count++];
     p[0]=128+py;p[1]=0x500|count;
     p[2]=UI|attr;p[3]=128+px-8;
@@ -51,7 +51,7 @@ static COLD int townmap_point(int wx,int wy,int *px,int *py){
     *px=town_sheet->exits[area*2];*py=town_sheet->exits[area*2+1];
     return *px!=0;
 }
-static void townmap_tick(int wx,int wy){
+static COLD void townmap_tick(int wx,int wy){
     static const u8 bob[]={0,1,2,3,3,2,1,0};
     int lift=bob[(town_clock++>>2)&7],px,py;
     count=0;

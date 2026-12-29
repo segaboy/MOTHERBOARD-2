@@ -37,6 +37,7 @@ static COLD void chapter_line(int n){
         chapter_say(has_map?23:20,has_map?0:LEND_MAP);return;
     }
     if(n==14){if(!night_time()){mom_fav_heal();return;}hp=maxhp();pp=10;autosave=1;}
+    if(n==18&&!night_time()){king_talk_say();return;}
     const char *line=!night_time()?dialogue(n):
         ((n==44||n==45)&&story>=FAREWELL)?night_repeat(n):night_dialogue(n);
     say(line?line:"No problem here.");

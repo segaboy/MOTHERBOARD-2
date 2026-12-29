@@ -69,14 +69,14 @@ def main():
                 'tags': tags,
                 'argv': argv,
                 'expect': {
-                    'status': {'$type': 'string', '$casefold_eq': 'GUEST_TIME_LIMIT', '$glob': 'guest_*_l?mit', '$starts_with_any': ['ok_', 'guest_'], '$ends_with_any': ['_done', '_limit'], '$in': ['guest_time_limit', 'completed'], '$not_in': ['error', 'timeout'], '$not': 'error', '$any': ['completed', {'$prefix': 'guest_'}], '$all': [{'$prefix': 'guest_'}, {'$suffix': '_limit'}], '$contains_all': ['guest', 'time', 'limit'], '$prefix': 'guest_', '$suffix': '_limit', '$not_contains': 'error'},
+                    'status': {'$type': 'string', '$casefold_eq': 'GUEST_TIME_LIMIT', '$glob': 'guest_*_l?mit', '$starts_with_any': ['ok_', 'guest_'], '$ends_with_any': ['_done', '_limit'], '$contains_any': ['nope', 'time'], '$in': ['guest_time_limit', 'completed'], '$not_in': ['error', 'timeout'], '$not': 'error', '$any': ['completed', {'$prefix': 'guest_'}], '$all': [{'$prefix': 'guest_'}, {'$suffix': '_limit'}], '$contains_all': ['guest', 'time', 'limit'], '$prefix': 'guest_', '$suffix': '_limit', '$not_contains': 'error'},
                     'error': {'$exists': False},
                     'devices': {'$type': 'object'},
                     'ticks_completed': {'$type': 'int', '$exists': True, '$between': [1, 50000000], '$approx': [25000000, 25000000]},
                     'warp': {'$all': [{'$has_keys': ['jumps', 'cycles'], '$not_has_keys': ['fault', 'error'], '$is_empty': False, '$keys_len': {'$gte': 2}}, {'jumps': {'$type': 'number', '$gte': 1}, 'cycles': {'$gt': 0}}]},
                     'exit_code': {'$divisible_by': 2},
                     'applied_overlays': {'$sorted': 'asc', '$is_empty': False},
-                    'inspections': {'$type': 'array', '$unique': True, '$is_empty': False, '$len': 2, '$len_between': [1, 3], '$none': {'offset': 9999}, '$every': {'bytes': {'$type': 'string', '$min_len': 2, '$max_len': 8, '$hex_not_contains': 'DEAD'}}, '$count': [{'bytes': {'$hex_ascii': [0, 2, 'PD']}}, 1], '$all': [{'$some': {'bytes': {'$hex_len': 1, '$hex_prefix': story_hex, '$hex_suffix': story_hex, '$hex_slice': [0, 1, story_hex], '$hex_count': [story_hex, 1], '$contains': story_hex, '$hex_eq': story_hex.upper(), '$hex_u8': [0, int(story_hex, 16)], '$hex_mask': [0, 255, int(story_hex, 16)]}}}, {'$some': {'bytes': {'$hex_len': 4, '$hex_prefix': '50 44', '$hex_slice': [0, 2, {'$hex_eq': '5044'}], '$hex_count': ['5044', 1], '$hex_contains': '50 44', '$hex_u16_be': [0, 0x5044], '$hex_i16_be': [0, 0x5044], '$hex_u16_le': [0, 0x4450], '$hex_bits_set': [0, 0x50], '$hex_bits_clear': [0, 0xAF], '$hex_u32_be': [0, {'$gte': 0x50440000, '$lt': 0x50450000}], '$hex_ascii': [0, 2, 'PD']}}}]},
+                    'inspections': {'$type': 'array', '$unique': True, '$is_empty': False, '$len': 2, '$len_between': [1, 3], '$none': {'offset': 9999}, '$every': {'bytes': {'$type': 'string', '$min_len': 2, '$max_len': 8, '$hex_not_contains': 'DEAD'}}, '$count': [{'bytes': {'$hex_ascii': [0, 2, 'PD']}}, 1], '$all': [{'$some': {'bytes': {'$hex_len': 1, '$hex_prefix': story_hex, '$hex_suffix': story_hex, '$hex_slice': [0, 1, story_hex], '$hex_count': [story_hex, 1], '$contains': story_hex, '$hex_eq': story_hex.upper(), '$hex_u8': [0, int(story_hex, 16)], '$hex_mask': [0, 255, int(story_hex, 16)]}}}, {'$some': {'bytes': {'$hex_len': 4, '$hex_prefix': '50 44', '$hex_slice': [0, 2, {'$hex_eq': '5044'}], '$hex_popcount': [0, 2, 4], '$hex_count': ['5044', 1], '$hex_contains': '50 44', '$hex_u16_be': [0, 0x5044], '$hex_i16_be': [0, 0x5044], '$hex_u16_le': [0, 0x4450], '$hex_bits_set': [0, 0x50], '$hex_bits_clear': [0, 0xAF], '$hex_u32_be': [0, {'$gte': 0x50440000, '$lt': 0x50450000}], '$hex_ascii': [0, 2, 'PD']}}}]},
                 },
             })
 
@@ -129,11 +129,11 @@ def main():
         sh1 = bh.verify_cases(cases, shard='1/2', jobs=2, timeout=45)
         sh2 = bh.verify_cases(cases, shard='2/2', jobs=2, timeout=45)
         assert sh1['passed'] == 5 and sh2['passed'] == 5 and sh1['shard'] == [1, 2] and sh2['shard'] == [2, 2], (sh1, sh2)
-        shuf = bh.verify_cases(cases, shuffle=42, retries=2, fail_on_flaky=True, jobs=4, timeout=45)
-        assert shuf['status'] == 'passed' and shuf['passed'] == len(CHAPTERS) and shuf['shuffle_seed'] == 42 and shuf.get('retries') == 2 and shuf.get('fail_on_flaky') is True and shuf['summary'].get('flaky_cases') == 0, shuf
-        sort_asc = bh.verify_cases(cases, list_only=True, sort_cases='name', limit=3)
+        shuf = bh.verify_cases(cases, shuffle=42, retries=2, max_flaky=0, jobs=4, timeout=45)
+        assert shuf['status'] == 'passed' and shuf['passed'] == len(CHAPTERS) and shuf['shuffle_seed'] == 42 and shuf.get('retries') == 2 and shuf.get('max_flaky') == 0 and shuf['summary'].get('flaky_cases') == 0, shuf
+        sort_asc = bh.verify_cases(cases, list_only=True, sort_cases='name', offset=2, limit=3)
         sort_rev = bh.verify_cases(cases, list_only=True, sort_cases='reverse')
-        assert sort_asc.get('sort_cases') == 'name' and sort_asc.get('limit') == 3 and sort_asc['cases'] == sorted(c[0] for c in CHAPTERS)[:3], sort_asc
+        assert sort_asc.get('sort_cases') == 'name' and sort_asc.get('offset') == 2 and sort_asc.get('limit') == 3 and sort_asc['cases'] == sorted(c[0] for c in CHAPTERS)[2:5], sort_asc
         assert sort_rev.get('sort_cases') == 'reverse' and sort_rev['cases'] == sorted((c[0] for c in CHAPTERS), reverse=True), sort_rev
         brep = bh.verify_cases(cases, jobs=4, baseline=full_report, max_slowdown=10.0, max_baseline_elapsed_ratio=10.0, fail_on_regressions=True, timeout=90)
         assert brep['status'] == 'passed' and brep['passed'] == len(CHAPTERS), brep
@@ -175,14 +175,14 @@ def main():
             snes_scenes=scenes_json,
             snes_diff_dir=diff_dir, snes_top_diffs=3, snes_diff_scale=6, snes_csv=snes_csv, snes_audio_csv=snes_audio_csv,
             snes_report=snes_rep, snes_summary_md=snes_md,
-            min_psnr=25.0, min_channel_psnr=26.0, min_p05_psnr=26.0, max_mae=6.0, max_channel_mae=6.0, max_mean_rmse=10.0, max_p50_mae=5.5, max_p95_mae=10.5, max_p99_mae=12.0, min_worst_psnr=24.0, max_worst_mae=13.0, max_worst_bbox_frac=1.0,
+            min_psnr=25.0, min_channel_psnr=26.0, max_channel_psnr_spread=8.0, min_p05_psnr=26.0, min_p50_psnr=29.0, max_mae=6.0, max_channel_mae=6.0, max_mean_rmse=10.0, max_p50_mae=5.5, max_p95_mae=10.5, max_p99_mae=12.0, min_worst_psnr=24.0, max_worst_mae=13.0, max_worst_bbox_frac=1.0,
             min_exact_frac=0.40, min_exact_frame_frac=0.0, min_q3_frac=0.95, min_worst_q3_frac=0.08, max_channel_bias=2.0, max_luma_diff=2.0, max_luma_std_diff=2.0, max_luma_step_delta=12.0, min_luma_corr=0.97, max_video_lag=2,
-            min_audio_corr=0.995, min_rms_ratio=0.50, max_rms_ratio=0.90, min_active_rms_ratio=0.50, max_active_rms_ratio=0.90, max_audio_mean_rms_diff=1000.0, max_audio_p95_rms_diff=2500.0,
+            min_audio_corr=0.995, min_rms_ratio=0.50, max_rms_ratio=0.90, min_peak_ratio=0.10, max_peak_ratio=1.00, min_active_rms_ratio=0.50, max_active_rms_ratio=0.90, max_audio_mean_rms_diff=1000.0, max_audio_p95_rms_diff=2500.0,
             max_audio_lag=0, max_audio_clip=0, min_audio_peak=1000, max_audio_peak=32766, max_audio_silent_frames=2000, max_audio_silence_delta=350, min_active_audio_frac=0.75, max_diff_frames=3552, min_exact_frames=0, min_nonblack_frames=100, max_black_frame_delta=20, max_channel_err=100, min_peak_levels=2,
         )
         assert res['status'] == 'guest_time_limit'
         snes_md_txt = snes_md.read_text(encoding='utf-8')
-        assert snes_md.is_file() and '# BootHush SNES Parity Report' in snes_md_txt and 'Min Ch PSNR' in snes_md_txt and 'Luma Corr' in snes_md_txt and 'p95_diff' in snes_md_txt and 'active_median' in snes_md_txt and 'active_frac' in snes_md_txt and 'silence_delta' in snes_md_txt, snes_md_txt
+        assert snes_md.is_file() and '# BootHush SNES Parity Report' in snes_md_txt and 'p50 PSNR' in snes_md_txt and 'Min Ch PSNR' in snes_md_txt and 'peak_ratio' in snes_md_txt and 'Luma Corr' in snes_md_txt and 'p95_diff' in snes_md_txt and 'active_median' in snes_md_txt and 'active_frac' in snes_md_txt and 'silence_delta' in snes_md_txt, snes_md_txt
         sdoc = json.loads(snes_rep.read_bytes())
         assert sdoc.get('diff_scale') == 6, sdoc.get('diff_scale')
         assert sdoc.get('thresholds', {}).get('passed') is True, sdoc.get('thresholds')
@@ -198,9 +198,9 @@ def main():
         assert 'port_mean_luma' in full_seg and 'snes_mean_luma' in full_seg and abs(full_seg.get('mean_luma_diff', 99)) <= 1.5, full_seg
         assert full_seg['diff_frames'] > 0 and len(full_seg.get('worst_diff_bbox', [])) == 4 and 0.0 < full_seg.get('worst_diff_bbox_area_frac', 0.0) <= 1.0, full_seg
         assert full_seg.get('worst_frame_q3_frac', 0.0) >= 0.08 and sdoc['segments']['nintendo'].get('worst_frame_q3_frac', 0.0) >= 0.95 and sdoc['segments']['title'].get('worst_frame_q3_frac', 0.0) >= 0.99 and len(full_seg.get('channel_psnr_rgb', [])) == 3 and min(full_seg['channel_psnr_rgb']) >= 26.0, full_seg
-        assert full_seg.get('min_channel_psnr_db', 0.0) >= 29.0 and full_seg.get('max_channel_mae', 99.0) <= 6.0 and full_seg.get('port_nonblack_frames', 0) >= 3000 and full_seg.get('p50_frame_psnr_db', 0.0) >= full_seg.get('p05_frame_psnr_db', 0.0) >= 26.0, full_seg
+        assert full_seg.get('min_channel_psnr_db', 0.0) >= 29.0 and 0.0 <= full_seg.get('channel_psnr_spread_db', 99.0) <= 3.0 and full_seg.get('max_channel_mae', 99.0) <= 6.0 and full_seg.get('port_nonblack_frames', 0) >= 3000 and full_seg.get('p50_frame_psnr_db', 0.0) >= full_seg.get('p05_frame_psnr_db', 0.0) >= 26.0, full_seg
         assert 'peak_levels_delta' in full_seg and full_seg.get('port_distinct_peak_levels', 0) >= 30, full_seg
-        assert au['best_lag_frames'] == 0 and au['port_rms_mean'] > 0 and au['rms_ratio'] > 0 and 0.1 <= au.get('peak_ratio', 0.0) <= 1.0 and 0 < au.get('mean_frame_rms_diff', 0) <= au.get('p95_frame_rms_diff', 0), au
+        assert au['best_lag_frames'] == 0 and au['port_rms_mean'] > 0 and au['rms_ratio'] > 0 and 0.4 <= au.get('rms_p50_ratio', 0.0) <= 1.0 and 0.1 <= au.get('peak_ratio', 0.0) <= 1.0 and 0 < au.get('mean_frame_rms_diff', 0) <= au.get('p95_frame_rms_diff', 0), au
         assert au.get('port_rms_max', 0) >= au.get('port_rms_p95', 0) >= au.get('port_rms_p50', 0) >= 0 and au.get('snes_rms_max', 0) >= au.get('snes_rms_p95', 0) >= au.get('snes_rms_p50', 0) >= 0, au
         assert au.get('active_audio_frames', 0) > 2000 and au.get('active_frame_fraction', 0) >= 0.75 and 0.40 <= au.get('active_rms_ratio_median', 0) <= 0.95 and 0.40 <= au.get('active_rms_ratio_mean', 0) <= 1.20, au
         assert au.get('silence_frame_delta') == au['port_silent_frames'] - au['snes_silent_frames'] and abs(au['silence_frame_delta']) <= 350, au
@@ -239,15 +239,15 @@ def main():
             video_fps=60, capture_seconds=60,
             compare_snes=trace, snes_stride=6, snes_audio=True,
             snes_ranges=('full:0:0:3552',),
-            snes_baseline=snes_rep, max_psnr_drop=0.05, max_channel_psnr_drop=0.2, max_worst_psnr_drop=0.5, max_mae_increase=0.1, max_p95_mae_increase=0.5, max_rmse_increase=0.2, max_exact_frac_drop=0.02, max_q3_frac_drop=0.01, max_luma_corr_drop=0.01, max_audio_corr_drop=0.005, max_rms_ratio_drift=0.05,
-            min_psnr=25.0, min_channel_psnr=26.0, min_p05_psnr=26.0, max_mae=6.0, max_channel_mae=6.0, min_worst_psnr=24.0, max_worst_mae=13.0,
+            snes_baseline=snes_rep, max_psnr_drop=0.05, max_channel_psnr_drop=0.2, max_p05_psnr_drop=0.2, max_worst_psnr_drop=0.5, max_mae_increase=0.1, max_p95_mae_increase=0.5, max_rmse_increase=0.2, max_exact_frac_drop=0.02, max_q3_frac_drop=0.01, max_luma_corr_drop=0.01, max_audio_corr_drop=0.005, max_rms_ratio_drift=0.05,
+            min_psnr=25.0, min_channel_psnr=26.0, max_channel_psnr_spread=3.0, min_p05_psnr=26.0, min_p50_psnr=29.0, max_mae=6.0, max_channel_mae=6.0, min_worst_psnr=24.0, max_worst_mae=13.0,
             min_exact_frac=0.40, min_q3_frac=0.95, min_worst_q3_frac=0.08, max_channel_bias=1.0, max_luma_diff=1.5, min_luma_corr=0.99, max_video_lag=0, min_peak_levels=30, min_nonblack_frames=500,
-            min_audio_corr=0.995, max_audio_lag=0, max_audio_clip=0, min_audio_peak=1000, max_audio_peak=32766, max_audio_mean_rms_diff=1000.0,
+            min_audio_corr=0.995, min_peak_ratio=0.10, max_peak_ratio=1.00, max_audio_lag=0, max_audio_clip=0, min_audio_peak=1000, max_audio_peak=32766, max_audio_mean_rms_diff=1000.0,
         )
         dt = time.perf_counter() - t0
         sc = s_res['snes_comparison']
         assert sc['stride'] == 6 and sc['thresholds']['passed'] is True, sc
-        assert sc.get('baseline', {}).get('passed') is True and abs(sc['baseline']['segments']['full']['psnr_delta_db']) <= 0.05 and 'min_channel_psnr_delta_db' in sc['baseline']['segments']['full'] and 'worst_psnr_delta_db' in sc['baseline']['segments']['full'] and 'p95_mae_delta' in sc['baseline']['segments']['full'] and 'exact_frac_delta' in sc['baseline']['segments']['full'] and 'mean_rmse_delta' in sc['baseline']['segments']['full'] and abs(sc['baseline']['audio'].get('rms_ratio_delta', 99)) <= 0.05, sc.get('baseline')
+        assert sc.get('baseline', {}).get('passed') is True and abs(sc['baseline']['segments']['full']['psnr_delta_db']) <= 0.05 and 'min_channel_psnr_delta_db' in sc['baseline']['segments']['full'] and 'p05_psnr_delta_db' in sc['baseline']['segments']['full'] and 'worst_psnr_delta_db' in sc['baseline']['segments']['full'] and 'p95_mae_delta' in sc['baseline']['segments']['full'] and 'exact_frac_delta' in sc['baseline']['segments']['full'] and 'mean_rmse_delta' in sc['baseline']['segments']['full'] and abs(sc['baseline']['audio'].get('rms_ratio_delta', 99)) <= 0.05, sc.get('baseline')
         assert sc['segments']['full']['frames_compared'] == 592, sc['segments']['full']
         assert sc['audio']['frames'] >= 3552 and sc['audio']['best_lag_frames'] == 0, sc['audio']
         # Also verify --snes-roi region-of-interest crop on the centered Nintendo logo band (64:80:128:64)

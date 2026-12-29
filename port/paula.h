@@ -19,10 +19,10 @@ enum {
 static int paula_hp,paula_pp,paula_xp,paula_extra,paula_met;
 static int actor_turn,battle_turn_no;
 
-static int paula_in_party(void){return (paula_flags&PF_JOINED)!=0&&(fourside_flags&136)!=8&&story!=MAGICANT_REALM;}
-static int paula_level(void){return xp_level((unsigned)paula_xp);}
-static int paula_maxhp(void){return 20+paula_level()*5;}
-static int paula_maxpp(void){return 10+paula_level()*3;}
+static COLD int paula_in_party(void){return (paula_flags&PF_JOINED)!=0&&(fourside_flags&136)!=8&&story!=MAGICANT_REALM;}
+static COLD int paula_level(void){return xp_level((unsigned)paula_xp);}
+static COLD int paula_maxhp(void){return 20+paula_level()*5;}
+static COLD int paula_maxpp(void){return 10+paula_level()*3;}
 static COLD void paula_heal(void){if(paula_in_party()){paula_hp=paula_maxhp();paula_pp=paula_maxpp();}}
 
 static COLD void paula_reset(void){
@@ -55,7 +55,7 @@ static COLD void paula_save(void){
     B(0x5f00ec)=paula_xp;
     B(0x5f00ed)=paula_extra;
 }
-static int paula_asks(int event){
+static COLD int paula_asks(int event){
     return event==PL_CARP_ASK||event==PL_PAULA_KEY_ASK;
 }
 static COLD void paula_say(unsigned id,int next){
@@ -63,19 +63,8 @@ static COLD void paula_say(unsigned id,int next){
 }
 
 /* Draw a pose from paula.bin at world (wx, wy). Cache tag 0x5000..0x507f. */
-static __attribute__((noinline)) void paula_pose(unsigned id,int wx,int wy){
-    int px=wx-camx,py=wy-camy;
-    if(count>=64||px < -24||px>280||py < -24||py>264)return;
-    const CastPose *s=PAULA_POSES+id;
-    int tile=128+count*16;
-    sprite_field_palette(s->pal);
-    if(CACHE[count]!=(0x5000|id)){
-        const u32 *source=(const u32 *)(PAULA_BASE+s->offset);
-        CACHE[count]=0x5000|id;
-        vram(tile*32);putdata(source,s->w*s->h*8);
-        sprite_shade(tile,source+s->w*s->h*8,s->w*s->h);
-    }
-    field_piece(s,px,py,py,tile);
+static void paula_pose(unsigned id,int wx,int wy){
+    chapter_pose(PAULA_POSES,PAULA_BASE,0x5000,id,wx-camx,wy-camy);
 }
 static void paula_actor(unsigned who,int wx,int wy,int facing,int phase){
     paula_pose(16u+who*8u+((facing&6u)|(phase&1u)),wx,wy);

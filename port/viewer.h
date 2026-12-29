@@ -1,10 +1,17 @@
 /* The viewer uses the same setup, live simulation and mixer as combat. */
-static const char *motion_label(void){
+static COLD const char *motion_label(void){
     if(!stock)return "Enhanced   /  60 Hz";
     return BATTLES[foe].layers[1].size?"Original   /  30 Hz each":"Original   /  stepped";
 }
-static void viewer_erase(void){
+static COLD void viewer_erase(void){
     for(int j=1;j<6;j++){cell(2,j);for(int k=0;k<28;k++)VD=0;}
+}
+static COLD void viewer_drop_line(int row,const Battle *b){
+    char ln[26];char *ip=str_put(ln,ln+25,"Drop: ");
+    ip=str_put(ip,ln+19,battle_item(b));
+    ip=str_put(ip,ln+25," ");
+    str_put(ip,ln+25,shop_drop_odds[b->drop_rate&7]);
+    text(4,row,ln);
 }
 static COLD void viewer_title(void){
     legend=120;
@@ -32,9 +39,9 @@ static COLD void viewer_title(void){
         if(sh&&sh[0]=='S'&&sh[1]=='p'&&sh[2]=='y'&&sh[3]==':'&&sh[4]==' ')sh+=5;
         char ln[26];*ln=0;
         if(sh){str_put(ln,ln+25,sh);text(4,21,ln);}
-        else if(b->item){char *ip=str_put(ln,ln+25,"Drop: ");str_put(ip,ln+25,battle_item(b));text(4,21,ln);}
+        else if(b->item)viewer_drop_line(21,b);
         else text(4,21,"No item drop");
-        if(sh&&b->item){char *ip=str_put(ln,ln+25,"Drop: ");str_put(ip,ln+25,battle_item(b));text(4,22,ln);}
+        if(sh&&b->item)viewer_drop_line(22,b);
         text(4,23,"L/R Scene Dn +8 Up Color");
         text(4,24,"F Foe  R Motion  Spc Flv");
         text(4,25,"E Hide controls");
