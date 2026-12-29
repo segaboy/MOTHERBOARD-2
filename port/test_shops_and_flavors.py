@@ -1396,7 +1396,38 @@ def test(game, out):
     _, _, _, sc_ka1 = read_ui_cram(game, out, 'ks-atm-250', keys=taps(600, MENU, UP, OK), ms=1800, overlay=ks_atm, want_vram=True)
     _, _, _, sc_ka2 = read_ui_cram(game, out, 'ks-atm-25k', keys=taps(600, MENU, UP, OK), ms=1800, overlay=ks_25k, want_vram=True)
     assert 'ATM Card $250' in sc_ka1 and 'ATM Card $25k' in sc_ka2, (sc_ka1, sc_ka2)
-    print('PASS 70/70 - Live 4-hero Battle Action Previews (16 actions) & Keepsakes ATM Card $ balance verified.', flush=True)
+    print('PASS 70/71 - Live 4-hero Battle Action Previews (16 actions) & Keepsakes ATM Card $ balance verified.', flush=True)
+    # 71. Live Battle Turn Counter (T1 -> T2), Teleport live Sanctuary [OK]/[  ] & Stone/Gifts atlas status,
+    #     Frank Post-Victory Free Rest full 4-hero party heal, and Battle Viewer E Boss encounter (*) badge!
+    assert 'T1' in sc_b0, sc_b0
+    t2_ov = bytearray(320)
+    t2_ov[:256] = bytes.fromhex(seed_save(1648, 1392, 4, hp=180, pp=10, goods=0, xp=20000, victories=0))
+    _, _, _, sc_t2 = read_ui_cram(
+        game, out, 'battle-turn-t2',
+        keys=[(600, MENU), (950, DOWN), (1300, OK), (1650, UP), (2000, OK), (2900, OK)],
+        ms=3700, overlay=t2_ov.hex(), want_vram=True)
+    assert 'T2' in sc_t2, sc_t2
+    assert '01 Giant Step [  ]' in screen_tp_onett, screen_tp_onett
+    tp_sanc_ov = bytearray(320)
+    tp_sanc_ov[:256] = bytes.fromhex(seed_save(1648, 1392, 4, story=0, hp=60))
+    tp_sanc_ov[0xee] = 0x02  # TF_MELODY2 (02 Lilliput)
+    _, _, _, sc_tp_s2 = read_ui_cram(game, out, 'tp-sanc-twoson', keys=taps(600, MENU, OK, DUEL), ms=1900, overlay=tp_sanc_ov.hex(), want_vram=True)
+    _, _, _, sc_tp_th = read_ui_cram(game, out, 'tp-sanc-threed', keys=taps(600, MENU, OK, DUEL, DUEL), ms=2200, overlay=tp_sanc_ov.hex(), want_vram=True)
+    assert '02 Lilliput [OK]' in sc_tp_s2, sc_tp_s2
+    assert 'Stone 1/8  Gifts 0/177' in sc_tp_th, sc_tp_th
+    fr_ov = bytearray(320)
+    fr_ov[:256] = bytes.fromhex(seed_save(1616, 1640, 0, story=15, hp=10, pp=1, xp=20000, victories=5))
+    fr_ov[0x2d] = 0x27  # SH_ACTIVE|SH_GUARD|SH_FRANK|SH_ROBOT (post-victory Frank free rest)
+    fr_ov[0xE8] = 0x40; fr_ov[0xE9] = 1; fr_ov[0xEA] = 1   # Paula wounded 1 HP / 1 PP
+    fr_ov[0xEF] = 0x01; fr_ov[0x20] = 1; fr_ov[0x21] = 0   # Jeff wounded 1 HP / 0 rockets
+    fr_ov[0x25] = 0x08; fr_ov[0x26] = 1; fr_ov[0x27] = 1   # Poo wounded 1 HP / 1 PP
+    _, save_fr, _, screen_fr = read_ui_cram(
+        game, out, 'frank-party-rest', keys=taps(700, OK, BACK, OK, gap=400), ms=2300,
+        overlay=fr_ov.hex(), want_vram=True)
+    sv_fr = unpack_from('>16H', save_fr, 0)
+    assert 'Ness rested and recovered' in screen_fr and 'full HP and PP!' in screen_fr and sv_fr[4] == 138 and sv_fr[5] == 10 and save_fr[0xE9] == 25 and save_fr[0xEA] == 13 and save_fr[0x20] == 27 and save_fr[0x21] == 4 and save_fr[0x26] == 33 and save_fr[0x27] == 19, (sv_fr[:8], save_fr[0xE9], save_fr[0xEA], save_fr[0x20], save_fr[0x21], save_fr[0x26], save_fr[0x27], screen_fr)
+    assert 'Boss encounter (*)' in screen_vdos and 'Boss encounter (*)' not in screen_vdro, (screen_vdos, screen_vdro)
+    print('PASS 71/71 - Battle Turn Counter (T1/T2), Teleport Sanctuary Tracker, Frank 4-hero Rest & Viewer Boss Badge verified.', flush=True)
 
 
 if __name__ == '__main__':

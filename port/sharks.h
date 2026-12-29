@@ -107,7 +107,7 @@ static COLD void sharks_event(int event){
     case SH_EV_FRANK_FIGHT:boss=27;fight(7);break;
     case SH_EV_ROBOT_FIGHT:boss=28;fight(8);break;
     case SH_EV_FRANK_REST:
-        if(!answer){hp=maxhp();pp=10;autosave=1;say("Ness rested and recovered full HP and PP!");}
+        if(!answer){party_full_heal();autosave=1;say("Ness rested and recovered full HP and PP!");}
         else say("Take care out there, Ness!");
         break;
     case SH_EV_MAYOR_ASK:
@@ -121,7 +121,7 @@ static COLD void sharks_event(int event){
 static COLD void sharks_result(void){
     int which=boss;
     if(!hp){
-        hp=maxhp();pp=10;
+        party_full_heal();
         location=LAND_ONETT;dir=0;land(1568,1824);
         return;
     }

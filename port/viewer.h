@@ -35,6 +35,7 @@ static COLD void viewer_title(void){
         else if(b->item)viewer_drop_line(21,b);
         else text(4,21,"No item drop");
         if(sh&&b->item)viewer_drop_line(22,b);
+        else if(sh)text(4,22,"Boss encounter (*)");
         text(4,23,"L/R Scene Dn +8 Up Color");
         text(4,24,"F Foe  R Motion  Spc Flv");
         text(4,25,"E Hide controls");

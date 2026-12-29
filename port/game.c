@@ -503,6 +503,23 @@ static COLD void draw_menu(void){
         }else{
             text(4,3,"Teleport");text(15,3,idx<13?"Onett Area":"World Town");
             text(4,21,place_tips[idx]);
+            static const struct { u8 loc; const char *name; } tp_sanc[8]={
+                {0,"01 Giant Step"},{13,"02 Lilliput"},{15,"03 Milky Well"},
+                {17,"04 Rainy Circle"},{16,"05 Magnet Hill"},{20,"06 Pink Cloud"},
+                {22,"07 Lumine Hall"},{23,"08 Fire Spring"}};
+            unsigned smask=(story>=GIANT_SONG)|(!!(threed_flags&TF_MELODY2)<<1)|
+                (!!(saturn_flags&SF_MELODY3)<<2)|(!!(dalaam_flags&DF_MELODY4)<<3)|
+                (!!(dalaam_flags&DF_MELODY5)<<4)|(!!(scaraba_flags&SCF_MELODY6)<<5)|
+                (!!(lumine_flags&LF_MELODY7)<<6)|(!!(lumine_flags&LF_MELODY8)<<7);
+            char tl[26];binit(tl,sizeof(tl));
+            int found=-1;
+            for(int s=0;s<8;s++)if(tp_sanc[s].loc==idx){found=s;break;}
+            if(found>=0){
+                bput(tp_sanc[found].name);bput((smask&(1u<<found))?" [OK]":" [  ]");
+            }else{
+                bput("Stone ");bnum(melody_count());bput("/8  Gifts ");bnum(present_count());bput("/177");
+            }
+            text(4,22,tl);
             text(4,23,"#");number(5,23,idx+1);text(8,23,"/25  R Town  F Go");
             text(4,24,"L/R Page    Space Back");
         }
@@ -603,6 +620,7 @@ static COLD void battle_ui(const char *msg,int dealt,int took){
     if(paula_shield&&teddy_hp)text(25,6,"[S+T]");
     else if(paula_shield)text(25,6,"[SHD]");
     else if(teddy_hp)text(25,6,"[TED]");
+    else{text(26,6,"T");number(27,6,battle_turn_no+1);}
     box(1,19,30,8);
     int cmd_row=22;
     if(poo_in_party()){
