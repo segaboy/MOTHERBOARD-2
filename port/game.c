@@ -491,7 +491,7 @@ static COLD void draw_menu(void){
                 static const char *const odds[8]={"1/128","1/64","1/32","1/16","1/8","1/4","1/2","100%"};
                 char sbuf[26];char *p=sbuf;
                 if(sh){p=str_put(p,sbuf+25,odds[sb->drop_rate&7]);p=str_put(p,sbuf+25," ");str_put(p,sbuf+25,sh);}
-                else{p=str_put(p,sbuf+25,"Drop ");str_put(p,sbuf+25,odds[sb->drop_rate&7]);}
+                else{p=str_put(p,sbuf+25,"Drop ");p=str_put(p,sbuf+25,odds[sb->drop_rate&7]);p=str_put(p,sbuf+25," LV ");p=str_num(p,sbuf+25,sb->level);p=str_put(p,sbuf+25," Spd ");str_num(p,sbuf+25,sb->speed);}
                 text(4,22,sbuf);
             }else if(sh){
                 char sbuf[26];str_put(sbuf,sbuf+25,sh);text(4,22,sbuf);

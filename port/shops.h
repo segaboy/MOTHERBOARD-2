@@ -359,17 +359,22 @@ static COLD void shop_draw(void){
     if(shop_sel>=total)shop_sel=total?total-1:0;
     const u8 *st=SHOP_STOCKS+(shop_cur_id-1)*7;
     int stat_who=0;
-    if(shop_sel<count){
-        const ShopItem *cur=shop_item(st[shop_sel]);
-        if(cur->kind==ITEM_WEAPON||cur->kind==ITEM_ARMOR){
-            int t=find_gear_target(cur);
-            if(t>=0)stat_who=t;
-        }
-    }
     unsigned hover_id=shop_sel<count?st[shop_sel]:0;
     const ShopItem *hover_it=hover_id?shop_item(hover_id):0;
+    int food_who=-1;
+    if(hover_it){
+        if(hover_it->kind==ITEM_WEAPON||hover_it->kind==ITEM_ARMOR){
+            int t=find_gear_target(hover_it);
+            if(t>=0)stat_who=t;
+            else{int ow=gear_owner(hover_it);if(ow>=0&&hero_active(ow))stat_who=ow;}
+        }else if(hover_id!=2&&hover_id!=3&&hover_id!=224&&hover_id!=225&&
+                 (hover_it->kind==ITEM_FOOD||hover_it->kind==ITEM_CURE)){
+            food_who=heal_first_hurt(0);
+            if(food_who>0)stat_who=food_who;
+        }
+    }
     box(1,1,30,4);
-    text(3,2,"Shop");text(10,2,"Cash $");number(16,2,cash);
+    text(3,2,stat_who?setup_name(stat_who):"Shop");text(10,2,"Cash $");number(16,2,cash);
     text(23,2,"Snk");number(27,2,goods);
     text(3,3,"Off+");number(7,3,hero_off(stat_who));
     if(hover_id==2||hover_id==3){text(12,3,"Ted ");number(16,3,teddy_hp);}
@@ -379,8 +384,7 @@ static COLD void shop_draw(void){
         int show_pp=pp<10?pp:(paula_in_party()&&paula_pp<paula_maxpp())?paula_pp:(poo_in_party()&&poo_pp<poo_maxpp())?poo_pp:pp;
         text(12,3,"PP  ");number(16,3,show_pp);
     }else if(hover_it&&(hover_it->kind==ITEM_FOOD||hover_it->kind==ITEM_CURE)){
-        int hw=heal_first_hurt(0);
-        text(12,3,"HP  ");number(16,3,*hero_hp_ptr(hw<0?0:hw));
+        text(12,3,"HP  ");number(16,3,*hero_hp_ptr(food_who<0?0:food_who));
     }else{text(12,3,"Def+");number(16,3,hero_def(stat_who));}
     text(21,3,"Spc Exit");
 
@@ -477,7 +481,8 @@ static COLD unsigned dad_sync(void){
 static COLD void atm_draw(void){
     clear();
     box(1,1,30,5);
-    text(3,2,"ATM Card");text(15,2,"Cash $");number(21,2,cash);
+    char hdr[14];char *hp2=str_put(hdr,hdr+13,setup_name(0));str_put(hp2,hdr+13," ATM");
+    text(3,2,hdr);text(15,2,"Cash $");number(21,2,cash);
     text(3,4,"Bank $");number(9,4,bank_cash);text(21,4,"Spc Exit");
     static const char *const opts[4]={
         "Withdraw $100","Withdraw All","Deposit $100","Deposit All"
@@ -669,12 +674,13 @@ static COLD void service_event(int event){
             p=str_num(p,end,present_count());
             str_put(p,end,"/177");
         }else{
-            p=str_put(p,end,"Hint: Visit shops for gear\nor press R to spar!\n");
+            p=str_put(p,end,"Hint: Visit shops for gear\nor press R to spar!\nGifts ");
+            p=str_num(p,end,present_count());
+            p=str_put(p,end,"/177  ");
             if(bank_cash){
-                p=str_put(p,end,"ATM balance: $");
-                p=str_num(p,end,bank_cash);
-                str_put(p,end,".");
-            }else str_put(p,end,"Call Dad to save & bank!");
+                p=str_put(p,end,"Bank $");
+                str_num(p,end,bank_cash);
+            }else str_put(p,end,"Call Dad!");
         }
         say(item_buf);
     }
