@@ -511,6 +511,7 @@ static COLD void draw_menu(void){
     text(24,2,setup_name(0));text(24,4,"LV");number(27,4,level());text(24,6,"HP");number(27,6,hp);
     text(24,8,"PP");number(27,8,pp);
     if(skip_timer){text(24,9,"Skp");number(28,9,(skip_timer+29)/30);}
+    else if(bike_riding)text(24,9,"Bike!");
     else if(teddy_hp){text(24,9,"Ted");number(28,9,teddy_hp);}
     box(1,20,30,7);text(3,21,"Snacks");number(10,21,goods);text(16,21,"Cash $");number(22,21,cash);
     if(poo_in_party()){

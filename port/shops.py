@@ -81,11 +81,20 @@ FOE_ATTACK_MSGS = (
     'You cannot grasp the attack!',
 )
 
-# Boss tactical hints for Jeff's Spy (empty = display live ROM Off/Def stats).
+# Boss tactical hints for Jeff's Spy across all 25/25 bosses (empty = live ROM Off/Def stats).
 FOE_SPY_HINTS = {
+    3:  'Spy: Buzz Buzz shields you!',
+    6:  'Spy: PSI sweeps Antoids!',
+    7:  'Spy: Watch his switchblade!',
+    8:  'Spy: Rockets overload it!',
+    11: 'Spy: Tough police chief!',
+    14: 'Spy: Burglin Park boss!',
+    18: 'Spy: Badge reflects bolts!',
     21: 'Spy: Weak to PSI Freeze!',
+    24: 'Spy: Drops Jar of Fly Honey!',
     28: 'Spy: Feed him Fly Honey!',
     30: 'Spy: Weak to PSI Freeze!',
+    32: 'Spy: Guarding the 3rd mine!',
     34: 'Spy: Watch out for PSI!',
     36: 'Spy: Shatter the illusion!',
     37: 'Spy: Rockets overload it!',

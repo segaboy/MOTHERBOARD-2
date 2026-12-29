@@ -428,7 +428,7 @@ static COLD void shop_draw(void){
     }else{
         text(3,23,"Sell a spare snack for $10");
     }
-    text(3,25,shop_msg[0]?shop_msg:"F Buy          Space Leave");
+    text(3,25,shop_msg[0]?shop_msg:"F Buy   R Flv   Spc Leave");
 }
 static COLD void shop_control(unsigned pressed){
     int count=shop_stock_count();
@@ -478,7 +478,7 @@ static COLD void atm_draw(void){
     }
     box(1,19,30,6);
     text(3,21,shop_msg[0]?shop_msg:"Choose an ATM action.");
-    text(3,23,"F Confirm      Space Leave");
+    text(3,23,"F OK    R Flv   Spc Leave");
 }
 static COLD void atm_control(unsigned pressed){
     if(pressed&(BACK|MENU_KEY)){sub=0;clear();mode=WALK;return;}
@@ -803,6 +803,7 @@ static COLD void status_draw(void){
     box(1,1,30,4);
     text(3,2,"Status");text(11,2,"Cash $");number(17,2,cash);
     if(skip_timer){text(23,2,"Skp");number(27,2,(skip_timer+29)/30);}
+    else if(bike_riding)text(23,2,"Bike!");
     else if(teddy_hp){text(23,2,"Ted");number(27,2,teddy_hp);}
     else{text(23,2,"Gft");number(27,2,present_count());}
     text(3,3,"Bank $");number(9,3,bank_cash);

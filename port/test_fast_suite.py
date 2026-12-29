@@ -74,7 +74,7 @@ def main():
                     'devices': {'$type': 'object'},
                     'ticks_completed': {'$type': 'int', '$exists': True, '$between': [1, 50000000], '$approx': [25000000, 25000000]},
                     'warp': {'$all': [{'$has_keys': ['jumps', 'cycles']}, {'jumps': {'$type': 'number', '$gte': 1}, 'cycles': {'$gt': 0}}]},
-                    'inspections': {'$type': 'array', '$len': 2, '$every': {'bytes': {'$type': 'string', '$min_len': 2, '$max_len': 8}}, '$all': [{'$some': {'bytes': {'$contains': story_hex, '$hex_eq': story_hex.upper(), '$hex_u8': [0, int(story_hex, 16)], '$hex_mask': [0, 255, int(story_hex, 16)]}}}, {'$some': {'bytes': {'$hex_u16_be': [0, 0x5044], '$hex_u16_le': [0, 0x4450], '$hex_u32_be': [0, {'$gte': 0x50440000, '$lt': 0x50450000}], '$hex_ascii': [0, 2, 'PD']}}}]},
+                    'inspections': {'$type': 'array', '$len': 2, '$every': {'bytes': {'$type': 'string', '$min_len': 2, '$max_len': 8}}, '$count': [{'bytes': {'$hex_ascii': [0, 2, 'PD']}}, 1], '$all': [{'$some': {'bytes': {'$contains': story_hex, '$hex_eq': story_hex.upper(), '$hex_u8': [0, int(story_hex, 16)], '$hex_mask': [0, 255, int(story_hex, 16)]}}}, {'$some': {'bytes': {'$hex_u16_be': [0, 0x5044], '$hex_u16_le': [0, 0x4450], '$hex_bits_set': [0, 0x50], '$hex_bits_clear': [0, 0xAF], '$hex_u32_be': [0, {'$gte': 0x50440000, '$lt': 0x50450000}], '$hex_ascii': [0, 2, 'PD']}}}]},
                 },
             })
 
@@ -115,6 +115,10 @@ def main():
         assert trep['passed'] == 2 and trep['tags'] == ['chapter', 'late'], trep
         etrep = bh.verify_cases(cases, tags=['chapter'], exclude_tags=['early', 'late'], jobs=2, timeout=30)
         assert etrep['passed'] == 3 and etrep['exclude_tags'] == ['early', 'late'], etrep
+        any_list = bh.verify_cases(cases, list_only=True, tags_any=['early', 'late'])
+        assert any_list['count'] == 7 and any_list['tags_any'] == ['early', 'late'], any_list
+        any_rep = bh.verify_cases(cases, tags_any=['early', 'late'], jobs=4, timeout=45)
+        assert any_rep['passed'] == 7 and any_rep['tags_any'] == ['early', 'late'], any_rep
         sh1 = bh.verify_cases(cases, shard='1/2', jobs=2, timeout=45)
         sh2 = bh.verify_cases(cases, shard='2/2', jobs=2, timeout=45)
         assert sh1['passed'] == 5 and sh2['passed'] == 5 and sh1['shard'] == [1, 2] and sh2['shard'] == [2, 2], (sh1, sh2)
@@ -163,7 +167,7 @@ def main():
             min_psnr=25.0, max_mae=6.0, max_p50_mae=5.5, max_p95_mae=10.5, min_worst_psnr=24.0, max_worst_mae=13.0,
             min_exact_frac=0.40, min_q3_frac=0.95, max_channel_bias=2.0, max_luma_diff=2.0, min_luma_corr=0.97, max_video_lag=2,
             min_audio_corr=0.995, min_rms_ratio=0.50, max_rms_ratio=0.90, max_audio_p95_rms_diff=2500.0,
-            max_audio_lag=0, max_audio_clip=0, max_audio_silent_frames=2000, max_diff_frames=3552, max_channel_err=100,
+            max_audio_lag=0, max_audio_clip=0, max_audio_silent_frames=2000, max_diff_frames=3552, min_exact_frames=0, max_black_frame_delta=20, max_channel_err=100,
         )
         assert res['status'] == 'guest_time_limit'
         snes_md_txt = snes_md.read_text(encoding='utf-8')
@@ -176,11 +180,14 @@ def main():
         corr = au['envelope_correlation']
         assert full_seg['frames_compared'] == 3552 and full_seg['psnr_db'] >= 28.0 and corr >= 0.995, (full_seg, au)
         assert full_seg.get('exact_frames') == full_seg['frames_compared'] - full_seg['diff_frames'], full_seg
+        assert full_seg.get('exact_frames', 0) >= 300 and abs(full_seg.get('black_frame_delta', 99)) <= 20, full_seg
         assert 0 <= full_seg.get('max_channel_err_port_frame', -1) < 3552, full_seg
         assert full_seg.get('luma_correlation', 0) >= 0.99 and full_seg.get('best_luma_lag_frames') == 0, full_seg
         assert 'port_mean_luma' in full_seg and 'snes_mean_luma' in full_seg and abs(full_seg.get('mean_luma_diff', 99)) <= 1.5, full_seg
         assert full_seg['diff_frames'] > 0 and len(full_seg.get('worst_diff_bbox', [])) == 4, full_seg
         assert au['best_lag_frames'] == 0 and au['port_rms_mean'] > 0 and au['rms_ratio'] > 0, au
+        assert au.get('port_rms_max', 0) >= au['port_rms_mean'] and au.get('snes_rms_max', 0) >= au['snes_rms_mean'], au
+        assert au.get('active_audio_frames', 0) > 2000 and 0.40 <= au.get('active_rms_ratio_median', 0) <= 0.95, au
         assert au['port_clipped_samples'] == 0 and au['port_peak_sample'] > 0 and au['snes_peak_sample'] > 0, au
         assert au['port_silent_frames'] <= 2000 and au['worst_audio_frame'] >= 0 and au['max_frame_rms_diff'] > 0, au
         assert 'worst_frame_psnr_db' in full_seg and full_seg['worst_frame_psnr_db'] > 10.0, full_seg

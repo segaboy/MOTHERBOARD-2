@@ -168,8 +168,8 @@ SHOTS = [
         0,
         [
             (600, MENU), (900, DOWN), (1200, OK),     # Open 55-enemy Bestiary
-            (1700, DUEL),                             # R Boss jump -> #22/55 Mondo Mole * ("Weak to PSI Freeze!")
-            (2700, DUEL),                             # R Boss jump -> #29/55 Master Belch * ("Feed him Fly Honey!")
+            (1700, DUEL),                             # R Boss jump -> #4/55 Starman Junior * ("Buzz Buzz shields you!")
+            (2700, DUEL),                             # R Boss jump -> #7/55 Titanic Ant * ("PSI sweeps Antoids!")
             (3700, BACK), (4100, UP), (4500, OK),     # Open 25-dest Teleport
             (5100, DUEL),                             # R Town jump -> #14/25 Twoson!
             (6100, BACK), (6500, UP), (6900, OK),     # Open Party Status -> Ted 200 live readout!
