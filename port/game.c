@@ -321,6 +321,16 @@ static COLD void field_talk(const CastNPC *nearest,int dx,int dy){
         str_put(p,end,"!\nParty HP & PP restored!");
         say(item_buf);return;
     }
+    if(n->npc==18){
+        char *p=item_buf,*end=item_buf+sizeof(item_buf)-1;*p=0;
+        p=str_put(p,end,setup_name(4));
+        p=str_put(p,end,": Woof! Woof!\n");
+        p=str_put(p,end,setup_name(4));
+        p=str_put(p,end," wags his tail for ");
+        p=str_put(p,end,setup_name(0));
+        str_put(p,end,"!");
+        say(item_buf);return;
+    }
     const char *line=dialogue(n->npc);
     say(line?line:"No problem here.");
 }
@@ -715,6 +725,7 @@ static COLD void battle_heal_all(int amt){
 }
 static COLD void turn(void){
     const Battle *b=&BATTLES[foe];int dmg=0;
+    last_smash=0;
     const char *msg=battle_fmt_act(0," attacks!");
     int plain_msg=0;
     if(poo_in_party()&&actor_turn==3){

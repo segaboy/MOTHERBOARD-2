@@ -271,7 +271,10 @@ static COLD int apply_item(unsigned id,int from_shop,char *msg,int cap){
     int add=it->param?it->param:1;
     if(from_shop&&goods>=99){str_put(p,end,"Your snack bag is full.");return 0;}
     goods+=add;if(goods>99)goods=99;
-    if(it->kind==ITEM_CURE){
+    if(id==224||id==225){
+        skip_timer=id==225?600:300;
+        str_put(p,end,"Skip dash! 2x speed!");
+    }else if(it->kind==ITEM_CURE||it->kind==ITEM_FOOD){
         if(hp<maxhp()){hp+=it->power;if(hp>maxhp())hp=maxhp();}
         if(id==2||id==3){
             u8 bhp=id==3?200:80;
@@ -282,9 +285,6 @@ static COLD int apply_item(unsigned id,int from_shop,char *msg,int cap){
         p=str_put(p,end,"Refreshed & snack +");
         p=str_num(p,end,add);
         str_put(p,end,"!");
-    }else if(id==224||id==225){
-        skip_timer=id==225?600:300;
-        str_put(p,end,"Skip dash! 2x speed!");
     }else if(id==250){
         unsigned next=(unsigned)cash+2000u;
         cash=next>65000u?65000:next;
@@ -420,12 +420,12 @@ static COLD void shop_draw(void){
             p=str_put(p,end,setup_name(2));p=str_put(p,end," Rocket (+");p=str_num(p,end,it->param);str_put(p,end,")");
         }else if(it->kind==ITEM_PP){
             p=str_put(p,end,"Restores ");p=str_num(p,end,it->power);str_put(p,end," PP + Snack");
-        }else if(it->kind==ITEM_CURE){
+        }else if(id==224||id==225){
+            p=str_put(p,end,id==225?"Speed 2x! 20s (+1 Snk)":"Speed 2x! 10s (+1 Snk)");
+        }else if(it->kind==ITEM_CURE||it->kind==ITEM_FOOD){
             if(id==2||id==3){p=str_put(p,end,"Guard ");p=str_num(p,end,id==3?200:80);}
             else{p=str_put(p,end,"Heals ");p=str_num(p,end,it->power);}
             p=str_put(p,end," HP (+");p=str_num(p,end,it->param?it->param:1);str_put(p,end," Snk)");
-        }else if(id==224||id==225){
-            p=str_put(p,end,id==225?"Speed 2x! 20s (+1 Snk)":"Speed 2x! 10s (+1 Snk)");
         }else{
             p=str_put(p,end,"Supply (+");p=str_num(p,end,it->param?it->param:1);str_put(p,end," Snack)");
         }

@@ -75,6 +75,21 @@ def _mom_home_ov():
     return _named(seed_save(7584, 360, 0, hp=28, pp=2, cash=200, goods=1, xp=20000, location=5, flavor_ov=3)).hex()
 
 
+def _king_keepsakes_ov():
+    b = _named(seed_save(7540, 354, 4, hp=60, pp=10, cash=200, goods=6, xp=240, location=5, bank_cash=420, flavor_ov=2))
+    b[240 + 28:240 + 32] = b'Spot'
+    b[0x39] = 200  # Super plush bear in Keepsakes
+    return b.hex()
+
+
+def _burger_heal_ov():
+    return _named(seed_save(7560, 468, 0, hp=12, pp=10, cash=50, goods=2, xp=240, location=9, flavor_ov=4)).hex()
+
+
+def _smash_win_ov():
+    return _named(seed_save(1648, 1392, 4, hp=250, pp=10, xp=0, victories=3, eq_w=18, flavor_ov=3)).hex()
+
+
 def _tactics_ov():
     b = _named(seed_save(1648, 1392, 4, hp=180, pp=10, xp=24000, flavor_ov=2))
     b[0xE8] = 0x40; b[0xE9] = 120; b[0xEA] = 45
@@ -207,6 +222,41 @@ SHOTS = [
             (4200, BACK), (4600, BACK),               # Exit Status back to Mom in Onett home
             (5200, OK),                               # Talk to Mom -> Slow typewriter "Mom served Pizza!" + full HP/PP!
             (7400, OK),                               # Dismiss Mom's dialogue cleanly
+        ],
+    ),
+    (
+        'king_custom_pet_and_burger_heal',
+        5800,
+        _king_keepsakes_ov(),
+        0,
+        [
+            (600, OK),                                # Talk to King -> "Spot: Woof! Woof! Spot wags his tail for Hero!"
+            (2800, OK),                               # Dismiss King
+            (3400, MENU), (3800, UP), (4200, OK),     # Party Status -> Bank $420 & Ted 200!
+        ],
+    ),
+    (
+        'burger_shop_fresh_heal',
+        5800,
+        _burger_heal_ov(),
+        0,
+        [
+            (600, OK),                                # Open Onett Burger Shop (Strawberry/Banana flavor)
+            (1300, DOWN), (1800, DOWN), (2300, DOWN), # Highlight Hamburger ($14 -> Heals 48 HP (+1 Snk)!)
+            (3600, OK),                               # Buy Hamburger -> "Refreshed & snack +1!" (HP 12->60!)
+            (4800, BACK),
+        ],
+    ),
+    (
+        'smash_critical_victory',
+        8600,
+        _smash_win_ov(),
+        0,
+        [
+            (700, DUEL),                              # Engage Starman Jr. with Tee ball bat
+            (1700, OK), (2400, OK), (3100, OK), (3800, OK),
+            (4500, OK), (5200, OK), (5900, OK), (6600, OK),
+            (7300, OK),                               # Turn 9 deterministic SMAAAASH!! YOU WON!
         ],
     ),
 ]
