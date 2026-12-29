@@ -767,7 +767,9 @@ static COLD void battle_win(const Battle *b){
     result_song=MUSIC_WON[foe];
     mode=RESULT;autosave=1;erase_battle_ui();box(1,1,30,9);
     text(3,2,last_smash?"SMAAAASH!! YOU WON!":"YOU WON!");
+    text(26,2,"T");number(27,2,battle_turn_no+1);
     text(3,4,"EXP");number(7,4,b->exp);text(14,4,"Cash $");number(20,4,b->money);
+    text(3,5,"Wallet $");number(11,5,cash);text(19,5,"Wins ");number(24,5,victories);
     if(drop){text(3,6,eq_drop?"Equip":"Found");text(9,6,battle_item(b));}
     if(lmask){
         text(3,8,battle_fmt_lvl(first_w,hero_level(first_w),hero_maxhp(first_w)));
@@ -936,7 +938,7 @@ static COLD void turn(void){
         if(paula_flags&PF_BADGE){
             int bounce=72+(random8()&15);
             enemy_hp-=bounce;
-            if(enemy_hp<=0){battle_win(b);return;}
+            if(enemy_hp<=0){--battle_turn_no;battle_win(b);return;}
             battle_ui("Franklin badge reflected!",dmg+bounce,0);return;
         }
         int bolt=34+(random8()&15);
@@ -946,7 +948,7 @@ static COLD void turn(void){
     /* Runaway Five burst in on Turn 3 to unplug Clumsy Robot! */
     if(foe==37&&battle_turn_no>=3){
         enemy_hp-=360;
-        if(enemy_hp<=0){battle_win(b);return;}
+        if(enemy_hp<=0){--battle_turn_no;battle_win(b);return;}
         battle_ui("Runaway Five unplugged it!",dmg+360,0);return;
     }
     /* Master Belch is completely entranced once fed the Jar of Fly Honey. */

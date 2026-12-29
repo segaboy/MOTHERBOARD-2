@@ -417,6 +417,9 @@ static COLD void shop_draw(void){
     text(3,23,info);
     if(shop_msg[0]){
         text(3,25,shop_msg);
+    }else if(!hover_it){
+        binit(info,30);bput("F Sell -> $");bnum((unsigned)cash+10u);bput("  Spc Exit");
+        text(3,25,info);
     }else if(hover_it&&(unsigned)cash<hover_it->cost){
         binit(info,30);bput("Need $");bnum(hover_it->cost-(unsigned)cash);bput("  R Flv  Spc Exit");
         text(3,25,info);

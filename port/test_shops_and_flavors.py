@@ -1125,7 +1125,7 @@ def test(game, out):
     assert 'Spot: Woof! Woof!' in screen_king and 'Spot wags his tail for' in screen_king and 'Hero!' in screen_king, screen_king
     sw_seed = seed_save(1648, 1392, 4, hp=250, pp=10, xp=0, victories=3, eq_w=18)
     sw_keys = [(700, DUEL)] + [(1700 + i * 700, OK) for i in range(smash_turn)]
-    info_sw, _, _, screen_sw = read_ui_cram(
+    info_sw, save_sw, _, screen_sw = read_ui_cram(
         game, out, 'smash-win-w18', keys=sw_keys, ms=1700 + smash_turn * 700 + 300,
         overlay=sw_seed, want_vram=True)
     assert info_sw[4] == 5 and info_sw[63] == 1 and 'SMAAAASH!! YOU WON!' in screen_sw, (info_sw[4], info_sw[63], screen_sw)
@@ -1237,7 +1237,7 @@ def test(game, out):
     assert 'F Slate' in screen_gal0 and 'F Light' in screen_gal1 and 'F Black' in screen_gal2, (screen_gal0, screen_gal1, screen_gal2)
     # Battle victory without leveling up: LV4 (xp=240), Runaway Dog (24 HP -> 1-hit KO with eq_w=18 -> Next LV in <N> EXP)
     nx_seed = seed_save(1648, 1392, 4, hp=60, pp=10, xp=240, victories=0, eq_w=18)
-    info_nx, _, _, screen_nx = read_ui_cram(
+    info_nx, save_nx, _, screen_nx = read_ui_cram(
         game, out, 'battle-next-exp', keys=[(600, DUEL), (1600, OK)], ms=2100,
         overlay=nx_seed, want_vram=True)
     assert info_nx[4] == 5 and 'YOU WON!' in screen_nx and 'Next LV in ' in screen_nx and ' EXP' in screen_nx, (info_nx[4], screen_nx)
@@ -1427,7 +1427,15 @@ def test(game, out):
     sv_fr = unpack_from('>16H', save_fr, 0)
     assert 'Ness rested and recovered' in screen_fr and 'full HP and PP!' in screen_fr and sv_fr[4] == 138 and sv_fr[5] == 10 and save_fr[0xE9] == 25 and save_fr[0xEA] == 13 and save_fr[0x20] == 27 and save_fr[0x21] == 4 and save_fr[0x26] == 33 and save_fr[0x27] == 19, (sv_fr[:8], save_fr[0xE9], save_fr[0xEA], save_fr[0x20], save_fr[0x21], save_fr[0x26], save_fr[0x27], screen_fr)
     assert 'Boss encounter (*)' in screen_vdos and 'Boss encounter (*)' not in screen_vdro, (screen_vdos, screen_vdro)
-    print('PASS 71/71 - Battle Turn Counter (T1/T2), Teleport Sanctuary Tracker, Frank 4-hero Rest & Viewer Boss Badge verified.', flush=True)
+    print('PASS 71/72 - Battle Turn Counter (T1/T2), Teleport Sanctuary Tracker, Frank 4-hero Rest & Viewer Boss Badge verified.', flush=True)
+    # 72. Battle Victory Live Turn Count (T1 / T<smash_turn>) + Wallet/Wins Summary ("Wallet $<cash>  Wins <N>")
+    #     and Shop Sell-Row Live Post-Sale Cash Prompt ("F Sell -> $90  Spc Exit")!
+    nx_cash = unpack_from('>H', save_nx, 16)[0]
+    sw_cash = unpack_from('>H', save_sw, 16)[0]
+    assert 'T1' in screen_nx and f'Wallet ${nx_cash}' in screen_nx and 'Wins 1' in screen_nx, (nx_cash, screen_nx)
+    assert f'T{smash_turn}' in screen_sw and f'Wallet ${sw_cash}' in screen_sw and 'Wins 4' in screen_sw, (smash_turn, sw_cash, screen_sw)
+    assert 'F Sell -> $90  Spc Exit' in screen_sell_c, screen_sell_c
+    print('PASS 72/72 - Battle Victory Turn/Wallet/Wins summary & Shop Sell-row live post-sale cash prompt verified.', flush=True)
 
 
 if __name__ == '__main__':

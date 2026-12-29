@@ -291,8 +291,8 @@ static void actor(unsigned id,int x,int y){
 /* Chapter banks store tones immediately after each piece. A distinct tag
  * namespace per bank keeps a pose from reusing art from another chapter. */
 static COLD void chapter_pose(const CastPose *table,u32 base,u16 bank,unsigned id,int px,int py){
-    if(px < -48||px>304||py < -48||py>288)return;
-    while(id&&count<64){
+    if(count>=64||px < -48||px>304||py < -48||py>288)return;
+    do{
         const CastPose *s=table+id;
         int tile=128+count*16;
         sprite_field_palette(s->pal);
@@ -305,7 +305,7 @@ static COLD void chapter_pose(const CastPose *table,u32 base,u16 bank,unsigned i
         }
         field_piece(s,px,py,py,tile);
         id=s->next;
-    }
+    }while(id&&count<64);
 }
 static COLD void flush_field(void){
     if(!count){no_sprites();return;}

@@ -112,6 +112,34 @@ def _junk_shop_need_ov():
     return _named(seed_save(1480, 6968, 0, cash=120, goods=3, flavor_ov=3)).hex()
 
 
+def _service_fee_ov():
+    return _named(seed_save(7264, 1244, 0, hp=14, pp=2, xp=240, cash=80, flavor_ov=2)).hex()
+
+
+def _shop_have_sell_ov():
+    return _named(seed_save(7856, 1500, 0, cash=80, goods=3, bat=1, eq_w=18, flavor_ov=1)).hex()
+
+
+def _teleport_sanc_ov():
+    b = _named(seed_save(1648, 1392, 4, story=0, hp=60, bank_cash=250, flavor_ov=3))
+    b[0xee] = 0x02  # TF_MELODY2 -> 02 Lilliput [OK]
+    return b.hex()
+
+
+def _battle_previews_ov():
+    b = _named(seed_save(1648, 1392, 4, hp=180, pp=10, goods=0, xp=24000, flavor_ov=2))
+    b[0xE8] = 0x40; b[0xE9] = 120; b[0xEA] = 45
+    b[0xEF] = 0x01; b[0x20] = 120; b[0x21] = 6
+    b[0x25] = 0x08; b[0x26] = 120; b[0x27] = 50
+    b[0x30] = 18  # Hero Tee ball bat (+8)
+    b[0x32] = 46  # Bolt Baddest beam (+98)
+    return b.hex()
+
+
+def _victory_summary_ov():
+    return _named(seed_save(1648, 1392, 4, hp=60, pp=10, xp=240, cash=200, victories=5, bat=1, eq_w=18, flavor_ov=5)).hex()
+
+
 def _tactics_ov():
     b = _named(seed_save(1648, 1392, 4, hp=180, pp=10, xp=24000, flavor_ov=2))
     b[0xE8] = 0x40; b[0xE9] = 120; b[0xEA] = 45
@@ -334,9 +362,70 @@ SHOTS = [
         _named(seed_save(1648, 1392, 4, flavor_ov=2)).hex(),
         4,
         [
-            (700, MENU),                              # Open Battle Viewer E live Enemy Dossier (EXP, $, LV, Spd, Boss Tip!)
-            (2400, RIGHT),                            # Next encounter dossier update
+            (700, MENU),                              # Open Battle Viewer E live Enemy Dossier (EXP, $, LV, Spd, Boss Tip & Boss encounter (*)!)
+            (2400, RIGHT),                            # Next encounter dossier update (Rowdy Mouse Drop: Bread roll 1/32!)
             (3800, BACK),                             # Cycle battle window flavor live!
+        ],
+    ),
+    (
+        'service_fee_cash_window',
+        4800,
+        _service_fee_ov(),
+        0,
+        [
+            (600, OK),                                # Talk to Onett Hospital Doctor
+            (1400, BACK),                             # Skip to >Yes No + live "$20 ($80)" Service Fee & Cash window!
+            (3100, OK),                               # Confirm heal -> "You're patched up, Hero!"
+        ],
+    ),
+    (
+        'shop_have_better_and_sell_prompt',
+        5400,
+        _shop_have_sell_ov(),
+        0,
+        [
+            (600, OK),                                # Open Onett Drugstore -> "Off+4 (Have +8)" better-gear readout!
+            (2100, UP),                               # Wrap to Sell 1 snack -> "Sell 1/3 snacks (+$10)" + "F Sell -> $90  Spc Exit"!
+            (3700, OK),                               # Sell 1 snack -> "Sold 1 snack for $10!" ($80 -> $90)
+        ],
+    ),
+    (
+        'teleport_sanctuary_and_atm_keepsakes',
+        7400,
+        _teleport_sanc_ov(),
+        0,
+        [
+            (600, MENU), (1000, OK),                  # Teleport #1/25 Onett: "Shop, Hotel, ATM, Hint" + "01 Giant Step [  ]"
+            (2300, DUEL),                             # R -> Twoson: "Paula, Bike, Dept, Hint" + "02 Lilliput [OK]"!
+            (3600, DUEL),                             # R -> Threed: "Tent, Zombies, Honey" + "Stone 1/8  Gifts 0/177"!
+            (4900, BACK), (5300, UP), (5700, OK),     # Keepsakes: Sound Stone 1/8 + "ATM Card $250"!
+        ],
+    ),
+    (
+        'battle_4hero_command_previews',
+        10400,
+        _battle_previews_ov(),
+        0,
+        [
+            (600, MENU), (900, DOWN), (1200, OK),
+            (1500, UP), (1850, OK),                   # Battle Giygas -> Hero "Bash Off+8" & T1!
+            (2700, RIGHT),                            # Hero PSI -> "4 PP -> PSI Gaming"!
+            (3500, LEFT), (3850, OK),                 # Hero Bash -> Star turn
+            (4500, DOWN),                             # Star Pray -> "Pray (0/4) Giygas!"
+            (5500, UP), (5850, OK),                   # Star Bash -> Bolt turn
+            (6500, DOWN), (6850, RIGHT),              # Bolt Guard -> "Free -> Halve hit"!
+            (7700, UP), (8050, LEFT), (8400, OK),     # Bolt Shoot -> Zen turn
+            (9000, RIGHT),                            # Zen Starstorm -> "8 PP -> Starstorm"!
+        ],
+    ),
+    (
+        'battle_victory_turn_wallet_wins',
+        4200,
+        _victory_summary_ov(),
+        0,
+        [
+            (600, DUEL),                              # Engage Runaway Dog -> T1 + "Bash Off+8"!
+            (1800, OK),                               # 1-turn KO -> "YOU WON! T1" + "Wallet $204  Wins 6" + "Next LV in ... EXP"!
         ],
     ),
 ]
