@@ -536,6 +536,7 @@ static COLD void draw_menu(void){
     if(!goods&&(pp>=4||(poo_in_party()&&poo_pp>=5)))text(5,7,"PSI Lifeup    ");
     if(bike_rented)text(5,9,bike_riding?"Park bicycle  ":"Ride bicycle  ");
     if(story){const char *gt=story==TWOSON?twoson_goal_text():sharks_goal_text();text(5,3,"Go to objective");text(5,11,"Go home        ");box(1,16,30,4);text(3,17,gt?gt:goals[story]);}
+    else{int loc=(unsigned)location<ATLAS_LANDING_COUNT?location:0;box(1,16,30,4);text(3,17,places[loc]);text(21,17,"Stone ");number(27,17,melody_count());text(28,17,"/8");text(3,18,place_tips[loc]);}
     text(24,2,setup_name(0));text(24,4,"LV");number(27,4,level());text(24,6,"HP");number(27,6,hp);
     text(24,8,"PP");number(27,8,pp);
     if(skip_timer){text(24,9,"Skp");number(28,9,(skip_timer+29)/30);}
@@ -581,7 +582,14 @@ static COLD void erase_battle_ui(void){
 static COLD void battle_action_hint(int honey){
     char hb[22];binit(hb,sizeof(hb));
     int who=(actor_turn==3&&poo_in_party())?3:(actor_turn==2&&jeff_in_party())?2:(actor_turn==1&&paula_in_party())?1:0;
-    if(action==0){
+    int need=0,have=0;
+    if(action==3&&who&&!goods&&who!=2){need=4;have=who==3?poo_pp:paula_pp;}
+    else if(who==3&&(action==1||action==2)){need=action==1?8:5;have=poo_pp;}
+    else if(who==1&&action==1){need=4;have=paula_pp;}
+    else if(!who&&(action==1||(action==2&&!honey&&!goods))){need=4;have=pp;}
+    if(need&&have<need){
+        bput("Need ");bnum(need);bput(" PP (");bnum(have);bput(")");
+    }else if(action==0){
         int ow=hero_off(who);
         if(who==0&&story>=WINTERS_LAB&&ow<40)ow=40;
         if(who==2&&story>=DESERT_MINE&&ow<48)ow=48;

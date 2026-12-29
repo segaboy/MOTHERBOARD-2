@@ -1435,7 +1435,27 @@ def test(game, out):
     assert 'T1' in screen_nx and f'Wallet ${nx_cash}' in screen_nx and 'Wins 1' in screen_nx, (nx_cash, screen_nx)
     assert f'T{smash_turn}' in screen_sw and f'Wallet ${sw_cash}' in screen_sw and 'Wins 4' in screen_sw, (smash_turn, sw_cash, screen_sw)
     assert 'F Sell -> $90  Spc Exit' in screen_sell_c, screen_sell_c
-    print('PASS 72/72 - Battle Victory Turn/Wallet/Wins summary & Shop Sell-row live post-sale cash prompt verified.', flush=True)
+    print('PASS 72/73 - Battle Victory Turn/Wallet/Wins summary & Shop Sell-row live post-sale cash prompt verified.', flush=True)
+    # 73. Free-Explore Field Menu Live Location/Stone/Guide Box ("Onett", "Stone 1/8", "Shop, Hotel, ATM, Hint"),
+    #     In-Battle Live PP-Shortfall Warnings (Ness "Need 4 PP (2)" on PSI & Lifeup, Poo "Need 8 PP (6)" on Starstorm),
+    #     and Battle Viewer E Dossier Hardware Layer Readout ("Dual-layer (VDP+VDC)" / "Single-layer (VDC)")!
+    _, _, _, sc_fm_onett = read_ui_cram(
+        game, out, 'fmenu-loc-onett', keys=taps(600, MENU), ms=1500, overlay=tp_sanc_ov.hex(), want_vram=True)
+    assert 'Onett' in sc_fm_onett and 'Stone 1/8' in sc_fm_onett and 'Shop, Hotel, ATM, Hint' in sc_fm_onett, sc_fm_onett
+    low_pp_ov = bytearray(320)
+    low_pp_ov[:256] = bytes.fromhex(seed_save(1648, 1392, 4, hp=60, pp=2, goods=0, xp=240, victories=0, eq_w=18))
+    _, _, _, sc_pp_psi = read_ui_cram(game, out, 'bhint-lowpp-psi', keys=[(600, DUEL), (1100, RIGHT)], ms=1500, overlay=low_pp_ov.hex(), want_vram=True)
+    _, _, _, sc_pp_lif = read_ui_cram(game, out, 'bhint-lowpp-lif', keys=[(600, DUEL), (1100, DOWN)], ms=1500, overlay=low_pp_ov.hex(), want_vram=True)
+    assert 'Need 4 PP (2)' in sc_pp_psi and 'Need 4 PP (2)' in sc_pp_lif, (sc_pp_psi, sc_pp_lif)
+    g4_low = bytearray(g4)
+    g4_low[0x27] = 6  # poo_pp = 6 (< 8 for Starstorm, >= 5 for Lifeup)
+    _, _, _, sc_o_low = read_ui_cram(
+        game, out, 'bhint-poo-lowpp',
+        keys=[(600, MENU), (950, DOWN), (1300, OK), (1650, UP), (2000, OK),
+              (2900, OK), (3500, OK), (4100, OK), (4700, RIGHT)], ms=5300, overlay=g4_low.hex(), want_vram=True)
+    assert 'Need 8 PP (6)' in sc_o_low, sc_o_low
+    assert ('Dual-layer (VDP+VDC)' in screen_vdro or 'Single-layer (VDC)' in screen_vdro), screen_vdro
+    print('PASS 73/73 - Free-Explore Field Menu Location/Guide, Battle PP-Shortfall Warnings & Viewer Layer Readout verified.', flush=True)
 
 
 if __name__ == '__main__':
