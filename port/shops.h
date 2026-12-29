@@ -425,7 +425,11 @@ static COLD void shop_draw(void){
                 else str_put(p,end," (Gear)");
             }
         }else if(it->kind==ITEM_BROKEN){
-            p=str_put(p,end,"Fix -> ");str_put(p,end,shop_item_name(it->power));
+            const ShopItem *rep=shop_item(it->power);
+            p=str_put(p,end,"Fix->");p=str_put(p,end,shop_item_name(it->power));
+            p=str_put(p,end," +");
+            if(rep->kind==ITEM_WEAPON)str_num(p,end,rep->power);
+            else{p=str_num(p,end,it->param?it->param:2);str_put(p,end,"Rk");}
         }else if(it->kind==ITEM_ROCKET){
             p=str_put(p,end,setup_name(2));p=str_put(p,end," Rocket (+");p=str_num(p,end,it->param);str_put(p,end,")");
         }else if(it->kind==ITEM_PP){
@@ -441,7 +445,10 @@ static COLD void shop_draw(void){
         }
         text(3,23,info);
     }else{
-        text(3,23,"Sell a spare snack for $10");
+        char sinfo[28];char *sp=sinfo,*send=sinfo+sizeof(sinfo)-1;*sp=0;
+        sp=str_put(sp,send,"Sell 1/");sp=str_num(sp,send,goods);
+        str_put(sp,send," snacks (+$10)");
+        text(3,23,sinfo);
     }
     text(3,25,shop_msg[0]?shop_msg:"F Buy   R Flv   Spc Leave");
 }
@@ -493,7 +500,27 @@ static COLD void atm_draw(void){
         text(5,9+i*2,opts[i]);
     }
     box(1,19,30,6);
-    text(3,21,shop_msg[0]?shop_msg:"Choose an ATM action.");
+    if(shop_msg[0]){
+        text(3,21,shop_msg);
+    }else{
+        char preview[30];char *pp2=preview,*pend=preview+sizeof(preview)-1;*pp2=0;
+        if(atm_sel<=1){
+            unsigned a=atm_sel==0&&bank_cash>100u?100u:bank_cash;
+            if(!a)str_put(pp2,pend,"Bank account is empty.");
+            else{
+                pp2=str_put(pp2,pend,atm_sel?"Take all $":"Take $");
+                pp2=str_num(pp2,pend,a);str_put(pp2,pend," from bank.");
+            }
+        }else{
+            unsigned a=atm_sel==2&&(unsigned)cash>100u?100u:(unsigned)cash;
+            if(!a)str_put(pp2,pend,"No cash on hand.");
+            else{
+                pp2=str_put(pp2,pend,atm_sel==3?"Save all $":"Save $");
+                pp2=str_num(pp2,pend,a);str_put(pp2,pend," into bank.");
+            }
+        }
+        text(3,21,preview);
+    }
     text(3,23,"F OK    R Flv   Spc Leave");
 }
 static COLD void atm_control(unsigned pressed){
@@ -642,7 +669,15 @@ static COLD void service_event(int event){
         cash-=service_price;
         party_full_heal();
         autosave=1;
-        say("Good morning! You look refreshed!");
+        char *p=item_buf,*end=item_buf+sizeof(item_buf)-1;*p=0;
+        p=str_put(p,end,"Good morning, ");p=str_put(p,end,setup_name(0));
+        p=str_put(p,end,"!\nYou look refreshed!");
+        if(jeff_in_party()&&jeff_rockets<99){
+            ++jeff_rockets;
+            p=str_put(p,end,"\n");p=str_put(p,end,setup_name(2));
+            str_put(p,end," tinkered +1 Rk!");
+        }
+        say(item_buf);
         return;
     }
     if(event==MEDIC_ASK){
@@ -841,6 +876,9 @@ static COLD void status_draw(void){
         text(11,row+2,an);
         row+=4;
     }
+    text(3,21,"Pet ");text(7,21,setup_name(4));
+    text(14,21,"Snk");number(18,21,goods);
+    text(22,21,"Win");number(26,21,victories);
     box(1,23,30,4);
     text(3,24,"L/R ");text(7,24,shop_flavor_names[(unsigned)ui_flavor<5?ui_flavor:0]);
     text(20,24,"Stone ");number(26,24,melody_count());text(27,24,"/8");

@@ -21,7 +21,7 @@ static int jeff_level(void){return xp_level((unsigned)jeff_xp);}
 static int jeff_maxhp(void){return 22+jeff_level()*5;}
 static int jeff_max_rockets(void){return 4+jeff_level()/4;}
 static COLD void jeff_heal(void){
-    if(jeff_in_party()){jeff_hp=jeff_maxhp();jeff_rockets=jeff_max_rockets();}
+    if(jeff_in_party()){jeff_hp=jeff_maxhp();if(jeff_rockets<jeff_max_rockets())jeff_rockets=jeff_max_rockets();}
 }
 static COLD void party_full_heal(void){
     hp=maxhp();pp=10;paula_heal();jeff_heal();poo_heal();
@@ -51,7 +51,7 @@ static COLD void saturn_load(void){
     jeff_xp=((unsigned)B(0x5f0022)<<8)|B(0x5f0023);
     if(jeff_in_party()){
         if(jeff_hp>jeff_maxhp())jeff_hp=jeff_maxhp();
-        if(jeff_rockets>jeff_max_rockets())jeff_rockets=jeff_max_rockets();
+        if(jeff_rockets>99)jeff_rockets=99;
     }
 }
 static COLD void saturn_save(void){
