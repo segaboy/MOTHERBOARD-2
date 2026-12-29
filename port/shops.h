@@ -595,7 +595,15 @@ static COLD int tracy_talk(int npc){
         goods=5;autosave=1;
         say("Tracy packed your bag with\nfresh snacks! Call if you\nneed Escargo Express!");
     }else{
-        say("Tracy: Your bag is stocked!\nStay safe out there, bro!");
+        char *p=item_buf,*end=item_buf+sizeof(item_buf)-1;*p=0;
+        p=str_put(p,end,"Tracy: Stocked up, ");
+        p=str_put(p,end,setup_name(0));
+        p=str_put(p,end,"!\nGifts ");
+        p=str_num(p,end,present_count());
+        p=str_put(p,end,"/177  Bank $");
+        p=str_num(p,end,bank_cash);
+        str_put(p,end,"\nStay safe out there!");
+        say(item_buf);
     }
     return 1;
 }

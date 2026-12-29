@@ -457,8 +457,10 @@ static COLD void draw_menu(void){
         else if(threed_flags&TF_HONEY)text(18,17,"Fly Honey");
         if(has_map)text(3,18,"R   Town Map");
         if(opened[1418>>3]&(1<<(1418&7)))text(3,19,"Broken machine");
+        else if(teddy_hp)text(3,19,teddy_hp>80?"Super plush":"Teddy bear");
         if(sharks_flags&SH_KEY)text(18,19,"Key to shack");
         if(bike_rented)text(17,18,"Bicycle");
+        else if(bank_cash)text(17,18,"ATM Card");
         text(3,20,"E Status       Space Back");return;
     }
     if(sub){
@@ -691,7 +693,8 @@ static COLD void battle_win(const Battle *b){
     if(boss==2)story=GIANT_CLEAR;
     if(boss==3)++story;
     result_song=MUSIC_WON[foe];
-    mode=RESULT;autosave=1;erase_battle_ui();box(1,1,30,9);text(3,2,"YOU WON!");
+    mode=RESULT;autosave=1;erase_battle_ui();box(1,1,30,9);
+    text(3,2,last_smash?"SMAAAASH!! YOU WON!":"YOU WON!");
     text(3,4,"EXP");number(7,4,b->exp);text(14,4,"Cash $");number(20,4,b->money);
     if(drop){text(3,6,eq_drop?"Equip":"Found");text(9,6,battle_item(b));}
     if(lmask){
