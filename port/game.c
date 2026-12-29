@@ -501,7 +501,7 @@ static COLD void draw_menu(void){
             text(21,23,"Def");number(25,23,sb->defense);
             text(4,24,"L/R Page  R Boss  F Go");
         }else{
-            text(4,3,"Teleport");
+            text(4,3,"Teleport");text(15,3,idx<13?"Onett Area":"World Town");
             text(4,23,"#");number(5,23,idx+1);text(8,23,"/25  R Town  F Go");
             text(4,24,"L/R Page    Space Back");
         }
@@ -722,6 +722,14 @@ static COLD void battle_win(const Battle *b){
         text(3,8,battle_fmt_lvl(first_w,hero_level(first_w),hero_maxhp(first_w)));
         int extra=lmask&~(1<<first_w);
         if(extra)text(3,7,battle_fmt_extra_lvl(extra));
+    }else{
+        int lv0=level();
+        if(lv0<20&&(unsigned)xp<xp_table[lv0]){
+            char nx[28];char *np=str_put(nx,nx+27,"Next LV in ");
+            np=str_num(np,nx+27,xp_table[lv0]-(unsigned)xp);
+            str_put(np,nx+27," EXP");
+            text(3,8,nx);
+        }else text(3,8,"Max LV reached!");
     }
 }
 static COLD void battle_heal_one(int who,int amt){

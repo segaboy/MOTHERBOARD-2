@@ -15,8 +15,9 @@ static COLD void gallery_label(int col,int row,int bank,const char *label){
 static COLD void gallery_draw(int index,int paper){
     const Gallery *g=&gallery[index];
     static const u16 colors[]={(2<<6)|(2<<3)|3,(6<<6)|(6<<3)|6,0};
+    static const char *const papers[]={"F Slate  ","F Light  ","F Black  "};
     palette(0,&colors[paper],1);
-    if(CACHE[0]==index+1)return;
+    if(CACHE[0]==index+1){gallery_label(21,26,0,papers[paper]);return;}
     CACHE[0]=index+1;
     const u32 *pic=(const u32 *)(0x7a0000UL+g->offset);
     int blocks=g->cols*g->rows;
@@ -58,7 +59,7 @@ static COLD void gallery_draw(int index,int paper){
     gallery_label((32-mlen)/2,24,0,meta);
     gallery_label(1,26,1,"< > Browse");
     number(15,26,g->zoom);text(16,26,"x");
-    gallery_label(21,26,0,"F Backdrop");
+    gallery_label(21,26,0,papers[paper]);
     INFO(19)=index;INFO(20)=g->source;INFO(21)=g->mixed;
 }
 static COLD void sprite_gallery(void){

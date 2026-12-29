@@ -688,8 +688,15 @@ static COLD void service_event(int event){
         party_full_heal();
         autosave=1;
         last_service=service_price?3:4;
-        say(service_price?"You're all patched up!\nTake care out there!":
-                          "A warm light restores\nthe whole party!");
+        char *p=item_buf,*end=item_buf+sizeof(item_buf)-1;*p=0;
+        if(service_price){
+            p=str_put(p,end,"You're patched up, ");p=str_put(p,end,setup_name(0));
+            str_put(p,end,"!\nAll HP & PP restored!");
+        }else{
+            p=str_put(p,end,"A warm light restores\n");p=str_put(p,end,setup_name(0));
+            str_put(p,end,"'s whole party!");
+        }
+        say(item_buf);
         return;
     }
     if(event==HINT_ASK){
