@@ -79,6 +79,7 @@ static COLD void chapter_event(int event){
 }
 static COLD void show_question(void){
     int row=group==10?16:9;
+    if(service_asks(pending))service_fee_box(row);
     box(17,row,14,3);
     text(19,row+1,answer?"  Yes > No":" >Yes   No");
 }

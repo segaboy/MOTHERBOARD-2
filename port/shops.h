@@ -418,7 +418,10 @@ static COLD void shop_draw(void){
                 p=str_put(p,end," -> ");p=str_put(p,end,setup_name(t));
                 p=str_put(p,end," (+");p=str_num(p,end,(unsigned)((int)it->power-cur));str_put(p,end,")");
             }else if(gear_can_active(it)){
-                str_put(p,end," (Owned)");
+                int cur=it->kind==ITEM_WEAPON?hero_off(stat_who):hero_def(stat_who);
+                if(cur>(int)it->power){
+                    p=str_put(p,end," (Have +");p=str_num(p,end,(unsigned)cur);str_put(p,end,")");
+                }else str_put(p,end," (Owned)");
             }else{
                 int ow=gear_owner(it);
                 if(ow>=0){p=str_put(p,end," (For ");p=str_put(p,end,setup_name(ow));str_put(p,end,")");}
@@ -597,7 +600,9 @@ static COLD int phone_talk(int npc){
             if(bonus){
                 p=str_put(p,end," and sent\n$");
                 p=str_num(p,end,bonus);
-                p=str_put(p,end," to your ATM!\n");
+                p=str_put(p,end,"! ATM $");
+                p=str_num(p,end,bank_cash);
+                p=str_put(p,end,".\n");
             }else{
                 p=str_put(p,end,"!\nATM balance: $");
                 p=str_num(p,end,bank_cash);
@@ -664,6 +669,14 @@ static COLD int service_talk(int npc){
            tracy_talk(npc);
 }
 static COLD int service_asks(int event){return event>=HOTEL_ASK&&event<=HINT_ASK;}
+static COLD void service_fee_box(int row){
+    box(1,row,16,3);
+    char fb[15];char *fp=fb,*fend=fb+14;*fp=0;
+    if(service_price){fp=str_put(fp,fend,"$");fp=str_num(fp,fend,service_price);}
+    else fp=str_put(fp,fend,"Free");
+    fp=str_put(fp,fend," ($");fp=str_num(fp,fend,cash);str_put(fp,fend,")");
+    text(2,row+1,fb);
+}
 static COLD int melody_count(void){
     return (story>=GIANT_SONG)+!!(threed_flags&TF_MELODY2)+!!(saturn_flags&SF_MELODY3)+
            !!(dalaam_flags&DF_MELODY4)+!!(dalaam_flags&DF_MELODY5)+

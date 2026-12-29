@@ -171,6 +171,7 @@ static void shops_load(void);
 static void shops_save(void);
 static void shops_reset(void);
 static int service_asks(int event);
+static void service_fee_box(int row);
 static void service_event(int event);
 static void mom_fav_heal(void);
 static void king_talk_say(void);

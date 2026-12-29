@@ -11,6 +11,16 @@ static const char *const places[]={
     "Tracy's room","Arcade","Library","Burger Shop","Drugstore","Bakery","Police station",
     "Twoson","Threed","Saturn Valley","Fourside","Winters","Summers","Scaraba","Dalaam",
     "Deep Darkness","Tenda Village","Lost Underworld","Dusty Dunes"};
+static const char *const place_tips[]={
+    "Shop, Hotel, ATM, Hint", "Frank & Shark turf", "Meteor night bedroom",
+    "Home upstairs hall", "Tracy & home landing", "Mom heal, Tracy, Phone",
+    "Escargo Express room", "Sharks HQ & Franky", "Borrow Onett Town Map",
+    "Burgers & fries shop", "Bats, caps, ATM, snacks", "Bread, cookies, Skip",
+    "Captain Strong & cops", "Paula, Bike, Dept, Hint", "Tent, Zombies, Honey",
+    "Mr. Saturn, Milky Well", "Dept, Topolla, Moonside", "Jeff, Snow Wood, Lab",
+    "Beach, Stoic Club, Boat", "Bazaar, Pyramid, Kraken", "Poo, Palace, Pink Cloud",
+    "Swamp, Hawk Eye, Barf", "Shyness Book & Cave", "Dinos, Fire Spring, Lab",
+    "Desert Mine & 5 Moles"};
 static int x,y,dir,motion,mode,cool,restore,location,menu,sub,action,foe,enemy_hp,hp,pp,goods,xp,cash,victories,style;
 static int autosave,cinematic,song_left;
 #include "raster.h"
@@ -490,6 +500,7 @@ static COLD void draw_menu(void){
             text(4,24,"L/R Page  R Boss  F Go");
         }else{
             text(4,3,"Teleport");text(15,3,idx<13?"Onett Area":"World Town");
+            text(4,21,place_tips[idx]);
             text(4,23,"#");number(5,23,idx+1);text(8,23,"/25  R Town  F Go");
             text(4,24,"L/R Page    Space Back");
         }
